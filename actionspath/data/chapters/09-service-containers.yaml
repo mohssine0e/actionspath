@@ -184,6 +184,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch09-q01"
     question: "When running a job directly on an ubuntu-latest host runner, how do
       you connect to a service container?"
     options:
@@ -197,6 +198,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch09-q02"
     question: "GitHub Actions steps start immediately without waiting for service
       health checks to report healthy."
     correct: false
@@ -205,6 +207,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch09-q03"
     question: "Which option flag sets the command executed inside a container to verify
       its readiness?"
     options:

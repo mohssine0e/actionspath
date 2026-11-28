@@ -164,7 +164,11 @@ jobs:
         run: echo "$PR_TITLE"
 
       - name: Configure Cloud
-        run: ./deploy-to-aws.sh
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/deploy
+          aws-region: us-east-1
+      - run: ./deploy-to-aws.sh
 """
         ci_file.write_text(correct_workflow, encoding="utf-8")
         correct_res = validate_boss_lab(tmp_path, lab)
@@ -258,25 +262,23 @@ class TestAcceptanceGatePractices:
     def test_all_chapter_practice_commands_pass(self, tmp_path):
         """Verify all 31 practice commands execute in the practice workspace and pass validation."""
         from actionspath.cicd.workspace import WorkspaceManager
-        from actionspath.cicd.validator import execute_command, validate_output
+        from actionspath.cicd.validator import execute_command, validate_practice_attempt
+        from actionspath.cli import prepare_practice_workspace
 
         wm = WorkspaceManager(base_dir=tmp_path / "workspaces")
-        ws = wm.create_workspace("acceptance", "practice", init_git=True, force_clean=True)
-
         chapters_dir = Path("actionspath/data/chapters")
         for cf in sorted(chapters_dir.glob("*.yaml")):
             with open(cf, "r", encoding="utf-8") as f:
                 data = yaml.safe_load(f)
+            ws = wm.create_workspace(data["chapter"]["number"], "practice", init_git=True, force_clean=True)
+            prepare_practice_workspace(data["chapter"]["number"], ws)
 
             practices = data.get("command_practice", [])
             for p in practices:
                 cmd = p.get("command_hint")
-                exp = p.get("validation", {}).get("expected_contains", "")
                 result = execute_command(cmd, cwd=ws)
                 assert result.success, f"{cf.name} practice {p.get('id')} failed with output: {result.output}"
-                assert validate_output(result.output, exp), (
-                    f"{cf.name} practice {p.get('id')} expected '{exp}' in output:\n{result.output}"
-                )
+                assert validate_practice_attempt(cmd, result, p["validation"]), f"{cf.name} practice {p.get('id')} did not satisfy its check: {result.output}"
 
 
 class TestAcceptanceGateChapter0:
@@ -369,7 +371,7 @@ notifications:
         # Q5: fill_yaml (- slack)
         q5 = questions[4]
         assert engine._validate_fill_yaml(q5, "- slack")
-        assert engine._validate_fill_yaml(q5, "- SLACK")
+        assert not engine._validate_fill_yaml(q5, "- SLACK")
         assert not engine._validate_fill_yaml(q5, "slack")
 
     def test_chapter_0_does_not_change_course_completion_percentage(self, monkeypatch, tmp_path):

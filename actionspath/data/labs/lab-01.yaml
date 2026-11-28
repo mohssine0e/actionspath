@@ -2,13 +2,18 @@ lab:
   module: 1
   id: "boss-lab-01"
   title: "The Black Friday Incident"
-  badge: "Certified CI Operator"
+  badge: "CI Operator"
   difficulty: "Beginner (Level 1/6)"
   scenario_type: "log_detective"
   briefing: |
     It is 2:00 AM on Black Friday. Acme Retail's deployment pipeline crashed after an emergency PR was opened.
     The simulated runner log below shows circular dependency and nested expression failures, while concurrent
     runs are hitting GitHub concurrency limits. Investigate and restore pipeline integrity across 4 objectives.
+
+  reflection:
+    why: "A push filter limits when the workflow runs, and an acyclic needs graph gives jobs a valid order."
+    failure: "A missing trigger or dependency cycle leaves checks absent or blocked."
+    alternative: "Split independent checks into parallel jobs and join them with one final needs list."
 
   simulated_log: |
     2026-11-23T20:14:02.128Z ##[group]Run actions/checkout@v4

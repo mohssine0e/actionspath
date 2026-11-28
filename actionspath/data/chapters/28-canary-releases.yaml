@@ -183,6 +183,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch28-q01"
     question: "What is the primary objective of a Canary Release?"
     options:
     - "Exposing a small percentage of live users to new code to limit the blast radius
@@ -197,6 +198,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch28-q02"
     question: "In automated canary rollouts, traffic should immediately drop to 0%
       if error thresholds are exceeded."
     correct: true
@@ -205,6 +207,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch28-q03"
     question: "What metric is most commonly evaluated during canary observation periods?"
     options:
     - "HTTP 5xx error rate and p95/p99 latency"

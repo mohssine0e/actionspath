@@ -199,6 +199,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch13-q01"
     question: "Which permission is required to push container images to GitHub Container
       Registry (ghcr.io)?"
     options:
@@ -212,6 +213,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch13-q02"
     question: "OIDC Trusted Publishing requires storing a permanent API token in repository
       secrets."
     correct: false
@@ -220,6 +222,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch13-q03"
     question: "What action extracts standard Docker tags (like :latest and :v1.0.0)
       from Git references?"
     options:

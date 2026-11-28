@@ -19,7 +19,7 @@ concepts:
     │                                                        │
     │ name: 'Label Pull Request'                             │
     │ runs:                                                  │
-    │   using: 'node20'     # Runner's embedded Node runtime │
+    │   using: 'node24'     # Runner's embedded Node runtime │
     │   main: 'dist/index.js'                                │
     └────────────────────────────────────────────────────────┘
     ```
@@ -29,7 +29,7 @@ concepts:
     - **Cross-platform:** Works out of the box on Linux, Windows, and macOS.
     - **Rich ecosystem:** Access to the full npm ecosystem and Octokit GitHub API client.
 
-    **Key insight:** Always target modern Node versions (`using: 'node20'`); older runtimes (`node12`, `node16`) are deprecated and blocked by GitHub.
+    **Key insight:** Always target modern Node versions (`using: 'node24'`); legacy runtimes such as `node16` should be updated.
   key_points:
   - "JavaScript actions execute directly in the runner's embedded Node.js engine"
   - "Instant startup with zero Docker overhead"
@@ -102,7 +102,7 @@ command_practice:
   instructions: |
     Inspect the Node.js runtime version available in your environment.
 
-    This is useful to verify compatibility, as GitHub Actions runners execute custom JavaScript actions on Node 20.
+    This is useful to verify compatibility, as GitHub Actions runners execute custom JavaScript actions on the runtime declared in action.yml.
   command_hint: "node -v"
   validation:
     type: "command_output"
@@ -115,7 +115,7 @@ scenarios:
   title: "Upgrade Deprecated Node Runtime in action.yml"
   description: |
     The custom action in `action.yml` specifies deprecated `using: 'node16'`, which triggers runner deprecation warnings.
-    Update `action.yml` to specify `using: 'node20'`.
+    Update `action.yml` to specify `using: 'node24'`.
   manifest: |
     name: 'Custom Metric Collector'
     description: 'Records metrics'
@@ -123,60 +123,69 @@ scenarios:
       using: 'node16'
       main: 'dist/index.js'
   hints:
-  - "Change 'using: node16' to 'using: node20'."
+  - "Change 'using: node16' to 'using: node24'."
   solution_validation:
-    type: "workflow"
-    file: ".github/workflows/ci.yml"
+    type: "action"
+    file: ".github/actions/metric-collector/action.yml"
     assertions:
     - path: runs.using
-      contains: node20
-      message: 'action.yml must use runs.using: node20.'
+      contains: node24
+      message: 'action.yml must use runs.using: node24.'
   points: 25
 
 - id: "add-core-set-failed-handling"
   title: "Ensure Proper Error Status Handling"
   description: |
-    A custom action script catches errors but forgets to call `core.setFailed()`, causing failed steps to report green!
-    Edit the action script to ensure `core.setFailed(error.message)` is called inside the `catch` block.
+    A JavaScript action catches errors but only logs them, so its step can appear green.
+    Edit `dist/index.js` to call `core.setFailed(error.message)` inside the catch block.
   manifest: |
-    name: Run Custom Action
-    on: [push]
-    jobs:
-      run-js:
-        runs-on: ubuntu-latest
-        steps:
-          - uses: actions/checkout@v4
-          - uses: actions/setup-node@v4
-            with:
-              node-version: 20
-          - run: node -e "try { throw new Error('Action crash'); } catch (e) { console.error(e.message); process.exit(1); }"
+    name: 'Metric Collector'
+    description: 'Records metrics'
+    runs:
+      using: 'node24'
+      main: 'dist/index.js'
+  files:
+    ".github/actions/metric-collector/dist/index.js": |
+      const core = require('@actions/core');
+      try {
+        throw new Error('Metric collection failed');
+      } catch (error) {
+        console.error(error.message);
+      }
   hints:
-  - "A process exit with non-zero code or core.setFailed() is required to fail a step."
+  - "A caught exception does not fail the action unless you set failure status."
+  - "Use core.setFailed(error.message) inside the catch block."
   solution_validation:
-    type: "workflow"
-    file: ".github/workflows/ci.yml"
+    type: "action"
+    file: ".github/actions/metric-collector/action.yml"
     assertions:
     - path: runs.using
-      exists: true
-      message: Action definition must declare valid runtime.
+      equals: node24
+      message: The action must use a supported Node runtime.
+    file_assertions:
+    - file: ".github/actions/metric-collector/dist/index.js"
+      contains:
+      - "core.setFailed(error.message)"
+      not_contains:
+      - "console.error(error.message)"
   points: 25
 
 quiz:
   questions:
   - type: "multiple_choice"
-    question: "Which Node.js execution runtime should modern GitHub Actions target
-      in action.yml?"
+    id: "ch23-q01"
+    question: "Which `runs.using` value selects Node.js 24 for a JavaScript action?"
     options:
+    - "node24"
     - "node20"
-    - "node16"
     - "node14"
     - "node12"
-    correct: "node20"
-    explanation: "GitHub Actions uses Node 20 as the current standard runtime for
-      JavaScript actions."
+    correct: "node24"
+    explanation: "GitHub's action metadata accepts node24 for Node.js 24 actions. node20 remains a supported choice for Node.js 20 actions."
     points: 10
 
   - type: "true_false"
+    id: "ch23-q02"
     question: "JavaScript actions can run natively on Linux, macOS, and Windows runners
       without Docker."
     correct: true
@@ -185,6 +194,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch23-q03"
     question: "What tool compiles TypeScript and all node_modules into a single standalone
       dist/index.js?"
     options:
@@ -198,10 +208,9 @@ quiz:
     points: 10
   - id: q-fill-node-runtime
     type: fill_yaml
-    question: What modern Node runtime is specified in action.yml for JavaScript
-      actions?
+    question: What `runs.using` value selects Node.js 24 for a JavaScript action?
     yaml_template: "runs:\n  using: __________\n  main: 'dist/index.js'\n"
-    expected: node20
-    explanation: "'using: node20' executes the compiled JavaScript action with the
-      Node.js 20 runner runtime."
+    expected: node24
+    explanation: "'using: node24' executes the compiled JavaScript action with the
+      Node.js 24 action runtime."
     points: 10

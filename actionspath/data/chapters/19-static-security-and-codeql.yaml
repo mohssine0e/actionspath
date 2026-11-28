@@ -183,13 +183,16 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.analyze.steps
-      has_step_using: github/codeql-action/init
-      message: Must initialize CodeQL with github/codeql-action/init.
+      step_order:
+        before: github/codeql-action/init
+        after: github/codeql-action/analyze
+      message: CodeQL init must run before analyze.
   points: 25
 
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch19-q01"
     question: "Which token permission is strictly required to upload CodeQL SARIF
       scan results to GitHub?"
     options:
@@ -203,6 +206,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch19-q02"
     question: "CodeQL requires a build step (autobuild or custom build) for compiled
       languages like Go, Java, and C++."
     correct: true
@@ -211,6 +215,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch19-q03"
     question: "What is SARIF in the context of CI/CD security scanning?"
     options:
     - "An open JSON standard format for sharing static analysis results"

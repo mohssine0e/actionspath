@@ -12,7 +12,44 @@ import yaml
 from ruamel.yaml import YAML
 from ruamel.yaml.error import YAMLError
 
-from actionspath.cicd.validator import _load_yaml, check_yaml_assertion, validate_workflow_structure
+from actionspath.cicd.validator import _load_yaml, check_yaml_assertion, validate_workflow
+
+
+def validate_composite_action(data: Any, require_security_scan: bool = False) -> Optional[str]:
+    """Check the basic composite action contract before objective assertions."""
+    if not isinstance(data, dict):
+        return "Action metadata must be a YAML mapping"
+    runs = data.get("runs")
+    if not isinstance(runs, dict) or runs.get("using") != "composite":
+        return "Action must declare runs.using: composite"
+    steps = runs.get("steps")
+    if not isinstance(steps, list) or not steps:
+        return "Composite action must define at least one step"
+    for index, step in enumerate(steps, 1):
+        if not isinstance(step, dict) or not (step.get("run") or step.get("uses")):
+            return f"Composite step {index} needs run or uses"
+        if step.get("run") and not step.get("shell"):
+            return f"Composite run step {index} needs an explicit shell"
+    # A scan wrapper must actually invoke a scanner and connect its declared
+    # output to a step that produces it. An echo-only placeholder is not a scan.
+    if require_security_scan:
+        inputs = data.get("inputs", {})
+        if not isinstance(inputs, dict) or not isinstance(inputs.get("token"), dict) or inputs["token"].get("required") is not True:
+            return "Security scan action needs a required token input"
+        outputs = data.get("outputs", {})
+        report = outputs.get("report-url") if isinstance(outputs, dict) else None
+        value = report.get("value", "") if isinstance(report, dict) else ""
+        if not isinstance(value, str) or "steps." not in value or ".outputs." not in value:
+            return "Report URL must reference an output produced by a composite step"
+        output_step = value.split("steps.", 1)[1].split(".outputs.", 1)[0]
+        producer = next((s for s in steps if isinstance(s, dict) and s.get("id") == output_step), None)
+        if not producer or ("GITHUB_OUTPUT" not in str(producer.get("run", "")) and not producer.get("uses")):
+            return "The report output must come from a named step that produces an output"
+        if not any(s.get("uses") or (s.get("run") and not str(s["run"]).lstrip().startswith("echo ")) for s in steps):
+            return "Composite action needs a scanner command or action, not only echo placeholders"
+        if "inputs.token" not in str(steps):
+            return "Composite steps must use the required token input"
+    return None
 
 
 @dataclass
@@ -51,6 +88,7 @@ class BossLab:
     simulated_log: Optional[str] = None
     initial_files: Dict[str, str] = field(default_factory=dict)
     solution_files: Optional[Dict[str, str]] = None
+    reflection: Dict[str, str] = field(default_factory=dict)
 
 
 def get_labs_data_dir() -> Path:
@@ -92,6 +130,7 @@ def load_boss_lab(module_num: int) -> Optional[BossLab]:
         initial_files=lab_data.get("initial_files", {}),
         objectives=lab_data.get("objectives", []),
         solution_files=lab_data.get("solution_files"),
+        reflection=lab_data.get("reflection", {}),
     )
 
 
@@ -123,7 +162,10 @@ def setup_lab_workspace(lab: BossLab, reset: bool = False) -> Path:
     workspace.mkdir(parents=True, exist_ok=True)
 
     for rel_path, content in lab.initial_files.items():
-        file_path = workspace / rel_path
+        relative = Path(rel_path)
+        file_path = (workspace / relative).resolve()
+        if relative.is_absolute() or not file_path.is_relative_to(workspace.resolve()):
+            raise ValueError("Lab file path must stay inside its workspace")
         if not file_path.exists() or reset:
             file_path.parent.mkdir(parents=True, exist_ok=True)
             file_path.write_text(content, encoding="utf-8")
@@ -142,13 +184,19 @@ def validate_boss_lab(workspace: Path, lab: BossLab) -> BossLabValidationResult:
 
     # Cache parsed YAMLs per file path to avoid redundant parses
     parsed_cache: Dict[str, Tuple[Optional[Any], Optional[str]]] = {}
+    workflow_cache: Dict[str, Any] = {}
 
     for obj in lab.objectives:
         obj_id = obj.get("id", "objective")
         obj_title = obj.get("title", "Objective")
         obj_hint = obj.get("hint")
         target_file_rel = obj.get("file", ".github/workflows/ci.yml")
-        target_file = workspace / target_file_rel
+        relative = Path(target_file_rel)
+        target_file = (workspace / relative).resolve()
+        if relative.is_absolute() or not target_file.is_relative_to(workspace.resolve()):
+            all_passed = False
+            objective_results.append(ObjectiveResult(obj_id, obj_title, False, "Objective file path escapes the lab workspace", obj_hint))
+            continue
 
         if not target_file.exists():
             all_passed = False
@@ -183,9 +231,18 @@ def validate_boss_lab(workspace: Path, lab: BossLab) -> BossLabValidationResult:
             )
             continue
 
+        starter_content = lab.initial_files.get(target_file_rel)
+        if starter_content and target_file.read_text(encoding="utf-8").strip() == starter_content.strip() and obj.get("assertions"):
+            all_passed = False
+            objective_results.append(ObjectiveResult(obj_id, obj_title, False,
+                f"File '{target_file_rel}' has not been edited yet", obj_hint))
+            continue
+
         # Check workflow structural schema if file is a GitHub Actions workflow
-        if ".github/workflows" in target_file_rel:
-            struct_res = validate_workflow_structure(target_file)
+        if target_file_rel.startswith(".github/workflows/"):
+            if target_file_rel not in workflow_cache:
+                workflow_cache[target_file_rel] = validate_workflow(target_file, workspace_path=workspace)
+            struct_res = workflow_cache[target_file_rel]
             if not struct_res.success:
                 all_passed = False
                 objective_results.append(
@@ -193,27 +250,16 @@ def validate_boss_lab(workspace: Path, lab: BossLab) -> BossLabValidationResult:
                         id=obj_id,
                         title=obj_title,
                         passed=False,
-                        message=f"Workflow structure invalid: {struct_res.message}",
-                        hint=obj_hint or "Check workflow schema: ensure 'on' and 'jobs' with valid runners are declared.",
+                        message=f"Workflow invalid: {struct_res.errors[0] if struct_res.errors else struct_res.message}",
+                        hint=obj_hint or "Fix the workflow syntax and structure before checking objectives.",
                     )
                 )
                 continue
-
-        # Check starter diff if defined
-        starter_content = lab.initial_files.get(target_file_rel)
-        if starter_content and target_file.read_text(encoding="utf-8").strip() == starter_content.strip():
-            # Check if this objective expects modifications
-            if obj.get("assertions"):
+        elif target_file_rel.startswith(".github/actions/") and target_file_rel.endswith(("action.yml", "action.yaml")):
+            action_error = validate_composite_action(parsed_data, require_security_scan=lab.module == 5)
+            if action_error:
                 all_passed = False
-                objective_results.append(
-                    ObjectiveResult(
-                        id=obj_id,
-                        title=obj_title,
-                        passed=False,
-                        message=f"File '{target_file_rel}' has not been edited yet",
-                        hint=obj_hint or "Press [e] to edit the file and solve the objective.",
-                    )
-                )
+                objective_results.append(ObjectiveResult(obj_id, obj_title, False, action_error, obj_hint))
                 continue
 
         # Evaluate assertions for this objective
@@ -255,7 +301,9 @@ def validate_boss_lab(workspace: Path, lab: BossLab) -> BossLabValidationResult:
     total_count = len(objective_results)
 
     if all_passed:
-        summary = f"🎉 ALL {total_count} OBJECTIVES COMPLETED! You earned the '{lab.badge}' title!"
+        summary = (f"All {total_count} local objectives passed: YAML, workflow structure, "
+                   "job dependencies, actionlint when installed, and objective assertions. "
+                   "No workflow was run on GitHub.")
     else:
         summary = f"Progress: {passed_count}/{total_count} objectives completed."
 
@@ -365,15 +413,21 @@ def run_boss_lab(module_num: int) -> bool:
 
         if val_result.success:
             save_lab_completed(lab.module)
+            console.print(f"[dim]{val_result.summary}[/dim]")
             success_panel = Panel(
                 f"[bold green]🏆 CONGRATULATIONS! ALL OBJECTIVES CLEARED![/bold green]\n\n"
-                f"You have proven mastery of Module {lab.module}.\n"
-                f"Title Unlocked: [bold yellow]{lab.badge}[/bold yellow]",
+                f"This lab's local checks passed for Module {lab.module}.\n"
+                f"Lab badge earned: [bold yellow]{lab.badge}[/bold yellow]",
                 title="[bold green]MISSION COMPLETE[/bold green]",
                 border_style="green",
                 padding=(1, 2),
             )
             console.print(success_panel)
+            if lab.reflection and input("Optional reflection before returning? (y/N): ").strip().lower() == "y":
+                console.print("\n[info]Explain why your fix works, what failure it prevents, and one alternative.[/info]")
+                input("Take a moment to answer aloud or in notes, then press Enter for a model explanation...")
+                for label, answer in lab.reflection.items():
+                    console.print(f"[hint]{label.capitalize()}:[/hint] {answer}")
             input("\nPress Enter to return to menu...")
             return True
 
@@ -429,4 +483,3 @@ def run_boss_lab(module_num: int) -> bool:
         elif choice == "v":
             # Loop re-renders and evaluates
             pass
-

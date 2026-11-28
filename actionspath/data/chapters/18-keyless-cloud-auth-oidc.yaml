@@ -143,6 +143,8 @@ command_practice:
     type: "command_output"
     command: "which aws || echo 'Ready for cloud CLI'"
     expected_contains: ""
+    output_regex: '(?s)(/.*aws|Ready for cloud CLI)'
+    command_regex: 'which aws(?:\s*\|\|\s*echo .+)?'
   points: 10
 
 scenarios:
@@ -213,6 +215,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch18-q01"
     question: "Which permission MUST be declared in a workflow to enable keyless OIDC
       token generation?"
     options:
@@ -226,6 +229,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch18-q02"
     question: "With OIDC, no permanent AWS or GCP secret keys need to be stored in
       GitHub Secrets."
     correct: true
@@ -234,6 +238,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch18-q03"
     question: "Which token claim ensures that only your specific repository and branch
       can assume the cloud role?"
     options:
@@ -246,6 +251,7 @@ quiz:
     points: 10
 
   - type: "fill_yaml"
+    id: "ch18-q04"
     question: "Fill in the permission required to issue OIDC identity tokens to cloud
       providers:"
     yaml_template: |

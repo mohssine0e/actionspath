@@ -184,6 +184,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch27-q01"
     question: "What is the primary operational advantage of Blue-Green deployments
       over in-place rolling restarts?"
     options:
@@ -197,6 +198,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch27-q02"
     question: "In a Blue-Green deployment, the previous environment should be deleted
       immediately after traffic is switched."
     correct: false
@@ -205,6 +207,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch27-q03"
     question: "When should synthetic smoke tests and health check probes run in a
       Blue-Green workflow?"
     options:

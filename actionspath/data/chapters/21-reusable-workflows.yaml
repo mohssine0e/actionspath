@@ -214,6 +214,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch21-q01"
     question: "Which trigger event MUST be defined in a workflow file to make it reusable
       by other workflows?"
     options:
@@ -227,6 +228,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch21-q02"
     question: "The 'secrets: inherit' keyword automatically forwards all caller secrets
       to the called reusable workflow."
     correct: true
@@ -235,6 +237,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch21-q03"
     question: "At what syntax level are reusable workflows invoked in a caller file?"
     options:
     - "At the job level (using 'uses:' instead of 'steps:')"
@@ -247,6 +250,7 @@ quiz:
     points: 10
 
   - type: "fill_yaml"
+    id: "ch21-q04"
     question: "Fill in the trigger keyword required to make a workflow reusable:"
     yaml_template: |
       on:

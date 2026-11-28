@@ -185,6 +185,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch26-q01"
     question: "Which event trigger is used to react to comments posted on pull requests
       and issues?"
     options:
@@ -198,6 +199,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch26-q02"
     question: "Anyone who comments on a public repository can trigger a ChatOps job
       unless author_association is verified."
     correct: true
@@ -206,6 +208,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch26-q03"
     question: "How do you distinguish whether an issue_comment event occurred on a
       PR versus a regular issue?"
     options:

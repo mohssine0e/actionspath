@@ -165,6 +165,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch25-q01"
     question: "What underlying technology does 'act' use to execute GitHub Actions
       workflows on your local laptop?"
     options:
@@ -178,6 +179,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch25-q02"
     question: "The 'act -j <job_id>' flag allows you to test a single specific job
       without running the whole workflow."
     correct: true
@@ -186,6 +188,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch25-q03"
     question: "Which file should be added to .gitignore when using act to prevent
       leaking local development secrets?"
     options:

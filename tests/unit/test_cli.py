@@ -493,7 +493,7 @@ class TestInteractivePractice:
                     with patch("builtins.input", return_value=""):
                         result = interactive_practice(1, practices, chapter_meta)
                         # Returns "completed" because output contains "hello"
-                        assert result == "completed"
+                        assert result == "passed"
 
     def test_previous_goes_back(self):
         """Test that 'p' goes to previous practice."""
@@ -545,7 +545,7 @@ class TestInteractiveQuiz:
                     with patch("actionspath.cli.save_quiz_state"):
                         with patch("actionspath.cli.clear_quiz_state"):
                             result = interactive_quiz(1, quiz_data, chapter_meta)
-                            assert result == "completed"
+                            assert result == "passed"
 
     def test_quiz_quits_on_q(self):
         """Test that answer 'q' saves state and returns quit."""

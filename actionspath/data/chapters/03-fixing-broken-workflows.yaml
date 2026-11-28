@@ -32,10 +32,10 @@ concepts:
     - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
     ```
 
-    Pinning to a tag or SHA prevents sudden breaking changes when an action author publishes an update.
+    A full commit SHA is immutable. Major version tags are convenient but can move when an action author publishes an update.
   key_points:
   - "The 'uses' keyword references reusable actions in the format owner/repo@ref"
-  - "Pinning to major tags (@v4) or full SHAs ensures repeatable builds"
+  - "Full commit SHAs give immutable action references; major tags may change"
   - "Unpinned actions can cause unexpected build breaks and supply-chain vulnerabilities"
 
 - title: "Static Analysis with actionlint"
@@ -63,7 +63,8 @@ command_practice:
   validation:
     type: "command_output"
     command: "git diff"
-    expected_contains: ""
+    expected_contains: "name: CI"
+    command_regex: 'git diff(?: -- .github/workflows/ci\.yml)?'
   points: 10
 
 scenarios:
@@ -118,11 +119,16 @@ scenarios:
 quiz:
   questions:
   - type: "true_false"
+    id: "ch03-q01"
+    hint: "Compare tab indentation with the spaces used in each YAML example."
     question: "YAML workflow files allow the use of tab characters for indentation."
     correct: false
+    explanation: "YAML indentation uses spaces. A tab in indentation causes a parse error."
     points: 10
 
   - type: "multiple_choice"
+    id: "ch03-q02"
+    hint: "A version tag can move; a commit digest identifies one revision."
     question: "Which of the following is the most secure method for pinning an external
       action version?"
     options:
@@ -131,9 +137,12 @@ quiz:
     - "No version specified"
     - "Latest keyword (@latest)"
     correct: "Full 40-character commit SHA"
+    explanation: "A full commit SHA identifies one immutable action revision; tags can move."
     points: 10
 
   - type: "multiple_choice"
+    id: "ch03-q03"
+    hint: "The tool name ends in lint."
     question: "Which open-source tool provides static analysis and linting for GitHub
       Actions workflow files?"
     options:
@@ -142,9 +151,12 @@ quiz:
     - "kube-linter"
     - "dockle"
     correct: "actionlint"
+    explanation: "actionlint checks GitHub Actions workflow syntax and expressions locally."
     points: 10
 
   - type: "fill_yaml"
+    id: "ch03-q04"
+    hint: "A shell command belongs under the step key that executes it."
     question: "Fill in the missing keyword to execute a shell command inside a step:"
     yaml_template: |
       steps:

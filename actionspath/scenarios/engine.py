@@ -88,6 +88,8 @@ class ScenarioContext:
     command_history: Optional[CommandHistory] = None
     cleanup_manager: Optional[CleanupManager] = None
     workspace_manager: Optional[WorkspaceManager] = None
+    resumed_workspace: bool = False
+    resumed_file: bool = False
 
 
 class ScenarioEngine:
@@ -143,29 +145,45 @@ class ScenarioEngine:
         # Create ephemeral Git workspace
         self.current_context.state = ScenarioState.DEPLOYING
         try:
+            workspace_key = f"{scenario.get('_chapter_num', 'standalone')}_{self.current_context.scenario_id}"
+            previous_path = self.workspace_manager.get_workspace_path(workspace_key, "scenario")
+            resuming_workspace = previous_path.exists()
+            self.current_context.resumed_workspace = resuming_workspace
             ws_path = self.workspace_manager.create_workspace(
-                chapter_id=self.current_context.scenario_id,
+                chapter_id=workspace_key,
                 name="scenario",
                 init_git=True,
-                force_clean=True,
+                force_clean=False,
             )
             self.current_context.workspace_path = ws_path
 
             manifest = scenario.get("manifest", "")
-            if has_yaml_content(manifest):
-                wf_filename = scenario.get("workflow_file", "ci.yml")
-                wf_path = self.workspace_manager.write_workflow(ws_path, wf_filename, manifest)
-                self.current_context.workflow_path = wf_path
+            if manifest.strip():
+                target_rel = Path(scenario.get("solution_validation", {}).get("file") or
+                                  f".github/workflows/{scenario.get('workflow_file', 'ci.yml')}")
+                target = (ws_path / target_rel).resolve()
+                if target_rel.is_absolute() or not target.is_relative_to(ws_path.resolve()):
+                    raise ValueError("Scenario file must stay inside its workspace")
+                self.current_context.resumed_file = resuming_workspace and target.is_file()
+                if not resuming_workspace or not target.exists():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text(manifest, encoding="utf-8")
+                self.current_context.workflow_path = target
                 self.current_context.deployed_resources = [
-                    DeployedResource(kind="workflow", name=wf_filename)
+                    DeployedResource(kind="exercise", name=str(target_rel))
                 ]
 
             # Write any extra supporting files if defined
             for rel_path, file_content in scenario.get("files", {}).items():
-                self.workspace_manager.write_file(ws_path, rel_path, file_content)
+                supporting = (ws_path / rel_path).resolve()
+                if not supporting.is_relative_to(ws_path.resolve()):
+                    raise ValueError("Supporting file path must stay inside its workspace")
+                if not resuming_workspace or not supporting.exists():
+                    self.workspace_manager.write_file(ws_path, rel_path, file_content)
 
             # Stage and commit baseline scenario files
-            self.workspace_manager.commit_changes(ws_path, f"Setup scenario {self.current_context.scenario_id}")
+            if not resuming_workspace:
+                self.workspace_manager.commit_changes(ws_path, f"Setup scenario {self.current_context.scenario_id}")
 
             self.current_context.state = ScenarioState.ACTIVE
             return ValidationResult(
@@ -321,7 +339,6 @@ class ScenarioEngine:
         """Skip current scenario."""
         if self.current_context:
             self.current_context.state = ScenarioState.SKIPPED
-            self.cleanup()
 
     def cleanup(self) -> bool:
         """Clean up workspace resources."""

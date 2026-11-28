@@ -121,16 +121,26 @@ scenarios:
       target:
         description: 'Folder to scan'
         required: true
+  files:
+    ".github/actions/analyzer/Dockerfile": |
+      FROM python:3.12-alpine
+      COPY analyze.py /analyze.py
+      ENTRYPOINT ["python", "/analyze.py"]
+    ".github/actions/analyzer/analyze.py": |
+      print("Analyzer ready")
   hints:
   - "Add 'runs:' at the root level of action.yml."
   - "Set 'using: docker' and 'image: Dockerfile'."
   solution_validation:
-    type: "workflow"
-    file: ".github/workflows/ci.yml"
+    type: "action"
+    file: ".github/actions/analyzer/action.yml"
     assertions:
     - path: runs.using
       equals: docker
       message: 'action.yml must specify runs.using: docker.'
+    - path: runs.image
+      equals: Dockerfile
+      message: 'The Docker action must point to its Dockerfile.'
   points: 25
 
 - id: "switch-to-prebuilt-docker-image"
@@ -148,8 +158,8 @@ scenarios:
   - "Change 'image: Dockerfile' to 'image: docker://ghcr.io/acme-corp/analyzer:v1.0'."
   - "Prefix the registry URL with 'docker://'."
   solution_validation:
-    type: "workflow"
-    file: ".github/workflows/ci.yml"
+    type: "action"
+    file: ".github/actions/analyzer/action.yml"
     assertions:
     - path: runs.image
       contains: docker://
@@ -160,6 +170,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch24-q01"
     question: "On which operating system runners can Docker container actions execute?"
     options:
     - "Linux runners only"
@@ -172,6 +183,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch24-q02"
     question: "In a Docker action, an input named 'target_dir' is available inside
       the container as the environment variable '$INPUT_TARGET_DIR'."
     correct: true
@@ -180,6 +192,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch24-q03"
     question: "Why should production Docker actions reference 'docker://<registry>/<image>'
       instead of 'Dockerfile'?"
     options:

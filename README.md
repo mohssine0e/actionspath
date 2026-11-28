@@ -1,127 +1,60 @@
 # ActionsPath
 
-**Master CI/CD and GitHub Actions in Your Terminal**
+**Learn CI/CD and GitHub Actions in your terminal.**
 
-[![Python 3.12+](https://img.shields.io/badge/python-3.12+-blue.svg)](https://www.python.org/downloads/)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-green.svg)](LICENSE)
-[![Built with: Rich & Typer](https://img.shields.io/badge/cli-rich%20%7C%20typer-blueviolet.svg)]()
+ActionsPath combines short explanations, local command practice, editable workflow scenarios, quizzes, and six end-of-module boss labs. The optional Chapter 0 covers Git, pull requests, exit codes, and YAML before the GitHub Actions course.
 
----
+## Learning flow
 
-## What is ActionsPath?
+Each chapter follows **concepts → command practice → scenarios → quiz**. You can ask for hints, skip an item, and return later. Chapter and lab workspaces preserve edits so you can resume. A skipped or failed section does not count as mastery.
 
-ActionsPath is an **interactive command-line application** that teaches you CI/CD automation and GitHub Actions right in your terminal. Instead of passively reading documentation, you learn by doing: writing real `.github/workflows/*.yml` files, running linting tools, debugging broken pipelines, and building muscle memory through hands-on practice in ephemeral local Git workspaces.
+- **Finished** means you reached the end of a chapter.
+- **Mastered** means you passed its practice, scenarios, and quiz.
+- **Boss lab badge** means the lab's local checks passed. It is a learning badge, not a professional certification.
 
-Whether you are a developer looking to automate testing and deployments, or a DevOps engineer streamlining workflows, ActionsPath provides a structured, gamified learning path that makes mastering GitHub Actions engaging and practical.
+Missed quiz questions enter a review queue for later recall. Quizzes include multiple-choice, true/false, and fill-YAML questions with explanations. The progress screen distinguishes chapter completion, mastery, lab badges, and review due.
 
----
-
-## Why ActionsPath?
-
-- **Learn by Doing**: Every concept is paired with hands-on practice in an isolated, local Git workspace.
-- **Workflow Validation**: Built-in YAML syntax checks, DAG cycle detection, and `actionlint` integration.
-- **Real Debugging**: Fix actual broken workflows and misconfigured triggers, runners, and dependencies.
-- **6 Capstone Boss Labs**: Multi-objective incident missions at the end of each module to earn enterprise certification titles.
-- **Active Recall Quizzes**: 30 `fill_yaml` schema completion challenges test real YAML syntax without multiple-choice guessing.
-- **Environment Doctor**: Run `actionspath doctor` to inspect local tools (`git`, `gh`, `actionlint`, `act`).
-- **AI-Powered Help**: Stuck? Get intelligent hints and progressive guidance powered by Google Gemini.
-- **Gamified Progress**: Earn XP, build streaks, unlock levels, and track your curriculum completion.
-
----
-
-## Learning Flow
-
-Each module guides you through structured chapters followed by an end-of-module capstone:
-
-```
-Chapters (1-5)  ──►  Concepts ──► Practice ──► Broken Scenarios ──► Active Recall
-      │
-      ▼
-👑 BOSS LAB     ──►  End-of-Module Incident Response & Enterprise Certification
-```
-
----
-
-## 👑 Module Boss Labs
-
-At the end of each module, test your skills against realistic production incidents:
-
-| Module | Command | Mission Focus | Title Earned |
-|:---|:---|:---|:---|
-| **1. Foundations** | `actionspath lab 1` | *The Black Friday Incident* (Triage runner logs & DAG cycles) | `Certified CI Operator` |
-| **2. Runners & Matrix** | `actionspath lab 2` | *The 5x Pipeline Accelerator* (14 GB disk reclaim & matrix cache) | `Runner & Matrix Specialist` |
-| **3. Releases & Monorepos** | `actionspath lab 3` | *The Monorepo Release* (Path filters & artifact v4 namespaces) | `Release Engineer` |
-| **4. Security & OIDC** | `actionspath lab 4` | *The Red-Team Security Audit* (Eliminate PwnRequest & static keys) | `DevSecOps Architect` |
-| **5. Custom Actions** | `actionspath lab 5` | *The Internal Developer Platform* (Blank-canvas Composite Action) | `Platform Tooling Engineer` |
-| **6. Enterprise Deploy** | `actionspath lab 6` | *Zero-Downtime Blue-Green* (Canary metric gates & automated rollback) | `Master CI/CD Architect` |
-
----
-
-## Quickstart
-
-### 1. Installation
-
-Install directly using `uv`:
+## Install and start
 
 ```bash
 uv tool install git+https://github.com/mohssine0e/actionspath.git
+actionspath doctor
+actionspath start 0
 ```
 
-Or clone and run locally:
+To run from a clone:
 
 ```bash
 git clone https://github.com/mohssine0e/actionspath.git
 cd actionspath
 uv sync
+uv run actionspath
 ```
 
-### 2. Verify Your Environment
-
-Check local prerequisites:
-
-```bash
-actionspath doctor
-```
-
-### 3. Start Learning
-
-Launch the interactive terminal interface:
-
-```bash
-# Launch interactive main menu
-actionspath
-
-# Start with optional onboarding prerequisites (Git boundaries, Pull Requests, exit codes, YAML)
-actionspath start 0
-
-# Or jump straight into Chapter 1
-actionspath start 1
-
-# Launch a Module Boss Lab
-actionspath lab 1
-
-# Browse all available chapters and labs
-actionspath list
-```
-
----
+Chapter 0 is optional. Run `actionspath start 1` to begin the core course.
 
 ## Commands
 
-| Command | Description |
-|---------|-------------|
-| `actionspath` | Open interactive menu with progress dashboard |
-| `actionspath start <num>` | Start learning a specific chapter (0 for prerequisites, 1-30 for curriculum) |
-| `actionspath lab <module>` | Launch an end-of-module capstone Boss Lab (1-6) |
-| `actionspath practice <num>` | Jump directly to command practice |
-| `actionspath scenarios <num>` | Jump directly to debugging scenarios |
-| `actionspath list` | Browse all available chapters and Boss Labs |
-| `actionspath doctor` | Inspect environment and CI/CD tools |
-| `actionspath config --set-key` | Set Google Gemini API key for AI hints |
-| `actionspath reset --all` | Reset course progress |
+| Command | Purpose |
+| --- | --- |
+| `actionspath` | Open the interactive menu |
+| `actionspath start <num>` | Start a chapter (0–30) |
+| `actionspath practice <num>` | Open command practice |
+| `actionspath scenarios <num>` | Open editable scenarios |
+| `actionspath lab <module>` | Open a boss lab (1–6) |
+| `actionspath review` | Recall due questions from earlier mistakes |
+| `actionspath stats` | Show finished and mastered chapters, badges, and due review |
+| `actionspath list` | List chapters and labs |
+| `actionspath doctor` | Inspect local tools |
+| `actionspath config --set-key` | Set an optional Gemini API key for hints |
+| `actionspath reset --all` | Reset local progress |
 
----
+## What validation proves
+
+Scenario and lab checks parse YAML, inspect workflow structure and job dependencies, evaluate task assertions, and use `actionlint` when it is installed. These checks do **not** execute a workflow on GitHub or prove a deployment is safe. Practice commands run locally with your user permissions; their working directory is not a sandbox.
+
+Progress is stored in `~/.actionspath/progress.json`. See the [course content schema](actionspath/data/schema.md) and [quality improvement plan](QUALITY_IMPROVEMENT_PLAN.md). Course authors can run `python -m actionspath.content.quality`.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) for details.
+Apache-2.0. See [LICENSE](LICENSE).

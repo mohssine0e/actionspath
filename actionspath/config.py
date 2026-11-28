@@ -26,7 +26,7 @@ RATE_LIMIT_COOLDOWN_SECONDS = 70  # Slightly more than 1 minute for RPM reset
 
 @dataclass
 class Config:
-    """Configuration settings for kubepath."""
+    """Configuration settings for ActionsPath."""
 
     gemini_api_key: Optional[str] = None
     gemini_model: str = "gemini-2.5-flash"  # Best stable model
@@ -34,7 +34,7 @@ class Config:
     # Format: {"gemini-2.5-flash": "2026-01-25T10:30:00+00:00"}  # ISO timestamp when rate limited
 
     # Hands-on mode settings
-    hands_on_mode: bool = True  # Enable practice/scenarios (requires K8s)
+    hands_on_mode: bool = True  # Enable local practice/scenarios
     hands_on_configured: bool = False  # Has user made initial choice?
 
     def to_dict(self) -> Dict[str, Any]:
@@ -353,7 +353,7 @@ def get_hands_on_mode() -> bool:
     """Get whether hands-on mode is enabled.
 
     When enabled, practice and scenario sections will be available
-    (requiring a Kubernetes cluster). When disabled, these sections
+    (using local practice workspaces). When disabled, these sections
     are skipped and only concepts/quizzes are shown.
 
     Returns:

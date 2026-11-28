@@ -8,11 +8,36 @@ from unittest.mock import patch, MagicMock
 from actionspath.utils.progress import (
     load_progress,
     save_progress,
+    save_section_result,
     get_current_concept,
     clear_progress,
     get_progress_dir,
     get_progress_file,
 )
+
+
+def test_section_retry_keeps_previous_result(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path):
+        with patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+            save_section_result(1, "quiz", "failed", score=10)
+            save_section_result(1, "quiz", "in_progress")
+            save_section_result(1, "quiz", "passed", score=40)
+            chapter = load_progress()["chapters"]["1"]
+            assert chapter["section_results"]["quiz"] == {"status": "passed", "score": 40}
+            assert chapter["section_history"]["quiz"] == [{"status": "failed", "score": 10}]
+
+
+def test_retry_does_not_erase_previous_mastery(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path):
+        with patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+            for section in ("practice", "scenarios", "quiz"):
+                save_section_result(1, section, "passed")
+            save_section_result(1, "quiz", "in_progress")
+            save_section_result(1, "quiz", "failed")
+            from actionspath.utils.progress import get_chapter_learning_status
+            assert get_chapter_learning_status(1)["mastered"]
 
 
 class TestGetProgressDir:
@@ -205,4 +230,3 @@ class TestMarkSectionCompleted:
                     assert data["chapters"]["2"]["quiz_completed"] is True
                     assert data.get("active_chapter") is None
                     assert data.get("active_section") is None
-

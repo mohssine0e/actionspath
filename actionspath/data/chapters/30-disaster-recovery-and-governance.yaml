@@ -112,11 +112,7 @@ scenarios:
     name: Emergency Runbook
     on:
       workflow_dispatch:
-        inputs:
-          target_version:
-            description: 'Version tag to restore'
-            required: true
-            type: string
+        inputs: {}
     jobs:
       rollback:
         runs-on: ubuntu-latest
@@ -129,9 +125,12 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: on.workflow_dispatch
-      exists: true
-      message: 'Emergency runbook workflow must declare on: workflow_dispatch trigger.'
+    - path: on.workflow_dispatch.inputs.target_version.type
+      equals: string
+      message: 'Add a target_version string input to workflow_dispatch.'
+    - path: on.workflow_dispatch.inputs.target_version.required
+      equals: true
+      message: 'Require a target_version before running the rollback.'
   points: 25
 
 - id: "enforce-production-governance"
@@ -162,6 +161,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch30-q01"
     question: "Which trigger allows on-call engineers to manually run emergency runbooks
       with custom input parameters?"
     options:
@@ -175,6 +175,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch30-q02"
     question: "Actions Runner Controller (ARC) spins up ephemeral Kubernetes pods
       that terminate immediately after completing a single job."
     correct: true
@@ -183,6 +184,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch30-q03"
     question: "What security feature blocks developers from running 'git push' if
       their commit contains plaintext API keys or credentials?"
     options:

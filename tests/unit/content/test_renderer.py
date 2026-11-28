@@ -342,8 +342,8 @@ class TestRenderCommandPractice:
 
         assert "+10 pts" in output.getvalue()
 
-    def test_renders_command_hint(self):
-        """Test that command hint is shown."""
+    def test_hides_full_command_until_requested(self):
+        """A practice prompt should not reveal its example command upfront."""
         console, output = make_test_console()
         practice = {
             "title": "Test",
@@ -354,8 +354,8 @@ class TestRenderCommandPractice:
         render_command_practice(practice, 1, 1, console)
 
         result = output.getvalue()
-        assert "kubectl get pods" in result
-        assert "Command to run" in result
+        assert "kubectl get pods" not in result
+        assert "'hint' for a clue" in result
 
     def test_handles_missing_command_hint(self):
         """Test that missing command hint is handled."""
@@ -560,7 +560,9 @@ class TestRenderCommandPrompt:
         render_command_prompt("kubectl cluster-info", console)
 
         result = output.getvalue()
-        assert "Hint: kubectl cluster-info" in result
+        assert "'hint' for a clue" in result
+        assert "'solution' for an example" in result
+        assert "kubectl cluster-info" not in result
 
     def test_shows_instructions(self):
         """Test that instructions are shown."""
@@ -697,4 +699,3 @@ class TestDiagramRenderers:
             "root": {"label": "Root Node"}
         }, console)
         assert "Tree Dispatch" in output.getvalue()
-

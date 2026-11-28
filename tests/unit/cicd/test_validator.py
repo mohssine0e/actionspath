@@ -206,7 +206,7 @@ def test_validate_from_spec_with_assertions_and_starter():
     import tempfile
     from pathlib import Path
 
-    starter = "name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n"
+    starter = "name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo starter\n"
 
     with tempfile.TemporaryDirectory() as tmp:
         wf_file = Path(tmp) / "ci.yml"
@@ -235,4 +235,3 @@ def test_validate_from_spec_with_assertions_and_starter():
         wf_file.write_text("name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n")
         res_pass = validate_from_spec(spec, context={"workspace_path": tmp, "starter_manifest": starter})
         assert res_pass.success is True
-

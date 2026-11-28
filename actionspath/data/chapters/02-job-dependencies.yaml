@@ -194,6 +194,8 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch02-q01"
+    hint: "Look for the job key that names another job ID."
     question: "Which keyword creates an execution dependency between GitHub Actions
       jobs?"
     options:
@@ -202,15 +204,21 @@ quiz:
     - "requires"
     - "after"
     correct: "needs"
+    explanation: "The needs field names jobs that must finish before this job can run."
     points: 10
 
   - type: "true_false"
+    id: "ch02-q02"
+    hint: "The dependency key can hold one job ID or several."
     question: "A job can depend on multiple jobs using a list, e.g., 'needs: [test,
       lint]'."
     correct: true
+    explanation: "needs accepts a list when a job waits for more than one earlier job."
     points: 10
 
   - type: "multiple_choice"
+    id: "ch02-q03"
+    hint: "The condition should inspect a failed upstream result."
     question: "Which status check condition allows a notification job to execute only
       when an earlier job failed?"
     options:
@@ -219,9 +227,12 @@ quiz:
     - "if: error()"
     - "if: unsuccessful()"
     correct: "if: failure()"
+    explanation: "failure() is true when an earlier required step or job has failed."
     points: 10
 
   - type: "fill_yaml"
+    id: "ch02-q04"
+    hint: "The missing key names the job that must finish first."
     question: "Fill in the missing dependency keyword so 'deploy' waits for 'build':"
     yaml_template: |
       jobs:

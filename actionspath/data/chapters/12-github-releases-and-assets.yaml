@@ -124,7 +124,8 @@ command_practice:
   validation:
     type: "command_output"
     command: "git tag -l || true"
-    expected_contains: ""
+    expected_contains: "v0.1.0"
+    command_regex: 'git tag (?:-l|--list)'
   points: 10
 
 scenarios:
@@ -191,6 +192,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch12-q01"
     question: "Which token permission is strictly required to create a GitHub Release
       via actions?"
     options:
@@ -204,6 +206,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch12-q02"
     question: "Setting 'generate_release_notes: true' automatically builds release
       notes from merged pull requests."
     correct: true
@@ -212,6 +215,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch12-q03"
     question: "How do you prevent a release from being visible to the general public
       until manual verification is complete?"
     options:

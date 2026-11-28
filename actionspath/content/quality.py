@@ -1,0 +1,141 @@
+"""Static checks for course authoring mistakes."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+import re
+
+import yaml
+
+
+ASSERTION_RULES = {
+    "equals", "value", "contains", "not_contains", "exists", "absent",
+    "matches_regex", "has_step_using", "has_step_with_run", "has_step_with_if",
+    "paths_include_exclude", "same_step", "forbid_text_recursive", "step_using_with",
+    "forbid_run_text", "step_order",
+}
+
+
+def safe_relative_file(value: Any) -> bool:
+    if not isinstance(value, str) or not value or Path(value).is_absolute():
+        return False
+    return all(part not in ("", ".", "..") for part in Path(value).parts)
+
+
+def check_assertions(file: Path, owner: str, assertions: Any) -> list[str]:
+    if not isinstance(assertions, list) or not assertions:
+        return [f"{file.name}:{owner}: no solution assertions"]
+    issues = []
+    for index, assertion in enumerate(assertions, 1):
+        label = f"{file.name}:{owner}: assertion {index}"
+        if not isinstance(assertion, dict) or not isinstance(assertion.get("path"), str):
+            issues.append(f"{label} needs a path")
+            continue
+        rules = ASSERTION_RULES.intersection(assertion)
+        if len(rules) != 1:
+            issues.append(f"{label} needs exactly one supported rule")
+            continue
+        rule = next(iter(rules))
+        if rule in {"matches_regex", "forbid_text_recursive", "forbid_run_text"}:
+            try:
+                re.compile(assertion[rule])
+            except (re.error, TypeError):
+                issues.append(f"{label} has an invalid regular expression")
+        if rule in {"same_step", "step_using_with", "paths_include_exclude", "step_order"} and not isinstance(assertion[rule], dict):
+            issues.append(f"{label} needs a mapping for {rule}")
+    return issues
+
+
+def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
+    """Return author-facing errors; empty means all files meet the content contract."""
+    issues: list[str] = []
+    for file in sorted(chapters_dir.glob("*.yaml")):
+        try:
+            data = yaml.safe_load(file.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            issues.append(f"{file.name}: invalid YAML: {error}")
+            continue
+        if not isinstance(data, dict) or not isinstance(data.get("chapter"), dict):
+            issues.append(f"{file.name}: missing chapter metadata")
+            continue
+        chapter = data.get("chapter", {}).get("number")
+        if not isinstance(chapter, int) or not data["chapter"].get("title"):
+            issues.append(f"{file.name}: chapter needs number and title")
+        if not isinstance(data.get("concepts"), list) or not data["concepts"]:
+            issues.append(f"{file.name}: concepts must be a nonempty list")
+        seen: set[str] = set()
+        for section in ("command_practice", "scenarios"):
+            for item in data.get(section, []):
+                identifier = item.get("id")
+                if not isinstance(identifier, str) or not identifier or identifier in seen:
+                    issues.append(f"{file.name}: missing or duplicate {section} id {identifier!r}")
+                seen.add(identifier)
+                if section == "command_practice":
+                    spec = item.get("validation", {})
+                    if not spec.get("command") and not spec.get("command_regex"):
+                        issues.append(f"{file.name}:{identifier}: no command check")
+                    if not spec.get("expected_contains") and not spec.get("output_regex") and not spec.get("command_regex"):
+                        issues.append(f"{file.name}:{identifier}: no observable or command-specific check")
+                else:
+                    spec = item.get("solution_validation", {})
+                    if spec.get("type") not in ("workflow", "yaml", "action") or not safe_relative_file(spec.get("file")):
+                        issues.append(f"{file.name}:{identifier}: invalid scenario validation file/type")
+                    if not item.get("manifest"):
+                        issues.append(f"{file.name}:{identifier}: missing starter manifest")
+                    for relative in item.get("files", {}):
+                        if not safe_relative_file(relative):
+                            issues.append(f"{file.name}:{identifier}: unsafe supporting file path {relative!r}")
+                    for file_check in spec.get("file_assertions", []):
+                        if not safe_relative_file(file_check.get("file")):
+                            issues.append(f"{file.name}:{identifier}: unsafe file assertion path")
+                        if not file_check.get("contains") and not file_check.get("not_contains"):
+                            issues.append(f"{file.name}:{identifier}: empty file assertion")
+                    issues.extend(check_assertions(file, str(identifier), spec.get("assertions")))
+        question_ids: set[str] = set()
+        for question in data.get("quiz", {}).get("questions", []):
+            identifier = question.get("id")
+            if not isinstance(identifier, str) or not identifier or identifier in question_ids:
+                issues.append(f"{file.name}: missing or duplicate quiz id {identifier!r}")
+            question_ids.add(identifier)
+            if not question.get("explanation"):
+                issues.append(f"{file.name}:{identifier}: missing explanation")
+            kind = question.get("type")
+            if kind == "multiple_choice" and question.get("correct") not in question.get("options", []):
+                issues.append(f"{file.name}:{identifier}: answer not in options")
+            if kind == "true_false" and not isinstance(question.get("correct"), bool):
+                issues.append(f"{file.name}:{identifier}: true_false answer must be boolean")
+            if kind == "fill_yaml" and not isinstance(question.get("expected"), str):
+                issues.append(f"{file.name}:{identifier}: missing fill_yaml expected value")
+            if kind not in {"multiple_choice", "true_false", "fill_yaml", "command_challenge"}:
+                issues.append(f"{file.name}:{identifier}: unsupported question type {kind!r}")
+    for file in sorted(labs_dir.glob("*.yaml")):
+        try:
+            data = yaml.safe_load(file.read_text(encoding="utf-8"))
+        except yaml.YAMLError as error:
+            issues.append(f"{file.name}: invalid YAML: {error}")
+            continue
+        lab = data.get("lab", {}) if isinstance(data, dict) else {}
+        if not all(lab.get(key) for key in ("module", "id", "title", "badge", "briefing", "initial_files", "objectives")):
+            issues.append(f"{file.name}: incomplete lab metadata")
+        for rel_path in lab.get("initial_files", {}):
+            if not safe_relative_file(rel_path):
+                issues.append(f"{file.name}: unsafe initial file path {rel_path!r}")
+        objective_ids: set[str] = set()
+        for objective in lab.get("objectives", []):
+            objective_id = objective.get("id")
+            if not isinstance(objective_id, str) or not objective_id or objective_id in objective_ids:
+                issues.append(f"{file.name}: missing or duplicate objective id {objective_id!r}")
+            objective_ids.add(objective_id)
+            if not safe_relative_file(objective.get("file")):
+                issues.append(f"{file.name}:{objective.get('id')}: unsafe objective file path")
+            issues.extend(check_assertions(file, str(objective.get("id")), objective.get("assertions")))
+    return issues
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parent.parent / "data"
+    problems = check_course_content(root / "chapters", root / "labs")
+    for problem in problems:
+        print(problem)
+    raise SystemExit(1 if problems else 0)

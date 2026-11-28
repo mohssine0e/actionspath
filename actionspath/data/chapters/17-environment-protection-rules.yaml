@@ -164,6 +164,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch17-q01"
     question: "Where are environment protection rules (such as required reviewers)
       configured?"
     options:
@@ -177,6 +178,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch17-q02"
     question: "When a workflow enters an environment with required reviewers, it pauses
       until an approver grants access."
     correct: true
@@ -185,6 +187,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch17-q03"
     question: "What is the purpose of a wait timer in environment protection rules?"
     options:
     - "Enforces a mandatory delay before the job begins execution"

@@ -102,6 +102,8 @@ command_practice:
     type: "command_output"
     command: "git rev-parse HEAD"
     expected_contains: ""
+    output_regex: '(?m)^[a-f0-9]{40}\s*$'
+    command_regex: 'git rev-parse HEAD'
   points: 10
 
 scenarios:
@@ -128,7 +130,7 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.build.steps.0.uses
-      contains: '@'
+      matches_regex: '^actions/checkout@[a-f0-9]{40}$'
       message: Action must be pinned to full 40-character commit SHA.
   points: 25
 
@@ -166,6 +168,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch20-q01"
     question: "Why is pinning an action to a full 40-character commit SHA safer than
       using a tag like @v4?"
     options:
@@ -181,6 +184,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch20-q02"
     question: "StepSecurity Harden-Runner uses kernel-level eBPF to detect and block
       unauthorized outbound network egress."
     correct: true
@@ -189,6 +193,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch20-q03"
     question: "What tool automatically creates PRs to update pinned commit SHAs when
       new action versions are published?"
     options:

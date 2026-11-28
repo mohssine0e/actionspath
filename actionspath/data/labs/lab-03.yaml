@@ -10,6 +10,11 @@ lab:
     redundant builds for both services, causing race conditions in deployment and upload-artifact@v4 collisions.
     Configure path filters, dynamic artifact names, PR concurrency cancellation, and downstream consumption across 5 objectives.
 
+  reflection:
+    why: "Ordered path patterns skip unrelated changes while unique artifact names keep parallel outputs separate."
+    failure: "Conflicting filters can invalidate a workflow and duplicate artifact names collide."
+    alternative: "Use separate workflows per service when path filters become hard to review."
+
   simulated_log: |
     2026-11-23T21:15:10.002Z ##[group]Run actions/upload-artifact@v4
     2026-11-23T21:15:11.450Z ##[error]Failed to CreateArtifact: An artifact with the name 'build-dist'
@@ -60,22 +65,24 @@ lab:
           message: "Workflow must define a concurrency.group key."
 
     - id: "scope-path-filters"
-      title: "Add paths filter to push trigger so changes only trigger on service code"
-      hint: "Add push.paths: ['api/**', 'frontend/**']."
+      title: "Scope push builds to service code"
+      hint: "Add push.paths with api/** and frontend/**."
       file: ".github/workflows/ci.yml"
       assertions:
         - path: "on.push.paths"
-          exists: true
-          message: "on.push must specify path filtering (paths: ['api/**', 'frontend/**'])."
+          contains: ["api/**", "frontend/**"]
+          message: "Push paths must include both services."
 
     - id: "ignore-docs-paths"
-      title: "Add paths-ignore filter so documentation changes do not trigger builds"
-      hint: "Add push.paths-ignore: ['docs/**']."
+      title: "Exclude documentation changes with a negative paths pattern"
+      hint: "After the positive service patterns, add '!docs/**' to push.paths. GitHub does not allow paths and paths-ignore together."
       file: ".github/workflows/ci.yml"
       assertions:
-        - path: "on.push.paths-ignore"
-          contains: "docs/**"
-          message: "on.push must specify paths-ignore with 'docs/**'."
+        - path: "on.push.paths"
+          paths_include_exclude:
+            include: ["api/**", "frontend/**"]
+            exclude: "docs/**"
+          message: "Push paths need service patterns followed by '!docs/**'."
 
     - id: "namespace-artifact-name"
       title: "Namespace artifact upload name dynamically with ${{ matrix.service }}"

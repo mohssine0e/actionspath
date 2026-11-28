@@ -1,4 +1,4 @@
-"""Content renderer for kubepath using Rich."""
+"""Content renderer for ActionsPath using Rich."""
 
 from typing import Any
 
@@ -284,9 +284,9 @@ def render_sequence_timeline(data: dict[str, Any], console: Console) -> None:
         expand=True,
     )
     table.add_column("#", style="bold yellow", width=3, justify="center")
-    table.add_column("From", style="magenta", width=16)
-    table.add_column("Dir", style="bold green", width=3, justify="center")
-    table.add_column("To", style="cyan", width=16)
+    table.add_column("From", style="magenta", width=14)
+    table.add_column("", style="bold green", width=3, justify="center")
+    table.add_column("To", style="cyan", width=14)
     table.add_column("Action / Description", style="white")
 
     for idx, s in enumerate(steps):
@@ -561,7 +561,6 @@ def render_command_practice(
     title = practice.get("title", "Untitled Practice")
     raw_instructions = practice.get("instructions", "")
     instructions = _clean_practice_instructions(raw_instructions)
-    command_hint = practice.get("command_hint", "")
     points = practice.get("points", 0)
 
     # Create panel title with progress indicator
@@ -586,11 +585,7 @@ def render_command_practice(
     )
     console.print(panel)
 
-    # Show command hint
-    if command_hint:
-        console.print()
-        console.print("[hint]Command to run:[/hint]")
-        console.print(f"  [success]{command_hint}[/success]")
+    console.print("[hint]Use 'hint' for a clue or 'solution' for an example command.[/hint]")
 
 
 def render_practice_navigation_help(
@@ -702,6 +697,7 @@ def render_main_menu(
         options.append(f"[info]\\[s][/info] Start Learning ({first_title})")
 
     options.append("[info]\\[b][/info] Browse Chapters")
+    options.append("[info]\\[v][/info] Review Weak Areas")
 
     # Hands-on mode toggle with status
     if hands_on_mode:
@@ -831,12 +827,12 @@ def render_section_transition(
         console.print("[success]✓ Concepts Complete![/success]")
         console.print()
         console.print("[info]Ready for Command Practice[/info]")
-        console.print("[hint]You'll now practice real kubectl commands.[/hint]")
+        console.print("[hint]You'll now practice Git and GitHub Actions commands.[/hint]")
     elif from_section == "practice" and to_section == "scenarios":
         console.print("[success]✓ Practice Complete![/success]")
         console.print()
         console.print("[info]Ready for Debugging Scenarios![/info]")
-        console.print("[hint]You'll deploy broken K8s resources and fix them.[/hint]")
+        console.print("[hint]You'll inspect and repair broken workflow files.[/hint]")
     elif from_section == "practice":
         console.print("[success]✓ Practice Complete![/success]")
     elif from_section == "scenarios":
@@ -847,6 +843,7 @@ def render_chapter_complete(
     chapter_meta: dict,
     total_points: int = 0,
     console: Console | None = None,
+    mastered: bool = True,
 ) -> None:
     """Render chapter completion screen.
 
@@ -862,7 +859,10 @@ def render_chapter_complete(
     title = chapter_meta.get("title", "Untitled")
 
     console.print()
-    console.print("[success]🎉 Chapter Complete![/success]")
+    if mastered:
+        console.print("[success]Chapter mastered![/success]")
+    else:
+        console.print("[warning]Chapter complete as a visit. Some practice or quiz work still needs review.[/warning]")
     console.print(f"[chapter]Chapter {number}: {title}[/chapter]")
 
     if total_points > 0:
@@ -958,10 +958,7 @@ def render_command_prompt(
         console = get_console()
 
     console.print()
-    if hint:
-        console.print(f"[hint]Hint: {hint}[/hint]")
-        console.print()
-    console.print("[info]Enter your command (or 's' to skip, '?' to ask AI, 'q' to quit):[/info]")
+    console.print("[info]Enter your command ('hint' for a clue, 'solution' for an example, 's' skips, 'q' quits):[/info]")
 
 
 # =============================================================================
@@ -1025,7 +1022,8 @@ def render_scenario_deployed(
     if manifest:
         console.print()
         syntax = Syntax(manifest, "yaml", theme="monokai", line_numbers=True, word_wrap=True)
-        console.print(Panel(syntax, title="[bold cyan]Initial Broken Workflow: .github/workflows/ci.yml[/bold cyan]", border_style="cyan", padding=(0, 1)))
+        target = scenario.get("solution_validation", {}).get("file", ".github/workflows/ci.yml")
+        console.print(Panel(syntax, title=f"[bold cyan]Initial Exercise File: {target}[/bold cyan]", border_style="cyan", padding=(0, 1)))
 
 
 def render_scenario_hint(
@@ -1612,8 +1610,8 @@ def render_level_up_celebration(
 
     # Share message preview
     share_preview = (
-        f'  "🚀 I just reached {level_name} (Level {new_level}) on Kubepath!\n'
-        f'   Kubepath teaches Kubernetes interactively in your terminal.\n'
+        f'  "🚀 I just reached {level_name} (Level {new_level}) on ActionsPath!\n'
+        f'   ActionsPath teaches CI/CD interactively in your terminal.\n'
         f'   Try it: {GITHUB_URL}\n'
         f'   {HASHTAGS}"\n\n'
     )
@@ -1673,8 +1671,8 @@ def render_streak_milestone(
 
     # Share message preview
     share_preview = (
-        f'  "🔥 I\'m on a {streak_days}-day learning streak on Kubepath!\n'
-        f'   Kubepath teaches Kubernetes interactively in your terminal.\n'
+        f'  "🔥 I\'m on a {streak_days}-day learning streak on ActionsPath!\n'
+        f'   ActionsPath teaches CI/CD interactively in your terminal.\n'
         f'   Join me: {GITHUB_URL}\n'
         f'   {STREAK_HASHTAGS}"\n\n'
     )
@@ -1814,7 +1812,7 @@ def render_hands_on_toggle_menu(
 
     if current_mode:
         console.print("Hands-On Mode is currently: [success]ENABLED[/success]")
-        console.print("[dim]Practice and Scenarios will require kubectl/minikube[/dim]")
+        console.print("[dim]Practice runs local commands; scenarios edit local workflow files.[/dim]")
     else:
         console.print("Hands-On Mode is currently: [warning]DISABLED[/warning]")
         console.print("[dim]Practice and Scenarios will be skipped[/dim]")

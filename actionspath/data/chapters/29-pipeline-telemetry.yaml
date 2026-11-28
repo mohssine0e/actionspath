@@ -141,6 +141,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch29-q01"
     question: "Which of the following is considered one of the Four Golden Signals
       of CI/CD pipeline health?"
     options:
@@ -154,6 +155,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch29-q02"
     question: "OpenTelemetry trace context allows you to link CI build spans directly
       to production cloud deployment spans."
     correct: true
@@ -162,6 +164,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch29-q03"
     question: "What workflow configuration prevents hanging scripts from running indefinitely
       and exhausting budgets?"
     options:

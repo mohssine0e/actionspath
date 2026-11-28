@@ -116,6 +116,8 @@ command_practice:
     type: "command_output"
     command: "sha256sum pyproject.toml | cut -d ' ' -f 1"
     expected_contains: ""
+    output_regex: '(?m)^[a-f0-9]{64}\s*$'
+    command_regex: 'sha256sum pyproject\.toml(?:\s*\|\s*cut -d .+)?'
   points: 10
 
 scenarios:
@@ -181,6 +183,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch10-q01"
     question: "What function generates a cryptographic checksum of dependency lockfiles
       for cache keys?"
     options:
@@ -194,6 +197,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch10-q02"
     question: "Feature branches have access to caches generated on the default (main)
       branch."
     correct: true
@@ -202,6 +206,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch10-q03"
     question: "What is the purpose of 'restore-keys' in actions/cache?"
     options:
     - "Provides prefix fallback keys to restore partial caches when the exact key

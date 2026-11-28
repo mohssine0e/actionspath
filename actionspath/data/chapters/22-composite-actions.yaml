@@ -135,8 +135,8 @@ scenarios:
   - "Every 'run:' step in a composite action must have an explicit 'shell:' property."
   - "Add 'shell: bash' under the run step."
   solution_validation:
-    type: "workflow"
-    file: ".github/workflows/ci.yml"
+    type: "action"
+    file: ".github/actions/setup-env/action.yml"
     assertions:
     - path: runs.steps.0.shell
       equals: bash
@@ -155,7 +155,19 @@ scenarios:
         runs-on: ubuntu-latest
         steps:
           - uses: actions/checkout@v4
-          - uses: ./.github/actions/setup-env
+          - run: ./scripts/setup-env.sh
+  files:
+    ".github/actions/setup-env/action.yml": |
+      name: Setup environment
+      description: Prepare the build environment
+      runs:
+        using: composite
+        steps:
+          - run: echo "Environment ready"
+            shell: bash
+    "scripts/setup-env.sh": |
+      #!/usr/bin/env bash
+      echo "Old inline setup"
   hints:
   - "Reference local actions using a relative path starting with './'."
   - "Set 'uses: ./.github/actions/setup-env'."
@@ -171,6 +183,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch22-q01"
     question: "Which property is strictly MANDATORY on every 'run:' step inside a
       composite action?"
     options:
@@ -184,6 +197,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch22-q02"
     question: "A composite action can invoke other external GitHub Actions inside
       its steps list."
     correct: true
@@ -192,6 +206,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch22-q03"
     question: "How do you invoke a local composite action stored inside your repository?"
     options:
     - "uses: ./.github/actions/<name>"

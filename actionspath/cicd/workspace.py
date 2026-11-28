@@ -271,7 +271,10 @@ class WorkspaceManager:
         content: str,
     ) -> Path:
         """Write an arbitrary file in the workspace."""
-        file_path = workspace_path / relative_path
+        rel = Path(relative_path)
+        file_path = (workspace_path / rel).resolve()
+        if rel.is_absolute() or not file_path.is_relative_to(workspace_path.resolve()):
+            raise ValueError("File path must stay inside the workspace")
         file_path.parent.mkdir(parents=True, exist_ok=True)
         file_path.write_text(content, encoding="utf-8")
         return file_path

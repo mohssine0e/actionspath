@@ -65,14 +65,14 @@ concepts:
     3. Open a Pull Request on GitHub comparing `feature-login` against `main`.
 
     **The CI/CD Verification Gate:**
-    When a Pull Request is opened, GitHub immediately fires the `pull_request` event. GitHub Actions boots a clean virtual machine, checks out your PR branch, runs tests and security linters, and reports status directly on the PR page:
-    - **Green Check (Pass)**: All automated tests passed. The code is safe to review and merge.
-    - **Red Cross (Fail)**: Tests failed or lint errors detected. The merge button is locked to prevent broken code from reaching production.
+    Opening a Pull Request can trigger a workflow configured for `pull_request`. A job may run on a GitHub-hosted runner or a self-hosted runner. With its default settings, `actions/checkout` checks out the PR merge ref, so CI can test how the proposed change combines with the target branch.
+    - **Green Check (Pass)**: The configured checks passed. Review is still needed; a green check does not prove that the code is safe in every situation.
+    - **Red Cross (Fail)**: A check failed. Merging is blocked when that check is required by branch protection or a ruleset.
   key_points:
   - "A Pull Request is a formal request to pull commits from a feature branch into main"
   - "Feature branches isolate work-in-progress code from production stability"
-  - "GitHub triggers pull_request events automatically upon PR creation and new commits"
-  - "CI status checks (Green Check / Red Cross) act as automated quality gates before merging"
+  - "A workflow configured for pull_request can run when a PR is opened or updated"
+  - "Failed checks block merging when the repository requires them"
 
   diagram:
     type: pipeline_dag
@@ -118,7 +118,7 @@ concepts:
     **The Golden Rule of CI/CD:**
     GitHub Actions executes steps sequentially. After each step, the runner inspects the exit code:
     - If exit code is `0`, the runner marks the step green and proceeds to the next step.
-    - If exit code is non-zero (e.g. `1`), the runner immediately halts workflow execution, marks the job red, and notifies you.
+    - If a step exits non-zero (e.g. `1`), later ordinary steps in that job are skipped and the job fails. Independent jobs and steps with explicit status conditions may still run.
 
     **How tests signal failure:**
     When test tools like `pytest`, `npm test`, or `cargo test` detect even a single assertion failure, they exit with code `1`. That non-zero exit code is what turns the GitHub Actions check red!
@@ -134,7 +134,7 @@ concepts:
   key_points:
   - "Every command in a runner returns an integer exit code between 0 and 255"
   - "Exit code 0 universally signifies Success"
-  - "Any non-zero exit code (1-255) indicates failure and triggers a pipeline halt"
+  - "A non-zero step exit normally fails its job; other jobs may continue"
   - "Test frameworks signal failure by intentionally exiting with a non-zero code"
   - "The shell variable $? stores the exit code of the most recently executed command"
 
@@ -143,25 +143,25 @@ concepts:
     title: CI Step Exit Code Evaluation
     steps:
     - step: 1
-      from: Runner
-      to: Shell Process
+      from: Runner (GitHub VM)
+      to: Shell (Terminal)
       action: Execute Step Command
-      desc: Spawns subshell (bash -e {0}) to run step script
+      desc: "Runs your command in bash -e {0} (stops immediately on error)"
     - step: 2
-      from: Shell Process
-      to: Test Binary
+      from: Shell (Terminal)
+      to: Command (Tests)
       action: Run Test Suite
-      desc: Executes npm test / pytest inside workspace
+      desc: "Executes your script or tests (e.g. pytest, npm test)"
     - step: 3
-      from: Test Binary
-      to: Shell Process
+      from: Command (Tests)
+      to: Shell (Terminal)
       action: Return Exit Code
-      desc: Exits with 0 on pass, or 1-255 on assertion failure
+      desc: "Exits with 0 (Pass) or 1-255 (Fail)"
     - step: 4
-      from: Shell Process
-      to: Runner
+      from: Shell (Terminal)
+      to: Runner (GitHub VM)
       action: Evaluate Status
-      desc: If exit code is 0 proceeds; if non-zero immediately halts job
+      desc: "0 = Green check, next step; non-zero = Red cross, halt job"
 
 - title: "YAML Basics for Workflow Authors"
   content: |
@@ -169,7 +169,7 @@ concepts:
 
     **Rule 1: Indentation with Spaces Only (Tabs are Forbidden)**
     YAML uses indentation to define structure and nesting.
-    - **Always use 2 spaces per indentation level.**
+    - **Use 2 spaces per indentation level in this course.** YAML permits other consistent space widths.
     - **Tabs (`\t`) are strictly illegal in YAML.** If you accidentally press Tab, your workflow will fail with an unparseable syntax error before running any jobs.
 
     **Rule 2: Key-Value Mappings**
@@ -179,7 +179,7 @@ concepts:
     name: Build and Test
     runs-on: ubuntu-latest
 
-    # WRONG (syntax error):
+    # Not the intended mapping: parsed as a plain scalar
     name:Build and Test
     ```
 
@@ -202,7 +202,7 @@ concepts:
           - run: echo "Hello Actions"
     ```
   key_points:
-  - "YAML enforces structure using whitespace indentation (standard 2 spaces)"
+  - "YAML uses spaces for indentation; this course uses 2 spaces per level"
   - "Hard tab characters (\t) are strictly forbidden in YAML syntax"
   - "Key-value mappings require a mandatory space following the colon (key: value)"
   - "Lists are defined using a hyphen and a space (- item)"
@@ -215,32 +215,34 @@ command_practice:
     Test that README.md exists in your workspace and print the shell exit status variable `$?`.
 
     This is useful to observe how CI runners evaluate exit code 0 to verify command success.
-  command_hint: "test -f README.md && echo 'Exit code: 0'"
+  command_hint: 'test -f README.md; printf "Exit code: %s\\n" "$?"'
   validation:
     type: "command_output"
-    command: "test -f README.md && echo 'Exit code: 0'"
+    command: 'test -f README.md; printf "Exit code: %s\\n" "$?"'
+    command_regex: 'test -f README\.md\s*;\s*(printf|echo)\s+.*\$\?[^\n]*'
     expected_contains: "Exit code: 0"
   points: 10
 
 - id: "cmd-02"
   title: "Inspect Local Git Status"
   instructions: |
-    Run `git status -s` to view the short status of your local working tree.
+    Run `git status -s` to find the untracked `example.txt` file in your local working tree.
 
-    This is useful to verify that local edits are clean before pushing to a remote repository.
+    This shows which local changes Git has not committed yet.
   command_hint: "git status -s"
   validation:
     type: "command_output"
     command: "git status -s"
-    expected_contains: ""
+    expected_contains: "example.txt"
+    command_regex: 'git status (?:-s|--short)'
   points: 10
 
 scenarios:
 - id: "fix-yaml-syntax"
   title: "Fix YAML Tab Indentation and Key Alignment"
   description: |
-    A configuration file in `.github/workflows/ci.yml` fails to parse because an editor inserted an illegal hard tab (`\t`) and misaligned nested keys.
-    Open `.github/workflows/ci.yml`, replace the tab before `enabled: true` with 2 spaces, and align `timeout: 30` under `settings:`.
+    A configuration file in `config/settings.yml` fails to parse because an editor inserted an illegal hard tab (`\t`) and misaligned nested keys.
+    Open `config/settings.yml`, replace the tab before `enabled: true` with 2 spaces, and align `timeout: 30` under `settings:`.
   manifest: |
     name: System Configuration
     version: 1.0
@@ -254,7 +256,8 @@ scenarios:
   - "YAML strictly forbids hard tabs (\\t). Indent settings.enabled using 2 regular space characters."
   - "Align timeout: 30 with enabled: true so both have exactly 2 leading spaces under settings:."
   solution_validation:
-    type: "workflow"
+    type: "yaml"
+    file: "config/settings.yml"
     assertions:
     - path: "name"
       equals: "System Configuration"
@@ -276,6 +279,7 @@ scenarios:
 quiz:
   questions:
   - id: "q1"
+    hint: "Think about the shell result that signals success."
     type: "multiple_choice"
     question: "What does an exit code of 0 mean to a GitHub Actions runner when executing a step?"
     options:
@@ -288,6 +292,7 @@ quiz:
     points: 10
 
   - id: "q2"
+    hint: "A pull request proposes a change; opening it does not merge or run anything by itself."
     type: "multiple_choice"
     question: "What does opening a Pull Request (PR) on GitHub actually ask the repository maintainers to do?"
     options:
@@ -300,6 +305,7 @@ quiz:
     points: 10
 
   - id: "q3"
+    hint: "Consider the difference between a local commit and pushing it to a remote."
     type: "true_false"
     question: "Running 'git commit' on your laptop automatically uploads your changes to GitHub and triggers GitHub Actions."
     correct: false
@@ -307,6 +313,7 @@ quiz:
     points: 10
 
   - id: "q4"
+    hint: "YAML indentation uses spaces. Compare a tab with an ordinary space."
     type: "multiple_choice"
     question: "Which whitespace character is strictly forbidden for indentation in YAML files?"
     options:
@@ -319,6 +326,7 @@ quiz:
     points: 10
 
   - id: "q5"
+    hint: "Look at how the other notification list items begin."
     type: "fill_yaml"
     question: "Complete the list item syntax to add the 'slack' notification channel to the YAML sequence below:"
     yaml_template: |

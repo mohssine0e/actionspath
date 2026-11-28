@@ -10,7 +10,9 @@ Validates:
 from __future__ import annotations
 
 import os
+import fnmatch
 import re
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -122,6 +124,15 @@ def validate_workflow_structure(content_or_path: Union[str, Path, Dict[str, Any]
         return ValidationResult(success=False, message=msg, errors=[msg])
 
     errors: List[str] = []
+
+    # GitHub rejects include and ignore filters on the same event.
+    triggers = data.get("on", data.get(True, {}))
+    if isinstance(triggers, dict):
+        for event_name, event in triggers.items():
+            if isinstance(event, dict):
+                for field_name in ("paths", "branches", "tags"):
+                    if field_name in event and f"{field_name}-ignore" in event:
+                        errors.append(f"Event '{event_name}' cannot combine {field_name} and {field_name}-ignore.")
 
     # 1. Trigger validation: 'on' key (in some YAML parsers 'on' without quotes becomes True)
     has_trigger = "on" in data or True in data or "true" in data
@@ -365,14 +376,15 @@ def validate_workflow(
         return dep_res
 
     # 4. actionlint
-    if check_actionlint_installed():
+    lint_available = check_actionlint_installed()
+    if lint_available:
         lint_res = run_actionlint(content_or_path, cwd=workspace_path)
         if not lint_res.success:
             return lint_res
 
     return ValidationResult(
         success=True,
-        message="Workflow passed all CI/CD validations",
+        message=f"Local checks passed (YAML, structure, dependencies{', actionlint' if lint_available else ''}); workflow was not run on GitHub",
         output=f"{struct_res.output}\n{dep_res.output}",
     )
 
@@ -482,6 +494,31 @@ def execute_command(command: str, timeout: int = 10, cwd: Optional[Path | str] =
 def validate_output(output: str, expected_contains: Optional[str] = None) -> bool:
     """Check if output contains expected text (case-insensitive)."""
     if expected_contains and expected_contains.lower() not in output.lower():
+        return False
+    return True
+
+
+def validate_practice_attempt(command: str, result: ValidationResult, spec: Dict[str, Any]) -> bool:
+    """Check the requested command family and its observable result."""
+    if not result.success:
+        return False
+    command_regex = spec.get("command_regex")
+    if command_regex:
+        if not re.fullmatch(command_regex, command.strip(), flags=re.IGNORECASE):
+            return False
+    elif spec.get("command"):
+        try:
+            expected_root = shlex.split(spec["command"])[0]
+            actual_root = shlex.split(command)[0]
+        except (ValueError, IndexError):
+            return False
+        if Path(actual_root).name != Path(expected_root).name:
+            return False
+    expected = spec.get("expected_contains")
+    if expected and expected.lower() not in result.output.lower():
+        return False
+    output_regex = spec.get("output_regex")
+    if output_regex and not re.search(output_regex, result.output):
         return False
     return True
 
@@ -671,6 +708,79 @@ def check_yaml_assertion(
         else:
             return False, f"At '{path}': cannot check 'contains' on type {type(val).__name__}."
 
+    if "paths_include_exclude" in assertion:
+        rule = assertion["paths_include_exclude"]
+        if not isinstance(val, list):
+            return False, f"At '{path}': expected a list of path patterns."
+        included = rule.get("include", [])
+        negative = "!" + str(rule.get("exclude", ""))
+        if any(item not in val for item in included) or negative not in val:
+            return False, f"At '{path}': missing service or negative docs pattern."
+        if any(val.index(item) > val.index(negative) for item in included):
+            return False, f"At '{path}': negative pattern must follow positive patterns."
+        sample_excluded_path = str(rule.get("exclude", "docs/**")).replace("**", "readme.md").replace("*", "readme")
+        if any(isinstance(pattern, str) and not pattern.startswith("!") and fnmatch.fnmatch(sample_excluded_path, pattern)
+               for pattern in val[val.index(negative) + 1:]):
+            return False, f"At '{path}': a later positive pattern re-includes excluded files."
+
+    if "same_step" in assertion:
+        rule = assertion["same_step"]
+        if not isinstance(val, list):
+            return False, f"At '{path}': expected a list of steps."
+        matched = any(
+            isinstance(step, dict)
+            and str(rule.get("run_contains", "")).lower() in str(step.get("run", "")).lower()
+            and str(rule.get("if_contains", "")).lower() in str(step.get("if", "")).lower()
+            for step in val
+        )
+        if not matched:
+            return False, f"At '{path}': run and condition must belong to the same step."
+
+    if "step_order" in assertion:
+        rule = assertion["step_order"]
+        if not isinstance(val, list):
+            return False, f"At '{path}': expected a list of steps."
+        first = str(rule.get("before", "")).lower()
+        second = str(rule.get("after", "")).lower()
+        positions = [
+            next((index for index, step in enumerate(val)
+                  if isinstance(step, dict) and needle in str(step.get("uses", "")).lower()), None)
+            for needle in (first, second)
+        ]
+        if not first or not second or None in positions or positions[0] >= positions[1]:
+            return False, f"At '{path}': {first} must appear before {second}."
+
+    if "forbid_text_recursive" in assertion:
+        pattern = re.compile(assertion["forbid_text_recursive"], re.IGNORECASE)
+        def contains_forbidden(item: Any) -> bool:
+            if isinstance(item, dict):
+                return any(pattern.search(str(key)) or contains_forbidden(value) for key, value in item.items())
+            if isinstance(item, list):
+                return any(contains_forbidden(value) for value in item)
+            return bool(pattern.search(str(item)))
+        if contains_forbidden(val):
+            return False, f"At '{path}': forbidden text remains."
+
+    if "forbid_run_text" in assertion:
+        pattern = re.compile(assertion["forbid_run_text"], re.IGNORECASE)
+        if not isinstance(val, list):
+            return False, f"At '{path}': expected a list of steps."
+        if any(isinstance(step, dict) and pattern.search(str(step.get("run", ""))) for step in val):
+            return False, f"At '{path}': a run step contains forbidden inline text."
+
+    if "step_using_with" in assertion:
+        rule = assertion["step_using_with"]
+        if not isinstance(val, list) or not any(
+            isinstance(step, dict)
+            and rule.get("uses", "").lower() in str(step.get("uses", "")).lower()
+            and isinstance(step.get("with"), dict)
+            and bool(step["with"].get(rule.get("with_key", "")))
+            and ("with_value_contains" not in rule or
+                 str(rule["with_value_contains"]) in str(step["with"].get(rule.get("with_key", ""), "")))
+            for step in val
+        ):
+            return False, f"At '{path}': required action with {rule.get('with_key')} was not found."
+
     # 4. Not contains check
     if "not_contains" in assertion:
         forbidden_items = assertion["not_contains"]
@@ -769,24 +879,50 @@ def validate_from_spec(
     """Validate learner solution according to a challenge validation specification.
 
     Supports:
-    - type: "workflow" / "yaml": Validates workflow file or content with semantic assertions.
+    - type: "workflow" / "yaml" / "action": Validates workflow, generic YAML, or action metadata.
     - type: "command": Runs command and tests output.
     - type: "file_exists": Verifies a required file was created.
     """
     v_type = validation_spec.get("type", "command")
     cwd = context.get("workspace_path") if context else None
 
-    if v_type in ("workflow", "yaml"):
+    if v_type in ("workflow", "yaml", "action"):
         file_path = validation_spec.get("file")
         if file_path and cwd:
-            target = Path(cwd) / file_path
+            target = (Path(cwd) / file_path).resolve()
+            if not target.is_relative_to(Path(cwd).resolve()):
+                return ValidationResult(False, "Exercise path escapes its workspace")
         elif file_path:
             target = Path(file_path)
         else:
             target = validation_spec.get("content", "")
 
-        # Layer 1: Schema / Structure / Actionlint
-        base_res = validate_workflow(target, workspace_path=Path(cwd) if cwd else None)
+        # Generic YAML and action metadata do not use the workflow schema.
+        if v_type in ("yaml", "action"):
+            data, error = _load_yaml(target)
+            if error or not isinstance(data, dict):
+                message = error or "YAML document must be a mapping"
+                return ValidationResult(False, f"Invalid YAML: {message}", errors=[message])
+            if v_type == "action":
+                runs = data.get("runs")
+                if not isinstance(runs, dict) or runs.get("using") not in {"composite", "node20", "node24", "docker"}:
+                    return ValidationResult(False, "Action metadata needs a supported runs.using value")
+                runtime = runs["using"]
+                if runtime == "composite":
+                    steps = runs.get("steps")
+                    if not isinstance(steps, list) or not steps:
+                        return ValidationResult(False, "Composite action needs steps")
+                    if any(isinstance(step, dict) and step.get("run") and not step.get("shell") for step in steps):
+                        return ValidationResult(False, "Composite run steps need an explicit shell")
+                if runtime in {"node20", "node24"} and not runs.get("main"):
+                    return ValidationResult(False, "JavaScript action needs runs.main")
+                if runtime == "docker" and not runs.get("image"):
+                    return ValidationResult(False, "Docker action needs runs.image")
+                base_res = ValidationResult(True, "Local action metadata syntax and runtime checked")
+            else:
+                base_res = ValidationResult(True, "YAML syntax is valid")
+        else:
+            base_res = validate_workflow(target, workspace_path=Path(cwd) if cwd else None)
         if not base_res.success:
             return base_res
 
@@ -794,10 +930,10 @@ def validate_from_spec(
         starter = context.get("starter_manifest") if context else None
         if starter and isinstance(target, Path) and target.is_file():
             current_content = target.read_text(encoding="utf-8").strip()
-            if current_content == starter.strip():
+            if current_content == starter.strip() and not validation_spec.get("file_assertions"):
                 return ValidationResult(
                     success=False,
-                    message="Workflow has not been modified. Use [e] to edit the file and fix the issue.",
+                    message=f"{'Workflow' if v_type == 'workflow' else 'YAML file'} has not been modified. Use [e] to edit and fix it.",
                     errors=["File matches starter manifest without changes"],
                 )
 
@@ -808,6 +944,27 @@ def validate_from_spec(
             if not assert_res.success:
                 return assert_res
 
+        for file_check in validation_spec.get("file_assertions", []):
+            rel = Path(file_check.get("file", ""))
+            if not cwd or not str(rel) or rel.is_absolute():
+                return ValidationResult(False, "Invalid supporting file path")
+            source = (Path(cwd) / rel).resolve()
+            if not source.is_relative_to(Path(cwd).resolve()) or not source.is_file():
+                return ValidationResult(False, f"Supporting file {rel} is missing or outside the workspace")
+            source_text = source.read_text(encoding="utf-8")
+            for required in file_check.get("contains", []):
+                if required not in source_text:
+                    return ValidationResult(False, f"Supporting file {rel} must contain {required!r}")
+            for forbidden in file_check.get("not_contains", []):
+                if forbidden in source_text:
+                    return ValidationResult(False, f"Supporting file {rel} still contains {forbidden!r}")
+
+        if assertions:
+            base_res.message += f"; {len(assertions)} scenario assertion(s) passed"
+        if v_type == "yaml":
+            base_res.message += "; generic YAML mapping checked; no GitHub workflow was run"
+        elif v_type == "action":
+            base_res.message += "; supporting file assertions checked; no GitHub action was run"
         return base_res
 
     if v_type == "file_exists":

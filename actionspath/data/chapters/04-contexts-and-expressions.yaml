@@ -188,6 +188,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch04-q01"
     question: "Which context property returns the clean branch name without the 'refs/heads/'
       prefix?"
     options:
@@ -196,15 +197,19 @@ quiz:
     - "github.branch"
     - "github.head"
     correct: "github.ref_name"
+    explanation: "github.ref_name contains the short branch or tag name, without the refs/heads/ prefix."
     points: 10
 
   - type: "true_false"
+    id: "ch04-q02"
     question: "You can nest ${{ }} tags inside an existing ${{ }} expression block
       to reference variables."
     correct: false
+    explanation: "Inside one expression block, write the expression directly; do not nest another ${{ }} block."
     points: 10
 
   - type: "multiple_choice"
+    id: "ch04-q03"
     question: "Which expression function checks if a string begins with a given prefix?"
     options:
     - "startsWith()"
@@ -212,9 +217,11 @@ quiz:
     - "beginsWith()"
     - "prefix()"
     correct: "startsWith()"
+    explanation: "startsWith(value, prefix) tests whether the value begins with that prefix."
     points: 10
 
   - type: "fill_yaml"
+    id: "ch04-q04"
     question: "Fill in the missing context property to read the Git commit SHA:"
     yaml_template: |
       - name: Print Commit Hash

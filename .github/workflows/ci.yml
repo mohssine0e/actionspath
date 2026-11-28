@@ -35,6 +35,9 @@ jobs:
       - name: Run Test Suite (pytest)
         run: uv run pytest tests/
 
+      - name: Lint Course Content
+        run: uv run python -m actionspath.content.quality
+
   build-and-verify:
     name: Build Wheel & Smoke Test CLI
     needs: test

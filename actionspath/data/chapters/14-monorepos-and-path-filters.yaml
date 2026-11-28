@@ -37,16 +37,15 @@ concepts:
         paths:
           - 'services/payment/**'
           - 'shared/utils/**'
-        paths-ignore:
-          - '**.md'
-          - 'docs/**'
+          - '!**.md'
+          - '!docs/**'
     ```
 
     **Key insight:** Path filters evaluate against the Git commit diff; if no changed files match `paths:`, GitHub skips the workflow entirely.
   key_points:
   - "Path filters prevent workflows from running when unrelated files change"
   - "paths: triggers on matching file globs"
-  - "paths-ignore: excludes specific paths (e.g. markdown docs or README files)"
+  - "Use negative patterns after positive paths to exclude docs in the same event; paths-ignore is for exclusion-only filters"
 
 - title: "Job-Level Filtering with `dorny/paths-filter`"
   content: |
@@ -137,7 +136,8 @@ command_practice:
   validation:
     type: "command_output"
     command: "git status --short || true"
-    expected_contains: ""
+    expected_contains: "services/payment/"
+    command_regex: 'git status (?:-s|--short)'
   points: 10
 
 scenarios:
@@ -207,6 +207,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch14-q01"
     question: "What happens if all changed files in a commit match a workflow's 'paths-ignore:'
       pattern?"
     options:
@@ -220,6 +221,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch14-q02"
     question: "Trigger-level 'paths:' filters allow individual jobs inside a single
       workflow file to run conditionally."
     correct: false
@@ -228,6 +230,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch14-q03"
     question: "How do you prevent skipped path checks from deadlocking required branch
       protection rules?"
     options:

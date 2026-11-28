@@ -1,6 +1,7 @@
 """CLI application for ActionsPath."""
 
 import time
+import subprocess
 import typer
 from rich.panel import Panel
 from rich.text import Text
@@ -68,6 +69,15 @@ from actionspath.utils import (
     save_quiz_state,
     load_quiz_state,
     clear_quiz_state,
+    save_section_result,
+    load_progress,
+    get_chapter_learning_status,
+    save_practice_state,
+    load_practice_state,
+    clear_practice_state,
+    get_due_review_count,
+    get_error_bank_questions,
+    record_review_success,
     get_course_progress,
     get_chapter_progress,
     estimate_course_time_remaining,
@@ -87,6 +97,7 @@ from actionspath.cicd import (
     validate_from_spec,
     execute_command,
     validate_output,
+    validate_practice_attempt,
 )
 from actionspath.scenarios import create_scenario_engine
 from actionspath.quiz import QuizEngine
@@ -350,6 +361,8 @@ def show_main_menu() -> tuple[str, int | None]:
             return ("start", start_ch)
         elif user_input == "b":
             return ("browse", None)
+        elif user_input == "v":
+            return ("review", None)
         elif user_input == "h":
             return ("configure_hands_on", None)
         elif user_input == "e":
@@ -496,7 +509,6 @@ def check_environment_interactive() -> bool:
 
 
 # Backward compatibility alias
-check_k8s_environment_interactive = check_environment_interactive
 
 
 def interactive_concepts(
@@ -663,13 +675,13 @@ def get_practice_hint(practice: dict, result) -> str:
     output = result.output.lower() if result.output else ""
 
     if "connection refused" in output:
-        return "Your Kubernetes cluster may not be running. Try starting it first."
+        return "The command could not connect to its service. Check that the required tool or service is running."
 
     if "not found" in output and "command" in output:
-        return "The command was not found. Make sure kubectl is installed correctly."
+        return "The command was not found. Check the tool name and run 'actionspath doctor'."
 
     if "unable to connect" in output:
-        return "Cannot connect to the cluster. Make sure your cluster is running."
+        return "Cannot connect to the service. Check its address and whether it is running."
 
     if expected:
         return f"The output should contain '{expected}'. Check that you ran the correct command."
@@ -679,6 +691,29 @@ def get_practice_hint(practice: dict, result) -> str:
     return "Check the command and try again."
 
 
+def prepare_practice_workspace(chapter_num: int, workspace_path) -> None:
+    """Seed observable local state for command exercises that need it."""
+    if chapter_num == 0:
+        sample = workspace_path / "example.txt"
+        if not sample.exists():
+            sample.write_text("Local change for git status practice\n", encoding="utf-8")
+    elif chapter_num == 3:
+        sample = workspace_path / ".github/workflows/ci.yml"
+        content = sample.read_text(encoding="utf-8")
+        if content.startswith("name: CI\n"):
+            sample.write_text(content.replace("name: CI\n", "name: CI Demo\n", 1), encoding="utf-8")
+    elif chapter_num == 12:
+        subprocess.run(["git", "tag", "v0.1.0"], cwd=workspace_path, capture_output=True, check=False)
+    elif chapter_num == 14:
+        sample = workspace_path / "services/payment/README.md"
+        if not sample.exists():
+            sample.parent.mkdir(parents=True, exist_ok=True)
+            sample.write_text("Payment service baseline\n", encoding="utf-8")
+            subprocess.run(["git", "add", "services/payment/README.md"], cwd=workspace_path, capture_output=True, check=False)
+            subprocess.run(["git", "commit", "-m", "Add payment fixture"], cwd=workspace_path, capture_output=True, check=False)
+            sample.write_text("Payment service change\n", encoding="utf-8")
+
+
 def interactive_practice(
     chapter_num: int,
     practices: list[dict],
@@ -686,7 +721,7 @@ def interactive_practice(
 ) -> str:
     """Run interactive command practice.
 
-    Users type actual kubectl commands, which are executed against the cluster.
+    Users type local commands, which run in the practice workspace.
 
     Args:
         chapter_num: The chapter number.
@@ -702,7 +737,24 @@ def interactive_practice(
     current_index = 0
     completed = set()
     total_points = 0
+    attempts: dict[str, int] = {}
+    hints_used: dict[str, int] = {}
+    skipped: set[int] = set()
     command_history = []  # Track all commands for AI context
+    prior = load_practice_state(chapter_num)
+    if prior:
+        current_index = min(max(0, prior.get("current_index", 0)), max(0, total - 1))
+        completed = set(prior.get("completed", []))
+        total_points = prior.get("total_points", 0)
+        attempts = prior.get("attempts", {})
+        hints_used = prior.get("hints", {})
+        skipped = set(prior.get("skipped", []))
+        if current_index in completed:
+            current_index = next((i for i in range(total) if i not in completed), current_index)
+
+    def persist_practice(index: int | None = None) -> None:
+        save_practice_state(chapter_num, current_index if index is None else index, completed,
+                            total_points, attempts, hints_used, skipped)
 
     # Set active session
     set_active_session(chapter_num, "practice")
@@ -715,6 +767,8 @@ def interactive_practice(
         init_git=True,
         force_clean=False,
     )
+    console.print("[dim]Commands run locally with your user permissions. This workspace is a directory, not a sandbox.[/dim]")
+    prepare_practice_workspace(chapter_num, workspace_path)
 
     # Get content counts for time estimation
     content_counts = get_chapter_content_counts(chapter_num)
@@ -753,32 +807,51 @@ def interactive_practice(
 
         # Handle special inputs
         if user_command.lower() in ("q", "quit", "exit", "b", "back"):
+            persist_practice()
             console.print(f"\n[info]Progress: {len(completed)}/{total} practices completed.[/info]")
             return "quit"
 
         if user_command.lower() in ("s", "skip", "n", "next"):
+            if current_index not in completed:
+                skipped.add(current_index)
             if current_index < total - 1:
                 current_index += 1
+                persist_practice()
             else:
                 # Last practice - allow completing section even with skips
                 if len(completed) < total:
                     console.print(f"\n[hint]Skipping remaining practice(s). No points awarded for skipped items.[/hint]")
                     input("\nPress Enter...")
-                return "completed"
+                persist_practice()
+                return "skipped" if len(completed) < total else "passed"
             continue
 
         if user_command.lower() in ("p", "prev", "previous"):
             if current_index > 0:
                 current_index -= 1
+                persist_practice()
             continue
 
-        if not user_command or user_command.lower() in ("c", "run"):
-            hint = practice.get("command_hint", "")
-            if hint:
-                user_command = hint
-                console.print(f"[dim]Auto-running: $ {user_command}[/dim]")
+        if user_command.lower() == "hint":
+            key = str(current_index)
+            hints_used[key] = hints_used.get(key, 0) + 1
+            if hints_used[key] == 1:
+                clue = practice.get("hint") or f"Focus on the task: {practice.get('title', '')}."
             else:
-                continue
+                clue = f"Try the {practice.get('validation', {}).get('command', '').split(' ')[0]} command family. Type 'solution' for an example."
+            console.print(f"[hint]{clue}[/hint]")
+            persist_practice()
+            input("Press Enter to continue...")
+            continue
+        if user_command.lower() == "solution":
+            key = str(current_index)
+            hints_used[key] = hints_used.get(key, 0) + 1
+            console.print(f"[hint]Example command: {practice.get('command_hint', '')}[/hint]")
+            persist_practice()
+            input("Press Enter to continue...")
+            continue
+        if not user_command:
+            continue
 
         if user_command == "?":
             # Ask AI a question about the current practice
@@ -848,8 +921,11 @@ def interactive_practice(
             input("Press Enter...")
             continue
 
-        # Execute the user's command inside the isolated practice workspace
+        # Execute the user's command from the local practice workspace
         result = execute_command(user_command, cwd=workspace_path)
+        key = str(current_index)
+        attempts[key] = attempts.get(key, 0) + 1
+        persist_practice()
         command_history.append({
             "command": user_command,
             "output": result.output[:300] if result.output else "",
@@ -864,7 +940,7 @@ def interactive_practice(
         validation_spec = practice.get("validation", {})
         expected_contains = validation_spec.get("expected_contains", "")
 
-        if result.success and validate_output(result.output, expected_contains):
+        if validate_practice_attempt(user_command, result, validation_spec):
             # Success!
             points = practice.get("points", 0)
             console.print()
@@ -873,7 +949,9 @@ def interactive_practice(
                 console.print(f"[points]+{points} points earned![/points]")
 
             completed.add(current_index)
+            skipped.discard(current_index)
             total_points += points
+            persist_practice(current_index + 1 if current_index < total - 1 else current_index)
 
             if current_index < total - 1:
                 console.print("\n[hint]Press Enter to continue...[/hint]")
@@ -900,7 +978,8 @@ def interactive_practice(
                         _handle_share_prompt(level_up["level"], level_up["name"], console)
 
                 input("\nPress Enter to continue...")
-                return "completed"
+                clear_practice_state(chapter_num)
+                return "passed"
             else:
                 input("\nPress Enter...")
         else:
@@ -986,7 +1065,7 @@ def interactive_scenarios(
 ) -> str:
     """Run interactive debugging scenarios.
 
-    Users investigate and fix broken K8s deployments.
+    Users inspect and repair broken GitHub Actions workflows.
 
     Args:
         chapter_num: The chapter number.
@@ -1053,11 +1132,11 @@ def interactive_scenarios(
 
         # Check if there's a manifest to deploy (not just comments)
         manifest = scenario.get("manifest", "")
-        if has_yaml_content(manifest):
+        if manifest.strip():
             console.print()
             console.print("[warning]Setting up scenario workspace and broken workflow...[/warning]")
 
-            deploy_result = engine.start_scenario(scenario)
+            deploy_result = engine.start_scenario({**scenario, "_chapter_num": chapter_num})
 
             if not deploy_result.success:
                 console.print(f"[error]Deployment failed: {deploy_result.message}[/error]")
@@ -1069,7 +1148,7 @@ def interactive_scenarios(
             render_scenario_deployed(scenario, console)
         else:
             # No manifest - start without deployment
-            engine.start_scenario(scenario)
+            engine.start_scenario({**scenario, "_chapter_num": chapter_num})
 
         # Restore state if resuming this scenario
         if resumed_scenario_state:
@@ -1080,7 +1159,10 @@ def interactive_scenarios(
             engine.restore_command_history(
                 resumed_scenario_state.get("command_history", [])
             )
-            console.print("[info]Resuming scenario - your previous progress is restored.[/info]")
+            if engine.current_context and engine.current_context.resumed_file:
+                console.print(f"[info]Saved hints and command history restored. Existing file reopened: {engine.current_context.workflow_path}[/info]")
+            else:
+                console.print("[warning]Saved hints restored, but the workspace file was missing; the starter file was recreated.[/warning]")
             resumed_scenario_state = None  # Only restore once
 
         # Main scenario loop
@@ -1107,7 +1189,7 @@ def interactive_scenarios(
                         points = engine.calculate_score()
                         render_scenario_result(
                             success=True,
-                            message="You fixed it!",
+                            message=f"You fixed it! {result.message}",
                             points=scenario.get("points", 0),
                             hints_used=hints_used,
                             hint_penalty=scenario.get("hint_penalty", 5),
@@ -1165,7 +1247,6 @@ def interactive_scenarios(
                     ai_hints_used=engine.current_context.hint_manager.ai_hints_used if engine.current_context else 0,
                     command_history=engine.get_command_history_for_persistence(),
                 )
-                engine.cleanup()
                 return "quit"
 
             if user_input.lower() in ("s", "skip"):
@@ -1277,7 +1358,7 @@ def interactive_scenarios(
                     console.print("[warning]Could not get AI hint. Try again later.[/warning]")
                 continue
 
-            # Execute as kubectl command
+            # Execute a local learner command
             if user_input:
                 result = engine.execute_learner_command(user_input)
                 render_command_output(result.output, console)
@@ -1295,12 +1376,12 @@ def interactive_scenarios(
                     command_history=engine.get_command_history_for_persistence(),
                 )
 
-    # All scenarios done
-    mark_section_completed(chapter_num, "scenarios")
-    clear_scenario_state(chapter_num)  # Clean up saved scenario state
+    # Section navigation and mastery are recorded by run_chapter.
+    if len(completed) == total:
+        clear_scenario_state(chapter_num)
 
     console.print()
-    console.print(f"[success]All scenarios completed![/success]")
+    console.print(f"[info]Scenarios solved: {len(completed)}/{total}[/info]")
     if total_points > 0:
         console.print(f"[points]Total: {total_points} points[/points]")
 
@@ -1321,7 +1402,7 @@ def interactive_scenarios(
 
     input("\nPress Enter to continue...")
 
-    return "completed"
+    return "passed" if len(completed) == total else "skipped"
 
 
 def interactive_quiz(
@@ -1346,13 +1427,20 @@ def interactive_quiz(
     gemini = GeminiClient() if GEMINI_AVAILABLE and is_gemini_configured() else None
     engine = QuizEngine(chapter_num, quiz_data, gemini_client=gemini)
 
-    # Load saved state if resuming
+    # Reuse the exact question set selected for a saved session.
     saved_state = load_quiz_state(chapter_num)
-    if saved_state:
-        engine.restore_state(saved_state)
-
-    # Prepare questions (80% current + 20% error bank)
-    engine.prepare_questions(error_bank_percent=20)
+    if saved_state and saved_state.get("question_keys"):
+        if engine.prepare_questions(question_keys=saved_state["question_keys"]):
+            engine.restore_state(saved_state)
+        else:
+            clear_quiz_state(chapter_num)
+            engine.prepare_questions(error_bank_percent=20)
+            console.print("[warning]Course questions changed; this quiz attempt starts again.[/warning]")
+    else:
+        if saved_state:
+            clear_quiz_state(chapter_num)
+            console.print("[warning]An older quiz attempt could not be restored safely and starts again.[/warning]")
+        engine.prepare_questions(error_bank_percent=20)
 
     # Set active session
     set_active_session(chapter_num, "quiz")
@@ -1421,6 +1509,8 @@ def interactive_quiz(
                 state["answers"],
                 state["total_points"],
                 state["hints_used"],
+                state["question_keys"],
+                state["wrong_attempts"],
             )
             console.print(f"\n[info]Quiz progress saved. Resume anytime.[/info]")
             return "quit"
@@ -1480,6 +1570,9 @@ def interactive_quiz(
             if engine.current_index not in engine.answers:
                 engine.record_wrong_answer(answer)
 
+            if engine.wrong_attempts.get(engine.current_index, 0) >= 2 and question.get("hint"):
+                console.print(f"[hint]Clue: {question['hint']}[/hint]")
+
             console.print()
             console.print("[hint]Try again, press \\[?] for AI hint, or \\[s] to skip[/hint]")
             input("\nPress Enter to try again...")
@@ -1496,6 +1589,8 @@ def interactive_quiz(
             state["answers"],
             state["total_points"],
             state["hints_used"],
+            state["question_keys"],
+            state["wrong_attempts"],
         )
 
     # Quiz complete
@@ -1513,6 +1608,13 @@ def interactive_quiz(
         passing_score=passing_score,
         console=console,
     )
+    if not summary["passed"]:
+        missed = [engine.questions[index].get("question", "") for index in sorted(engine.wrong_attempts)
+                  if index < len(engine.questions)]
+        if missed:
+            console.print("[hint]Review these questions before retrying:[/hint]")
+            for prompt in missed[:5]:
+                console.print(f"  • {prompt}")
 
     # Show additional stats
     console.print()
@@ -1537,11 +1639,15 @@ def interactive_quiz(
             )
             _handle_share_prompt(level_up["level"], level_up["name"], console)
 
+    save_section_result(chapter_num, "quiz", "passed" if summary["passed"] else "failed",
+                        score=summary["score"], max_score=summary["max_score"],
+                        percentage=summary["percentage"], first_try_correct=summary.get("first_try_correct", 0),
+                        hints_used=summary["hints_used"])
     # Clear quiz state
     clear_quiz_state(chapter_num)
 
     input("\nPress Enter to continue...")
-    return "completed"
+    return "passed" if summary["passed"] else "failed"
 
 
 def run_chapter(chapter_num: int, start_section: str | None = None):
@@ -1595,6 +1701,10 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
     env_check_passed = False  # Track if environment check has already passed
 
     while True:
+        if section in ("concepts", "practice", "scenarios", "quiz"):
+            current_status = get_chapter_learning_status(chapter_num)["sections"].get(section, {}).get("status")
+            if current_status not in ("passed", "in_progress"):
+                save_section_result(chapter_num, section, "in_progress")
         if section == "concepts":
             result = interactive_concepts(
                 chapter_num=chapter_num,
@@ -1621,11 +1731,11 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 render_section_transition("concepts", "practice", chapter_meta, console)
                 console.print()
 
-                # Check K8s environment before proceeding to practice
+                # Check local tool environment before proceeding to practice
                 practices = chapter_data.get("command_practice", [])
                 if practices:
                     # Only check environment if there are practices
-                    if not check_k8s_environment_interactive():
+                    if not check_environment_interactive():
                         # User chose to skip practice - go to scenarios (which will route to quiz if skipped)
                         section = "scenarios"
                         continue
@@ -1633,6 +1743,7 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
 
                 # Mark concepts completed ONLY after user commits to proceeding
                 mark_section_completed(chapter_num, "concepts")
+                save_section_result(chapter_num, "concepts", "passed")
                 section = "practice"
 
         elif section == "practice":
@@ -1649,12 +1760,13 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 console.print("[hint]Press Enter to continue...[/hint]")
                 input()
                 mark_section_completed(chapter_num, "practice")
+                save_section_result(chapter_num, "practice", "skipped")
                 section = "scenarios"
                 continue
 
-            # Check K8s environment (for direct `practice` command, skip if already checked)
+            # Check local tools (for direct `practice` command, skip if already checked)
             if not env_check_passed:
-                if not check_k8s_environment_interactive():
+                if not check_environment_interactive():
                     # User skipped practice - go to scenarios
                     section = "scenarios"
                     continue
@@ -1668,8 +1780,16 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
 
             if result == "quit":
                 return
-            elif result == "completed":
+            elif result in ("passed", "skipped"):
                 mark_section_completed(chapter_num, "practice")
+                practice_record = load_practice_state(chapter_num) or load_progress().get("chapters", {}).get(str(chapter_num), {}).get("practice_history", {})
+                attempts = practice_record.get("attempts", {})
+                completed_items = practice_record.get("completed", [])
+                save_section_result(chapter_num, "practice", result,
+                                    first_try_correct=sum(attempts.get(str(i), 0) == 1 for i in completed_items),
+                                    retries=sum(max(0, count - 1) for count in attempts.values()),
+                                    hints_used=sum(practice_record.get("hints", {}).values()),
+                                    skipped_items=practice_record.get("skipped", []))
                 section = "scenarios"
 
         elif section == "scenarios":
@@ -1688,6 +1808,7 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 console.print("[hint]Press Enter to continue...[/hint]")
                 input()
                 mark_section_completed(chapter_num, "scenarios")
+                save_section_result(chapter_num, "scenarios", "skipped")
                 section = "quiz"
                 continue
 
@@ -1697,8 +1818,8 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
             render_section_transition("practice", "scenarios", chapter_meta, console)
             console.print()
 
-            # Check K8s environment before scenarios
-            if not check_k8s_environment_interactive():
+            # Check local tools before scenarios
+            if not check_environment_interactive():
                 # User skipped scenarios - go to quiz
                 section = "quiz"
                 continue
@@ -1711,8 +1832,9 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
 
             if result == "quit":
                 return
-            elif result == "completed":
+            elif result in ("passed", "skipped"):
                 mark_section_completed(chapter_num, "scenarios")
+                save_section_result(chapter_num, "scenarios", result)
                 section = "quiz"
 
         elif section == "quiz":
@@ -1740,7 +1862,17 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
 
             if result == "quit":
                 return
-            elif result == "completed":
+            elif result == "failed":
+                console.print("[hint]Choose [r] retake quiz, [l] revisit lesson, or [c] finish for now.[/hint]")
+                choice = get_user_input()
+                if choice == "r":
+                    continue
+                if choice == "l":
+                    section = "concepts"
+                    continue
+                mark_section_completed(chapter_num, "quiz")
+                section = "completed"
+            elif result == "passed":
                 mark_section_completed(chapter_num, "quiz")
                 section = "completed"
 
@@ -1748,7 +1880,7 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
             # Show chapter completion
             clear_screen()
             print_banner()
-            render_chapter_complete(chapter_meta, console=console)
+            render_chapter_complete(chapter_meta, mastered=get_chapter_learning_status(chapter_num)["mastered"], console=console)
 
             # Check for next chapter
             next_chapter = get_next_chapter(chapter_num)
@@ -1788,6 +1920,45 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 input()
                 clear_active_session()
                 return
+
+
+def interactive_review() -> None:
+    """Practice due questions without changing chapter navigation."""
+    from actionspath.utils.progress import save_to_error_bank
+
+    console = get_console()
+    questions = get_error_bank_questions(count=10)
+    if not questions:
+        console.print("[info]No weak-area questions are due today.[/info]")
+        input("Press Enter to continue...")
+        return
+    engine = QuizEngine(-1, {"questions": questions})
+    engine.prepare_questions(error_bank_percent=0)
+    for index, question in enumerate(engine.questions, 1):
+        clear_screen()
+        console.print(f"[info]Review {index}/{len(engine.questions)}[/info]")
+        render_quiz_question(question, index, len(engine.questions), console)
+        source = question.get("_source_chapter")
+        if isinstance(source, int) and source >= 0:
+            console.print(f"[hint]Source: Chapter {source}. To revisit it later: actionspath start {source}[/hint]")
+        while True:
+            answer = input("> ").strip()
+            if answer.lower() in ("q", "quit"):
+                return
+            if answer.lower() in ("s", "skip"):
+                console.print(f"[hint]{question.get('explanation', 'Review this topic and try again later.')}[/hint]")
+                input("Press Enter to continue...")
+                break
+            if engine._validate_answer(question, answer):
+                retired = record_review_success(question.get("_question_key") or question.get("question", ""))
+                console.print("[success]Correct. Weak item cleared.[/success]" if retired else "[success]Correct.[/success]")
+                console.print(f"[hint]{question.get('explanation', '')}[/hint]")
+                input("Press Enter to continue...")
+                break
+            save_to_error_bank(-1, question, answer)
+            console.print("[warning]Not yet. This item will return in a later review.[/warning]")
+            input("Press Enter to continue...")
+            break
 
 
 def interactive_reset():
@@ -1964,7 +2135,7 @@ def prompt_hands_on_mode_choice():
     """First-run prompt for hands-on mode selection.
 
     Shows welcome screen asking user to choose between Full Experience
-    (requires K8s setup) or Theory Only mode.
+    (uses local practice workspaces) or Theory Only mode.
     """
     console = get_console()
 
@@ -2173,6 +2344,8 @@ def main(ctx: typer.Context):
                     run_chapter(chapter)
                 elif action == "browse":
                     browse_chapters()
+                elif action == "review":
+                    interactive_review()
                 elif action == "configure_hands_on":
                     interactive_configure_hands_on()
                 elif action == "doctor":
@@ -2192,6 +2365,8 @@ def main(ctx: typer.Context):
             run_chapter(chapter)
         elif action == "browse":
             browse_chapters()
+        elif action == "review":
+            interactive_review()
         elif action == "configure_hands_on":
             interactive_configure_hands_on()
         elif action == "doctor":
@@ -2313,7 +2488,7 @@ def config(
         console.print("  [warning]Gemini API:[/warning] Not configured")
         console.print()
         console.print("[hint]To enable AI debugging hints, run:[/hint]")
-        console.print("  [success]kubepath config --set-key[/success]")
+        console.print("  [success]actionspath config --set-key[/success]")
 
     console.print()
     input("Press Enter to continue...")
@@ -2368,6 +2543,19 @@ def stats():
         streak_longest=gamification["streak"].get("longest", 0),
         console=console,
     )
+    from actionspath.utils.progress import get_completed_labs
+    mastered = sum(get_chapter_learning_status(ch)["mastered"] for ch in course_chapters)
+    finished = sum(get_chapter_learning_status(ch)["finished"] for ch in course_chapters)
+    labs = get_completed_labs()
+    console.print(f"[info]Chapters finished: {finished}/{total_chapters}  Mastered: {mastered}/{total_chapters}[/info]")
+    console.print(f"[info]Boss labs passed: {', '.join(map(str, labs)) if labs else 'none'}[/info]")
+    console.print(f"[info]Weak-area questions due: {get_due_review_count()}[/info]")
+
+
+@app.command()
+def review():
+    """Practice due weak-area questions without advancing the course."""
+    interactive_review()
 
 
 if __name__ == "__main__":

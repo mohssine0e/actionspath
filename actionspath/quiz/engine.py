@@ -1,12 +1,13 @@
 """Quiz engine for kubepath."""
 
 from dataclasses import dataclass, field
+from hashlib import sha256
 from typing import Any, Optional
 
 from actionspath.utils.progress import (
     get_error_bank_questions,
     save_to_error_bank,
-    remove_from_error_bank,
+    record_review_success,
 )
 
 
@@ -58,7 +59,12 @@ class QuizEngine:
             gemini_client: Optional GeminiClient for AI hints.
         """
         self.chapter = chapter
-        self.original_questions = quiz_data.get("questions", [])
+        self.original_questions = []
+        for question in quiz_data.get("questions", []):
+            item = question.copy()
+            stable_id = item.get("id") or sha256(item.get("question", "").encode()).hexdigest()[:12]
+            item["_question_key"] = item.get("_question_key") or f"{chapter}:{stable_id}"
+            self.original_questions.append(item)
         self.questions: list[dict[str, Any]] = []
         self.passing_score = quiz_data.get("passing_score", 70)
         self.gemini = gemini_client
@@ -72,19 +78,33 @@ class QuizEngine:
 
         # Track which questions came from error bank
         self._error_bank_indices: set[int] = set()
+        self.wrong_attempts: dict[int, int] = {}
 
-    def prepare_questions(self, error_bank_percent: int = 20) -> None:
+    def prepare_questions(self, error_bank_percent: int = 20, question_keys: Optional[list[str]] = None) -> bool:
         """Prepare questions by mixing in error bank questions.
 
         Args:
             error_bank_percent: Percentage of questions to take from error bank.
         """
+        if question_keys:
+            pool = {q["_question_key"]: q for q in self.original_questions}
+            for item in get_error_bank_questions(count=100, exclude_chapter=self.chapter, due_only=False):
+                key = item.get("_question_key")
+                if key:
+                    pool[key] = {**item, "_from_error_bank": True}
+            if all(key in pool for key in question_keys):
+                self.questions = [pool[key] for key in question_keys]
+                self._error_bank_indices = {i for i, q in enumerate(self.questions) if q.get("_from_error_bank")}
+                self.max_points = sum(q.get("points", 0) for q in self.questions)
+                return True
+            return False
+
         # Start with original questions
         self.questions = list(self.original_questions)
 
         # Calculate how many error bank questions to include
         total = len(self.questions)
-        error_count = max(1, int(total * error_bank_percent / 100)) if total > 0 else 0
+        error_count = max(1, int(total * error_bank_percent / 100)) if total > 0 and error_bank_percent > 0 else 0
 
         # Get error bank questions (excluding current chapter to avoid duplicates)
         error_questions = get_error_bank_questions(
@@ -111,6 +131,7 @@ class QuizEngine:
 
         # Calculate max points
         self.max_points = sum(q.get("points", 0) for q in self.questions)
+        return True
 
     def get_current_question(self) -> Optional[dict[str, Any]]:
         """Get the current question.
@@ -149,26 +170,26 @@ class QuizEngine:
         explanation = question.get("explanation", "")
 
         correct = self._validate_answer(question, answer)
+        earned = points if correct and not self.wrong_attempts.get(self.current_index) else 0
 
         if correct:
-            # Award points (only on first correct answer)
+            # A retry teaches the answer but first-try score measures recall.
             if self.current_index not in self.answers:
-                self.total_points += points
+                self.total_points += earned
 
             self.answers[self.current_index] = {
                 "answer": answer,
                 "correct": True,
-                "points": points,
+                "points": earned,
             }
 
-            # Remove from error bank if it was there and user got it right
-            question_text = question.get("question", "")
-            remove_from_error_bank(question_text)
+            # A due item may recur in its original chapter as well as in review.
+            record_review_success(question.get("_question_key") or question.get("question", ""))
 
         return QuizResult(
             question_index=self.current_index,
             correct=correct,
-            points_earned=points if correct else 0,
+            points_earned=earned,
             max_points=points,
             user_answer=answer,
             explanation=explanation if correct else "",
@@ -315,7 +336,7 @@ class QuizEngine:
             True if answer matches expected (case-insensitive).
         """
         expected = question.get("expected", "").strip().lower()
-        return answer.strip().lower() == expected
+        return answer.strip() == question.get("expected", "").strip()
 
     def skip_question(self) -> None:
         """Skip the current question.
@@ -432,10 +453,12 @@ class QuizEngine:
             "score": self.total_points,
             "max_score": self.max_points,
             "correct": correct_count,
+            "first_try_correct": sum(1 for i, a in self.answers.items() if a.get("correct") and not self.wrong_attempts.get(i)),
             "total": len(self.questions),
             "percentage": percentage,
             "passed": passed,
             "hints_used": self.hints_used,
+            "question_keys": [q.get("_question_key", "") for q in self.questions],
             "hint_penalty_total": self.hints_used * self.ai_hint_penalty,
             "error_bank_questions": len(self._error_bank_indices),
         }
@@ -447,9 +470,10 @@ class QuizEngine:
             state: Saved state dictionary with current_index, answers, etc.
         """
         self.current_index = state.get("current_index", 0)
-        self.answers = state.get("answers", {})
+        self.answers = {int(k): v for k, v in state.get("answers", {}).items()}
         self.total_points = state.get("total_points", 0)
         self.hints_used = state.get("hints_used", 0)
+        self.wrong_attempts = {int(k): int(v) for k, v in state.get("wrong_attempts", {}).items()}
 
     def get_state_for_persistence(self) -> dict[str, Any]:
         """Get current state for saving to progress file.
@@ -462,6 +486,8 @@ class QuizEngine:
             "answers": self.answers,
             "total_points": self.total_points,
             "hints_used": self.hints_used,
+            "question_keys": [q.get("_question_key", "") for q in self.questions],
+            "wrong_attempts": self.wrong_attempts,
         }
 
     def record_wrong_answer(self, answer: str) -> None:
@@ -475,6 +501,7 @@ class QuizEngine:
         question = self.get_current_question()
         if not question:
             return
+        self.wrong_attempts[self.current_index] = self.wrong_attempts.get(self.current_index, 0) + 1
 
         # Add to error bank (unless it came from error bank)
         if self.current_index not in self._error_bank_indices:

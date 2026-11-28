@@ -1,8 +1,27 @@
 """Progress tracking for ActionsPath."""
 
 import json
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+
+
+SCHEMA_VERSION = 2
+
+
+def _upgrade_progress(data: dict[str, Any]) -> dict[str, Any]:
+    """Keep legacy completion history without inventing mastery evidence."""
+    if data.get("schema_version", 1) >= SCHEMA_VERSION:
+        return data
+    for chapter in data.get("chapters", {}).values():
+        results = chapter.setdefault("section_results", {})
+        for section in ("concepts", "practice", "scenarios", "quiz"):
+            if chapter.get(f"{section}_completed") and section not in results:
+                results[section] = {"status": "passed" if section == "concepts" else "attempted", "legacy": True}
+        if chapter.get("section") == "completed":
+            chapter.setdefault("finished", True)
+    data["schema_version"] = SCHEMA_VERSION
+    return data
 
 
 def get_progress_dir() -> Path:
@@ -41,7 +60,8 @@ def load_progress() -> dict[str, Any]:
 
     try:
         with open(progress_file, "r") as f:
-            return json.load(f)
+            data = json.load(f)
+            return _upgrade_progress(data) if isinstance(data, dict) else {"chapters": {}}
     except (json.JSONDecodeError, IOError):
         return {"chapters": {}}
 
@@ -232,6 +252,63 @@ def get_chapter_section(chapter: int) -> str:
     return chapter_data.get("section", "concepts")
 
 
+def save_section_result(chapter: int, section: str, status: str, **metrics: Any) -> None:
+    """Record actual performance separately from section navigation."""
+    if status not in {"not_started", "in_progress", "attempted", "passed", "skipped", "failed"}:
+        raise ValueError(f"Invalid section result: {status}")
+    data = load_progress()
+    chapter_data = data.setdefault("chapters", {}).setdefault(str(chapter), {})
+    results = chapter_data.setdefault("section_results", {})
+    previous = results.get(section)
+    if previous and previous.get("status") in {"passed", "failed", "attempted", "skipped"}:
+        chapter_data.setdefault("section_history", {}).setdefault(section, []).append(previous)
+    results[section] = {
+        "status": status, **metrics,
+    }
+    data["schema_version"] = SCHEMA_VERSION
+    get_progress_dir().mkdir(parents=True, exist_ok=True)
+    get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def get_chapter_learning_status(chapter: int) -> dict[str, Any]:
+    """Return finished and mastered independently."""
+    ch = load_progress().get("chapters", {}).get(str(chapter), {})
+    results = ch.get("section_results", {})
+    history = ch.get("section_history", {})
+    mastered = all(
+        results.get(section, {}).get("status") == "passed"
+        or any(attempt.get("status") == "passed" for attempt in history.get(section, []))
+        for section in ("practice", "scenarios", "quiz")
+    )
+    return {"finished": bool(ch.get("finished") or ch.get("section") == "completed"),
+            "mastered": mastered, "sections": results}
+
+
+def save_practice_state(chapter: int, current_index: int, completed: set[int], total_points: int,
+                        attempts: dict[str, int] | None = None, hints: dict[str, int] | None = None,
+                        skipped: set[int] | None = None) -> None:
+    data = load_progress()
+    data.setdefault("chapters", {}).setdefault(str(chapter), {})["practice_state"] = {
+        "current_index": current_index, "completed": sorted(completed), "total_points": total_points,
+        "attempts": attempts or {}, "hints": hints or {}, "skipped": sorted(skipped or set()),
+    }
+    get_progress_dir().mkdir(parents=True, exist_ok=True)
+    get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
+def load_practice_state(chapter: int) -> dict[str, Any] | None:
+    return load_progress().get("chapters", {}).get(str(chapter), {}).get("practice_state")
+
+
+def clear_practice_state(chapter: int) -> None:
+    data = load_progress()
+    ch = data.get("chapters", {}).get(str(chapter), {})
+    state = ch.pop("practice_state", None)
+    if state is not None:
+        ch["practice_history"] = state
+        get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
 def mark_section_completed(chapter: int, section: str) -> None:
     """Mark a section as completed and advance to next section.
 
@@ -266,6 +343,7 @@ def mark_section_completed(chapter: int, section: str) -> None:
     elif section == "quiz":
         progress["chapters"][chapter_key]["quiz_completed"] = True
         progress["chapters"][chapter_key]["section"] = "completed"
+        progress["chapters"][chapter_key]["finished"] = True
         # Advance active session to next chapter if available
         try:
             from actionspath.content.loader import get_available_chapters
@@ -425,6 +503,8 @@ def save_quiz_state(
     answers: dict[int, dict],
     total_points: int,
     hints_used: int = 0,
+    question_keys: list[str] | None = None,
+    wrong_attempts: dict[int, int] | None = None,
 ) -> None:
     """Save quiz progress for a chapter.
 
@@ -455,6 +535,8 @@ def save_quiz_state(
         "answers": answers_serializable,
         "total_points": total_points,
         "hints_used": hints_used,
+        "question_keys": question_keys or [],
+        "wrong_attempts": wrong_attempts or {},
     }
 
     progress_file = get_progress_file()
@@ -527,8 +609,6 @@ def save_to_error_bank(
         question_data: Full question dictionary from chapter YAML.
         user_answer: The answer the user gave (or "skipped").
     """
-    from datetime import datetime
-
     progress_dir = get_progress_dir()
     progress_dir.mkdir(parents=True, exist_ok=True)
 
@@ -538,12 +618,15 @@ def save_to_error_bank(
         progress["error_bank"] = []
 
     # Check if this exact question already exists (avoid duplicates)
-    question_text = question_data.get("question", "")
+    question_text = question_data.get("_question_key") or question_data.get("question", "")
     for existing in progress["error_bank"]:
-        if existing.get("question_data", {}).get("question") == question_text:
+        existing_key = existing.get("question_data", {}).get("_question_key") or existing.get("question_data", {}).get("question")
+        if existing_key == question_text:
             # Update existing entry
+            existing.setdefault("first_wrong_answer", existing.get("user_answer", user_answer))
             existing["user_answer"] = user_answer
-            existing["added_at"] = datetime.now().isoformat()
+            existing["last_wrong_at"] = datetime.now(timezone.utc).isoformat()
+            existing["next_review"] = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
             existing["attempt_count"] = existing.get("attempt_count", 1) + 1
             progress_file = get_progress_file()
             with open(progress_file, "w") as f:
@@ -555,7 +638,10 @@ def save_to_error_bank(
         "question_data": question_data,
         "source_chapter": chapter,
         "user_answer": user_answer,
-        "added_at": datetime.now().isoformat(),
+        "first_wrong_answer": user_answer,
+        "added_at": datetime.now(timezone.utc).isoformat(),
+        "last_wrong_at": datetime.now(timezone.utc).isoformat(),
+        "next_review": (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat(),
         "attempt_count": 1,
     })
 
@@ -581,6 +667,7 @@ def load_error_bank() -> list[dict[str, Any]]:
 def get_error_bank_questions(
     count: int,
     exclude_chapter: int | None = None,
+    due_only: bool = True,
 ) -> list[dict[str, Any]]:
     """Get random questions from error bank for 20% mix.
 
@@ -602,14 +689,18 @@ def get_error_bank_questions(
             if e.get("source_chapter") != exclude_chapter
         ]
 
+    if due_only:
+        today = datetime.now(timezone.utc).date().isoformat()
+        error_bank = [e for e in error_bank if e.get("next_review", today) <= today]
+
     if not error_bank:
         return []
 
     # Randomly select up to count questions
     selected = random.sample(error_bank, min(count, len(error_bank)))
 
-    # Return just the question_data for mixing into quiz
-    return [e["question_data"] for e in selected]
+    # Keep origin for a direct route back to the lesson.
+    return [{**e["question_data"], "_source_chapter": e.get("source_chapter")} for e in selected]
 
 
 def remove_from_error_bank(question_text: str) -> None:
@@ -632,6 +723,30 @@ def remove_from_error_bank(question_text: str) -> None:
     progress_file = get_progress_file()
     with open(progress_file, "w") as f:
         json.dump(progress, f, indent=2)
+
+
+def record_review_success(question_key: str) -> bool:
+    """Retire a weak question only on a later, due recall."""
+    data = load_progress()
+    today = datetime.now(timezone.utc).date().isoformat()
+    remaining = []
+    retired = False
+    for entry in data.get("error_bank", []):
+        q = entry.get("question_data", {})
+        key = q.get("_question_key") or q.get("question")
+        if key == question_key and entry.get("next_review", today) <= today:
+            retired = True
+        else:
+            remaining.append(entry)
+    if retired:
+        data["error_bank"] = remaining
+        get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+    return retired
+
+
+def get_due_review_count() -> int:
+    today = datetime.now(timezone.utc).date().isoformat()
+    return sum(entry.get("next_review", today) <= today for entry in load_error_bank())
 
 
 # Time estimation constants (minutes per item)

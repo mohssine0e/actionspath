@@ -180,6 +180,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch08-q01"
     question: "Which operating system runners support job-level 'container:' execution
       in GitHub Actions?"
     options:
@@ -193,6 +194,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch08-q02"
     question: "Inside a job container, GitHub Actions automatically mounts the checked-out
       repository to /github/workspace."
     correct: true
@@ -201,6 +203,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch08-q03"
     question: "How do you run a single step in a container without placing the entire
       job in a container?"
     options:

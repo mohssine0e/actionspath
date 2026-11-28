@@ -11,6 +11,11 @@ lab:
     The action must declare typed inputs, execute composite steps with bash shell, export an output URL,
     and be invoked cleanly from the caller workflow across 5 objectives.
 
+  reflection:
+    why: "A composite action makes the scan reusable; required inputs and a produced output define its caller contract."
+    failure: "A placeholder scan or missing token can appear successful while doing no security work."
+    alternative: "Use a reusable workflow when the scan needs its own job, runner, or permissions."
+
   simulated_log: |
     2026-11-23T21:40:01.100Z ##[group]Run platform-tooling-audit
     2026-11-23T21:40:02.321Z Checking .github/actions/security-scan/action.yml...
@@ -61,6 +66,9 @@ lab:
         - path: "inputs.token"
           exists: true
           message: "Composite action must define a 'token' input."
+        - path: "inputs.token.required"
+          equals: true
+          message: "The token input must be required."
 
     - id: "composite-output-report"
       title: "Declare 'report-url' output in action.yml"
@@ -70,6 +78,12 @@ lab:
         - path: "outputs.report-url"
           exists: true
           message: "Composite action must define a 'report-url' output."
+        - path: "outputs.report-url.value"
+          contains: "steps.scan.outputs.url"
+          message: "The report URL must use the scan step output."
+        - path: "runs.steps"
+          has_step_with_run: "GITHUB_OUTPUT"
+          message: "A composite step must write its report URL to GITHUB_OUTPUT."
 
     - id: "caller-local-invocation"
       title: "Invoke local composite action in verify.yml using ./.github/actions/security-scan"
@@ -79,3 +93,8 @@ lab:
         - path: "jobs.audit.steps"
           has_step_using: ".github/actions/security-scan"
           message: "Caller workflow must invoke local action with './.github/actions/security-scan'."
+        - path: "jobs.audit.steps"
+          step_using_with:
+            uses: ".github/actions/security-scan"
+            with_key: "token"
+          message: "Caller must pass the required token input."

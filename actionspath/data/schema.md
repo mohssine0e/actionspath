@@ -1,439 +1,97 @@
-# ActionsPath Content Schema
+# ActionsPath course content schema
 
-This document describes the YAML schema for chapter content files.
+Chapter files live in `actionspath/data/chapters/` as `NN-slug.yaml`. The optional prerequisite is Chapter 0; the core course is Chapters 1–30. Boss labs live in `actionspath/data/labs/` as `lab-NN.yaml`. Run `python -m actionspath.content.quality` after editing content.
 
-## File Location
+## Chapter flow
 
-Chapter files are stored in `actionspath/data/chapters/` with the naming convention:
-```
-{chapter_number:02d}-{chapter-slug}.yaml
-```
-
-Example: `00-prerequisites.yaml`, `01-workflow-anatomy.yaml`
-
----
-
-## Schema Overview
-
-Each chapter YAML file contains four main sections:
-
-| Section | Required | Description |
-|---------|----------|-------------|
-| `chapter` | Yes | Chapter metadata (number, title, description) |
-| `concepts` | Yes | Theory content with markdown and key points |
-| `command_practice` | No | Hands-on kubectl exercises with validation |
-| `scenarios` | No | Debugging challenges with broken manifests |
-| `quiz` | No | Assessment questions (multiple choice, command challenges) |
-
----
-
-## Chapter Metadata (Required)
+Each chapter follows **concepts → command practice → scenarios → quiz**. A module boss lab follows its chapters. Use short explanations, a concrete example, a task that changes or inspects something observable, feedback, and later recall. A learner may skip work, but skipped work does not count as mastery.
 
 ```yaml
 chapter:
-  number: 1                           # Chapter number (positive integer)
-  title: "Kubernetes Basics"          # Display title (non-empty string)
-  description: "Introduction to K8s"  # Short description (optional)
-```
-
----
-
-## Concepts Section (Required)
-
-Each concept should follow the Feynman teaching method:
-- Simple, clear explanations
-- Real-life analogies
-- ASCII diagrams for visual concepts
-- Key takeaways
-
-```yaml
-concepts:
-  - title: "Concept Title"            # Required: concept title
-    content: |                        # Required: markdown content
-      **Simple explanation first** - what is this and why does it matter?
-
-      **Real-life analogy:**
-      Think of a Pod like a house. Just like roommates share a kitchen
-      and bathroom, containers in a Pod share network and storage.
-
-      **Visual diagram:**
-      ```
-      ┌─────────────────────────┐
-      │         POD             │
-      │  ┌─────┐    ┌─────┐    │
-      │  │ App │    │ Log │    │
-      │  └─────┘    └─────┘    │
-      │    Shared Network       │
-      └─────────────────────────┘
-      ```
-
-      **Key insight:** Pods are ephemeral - they can be replaced at any time.
-    key_points:                       # Optional: summary points
-      - "Pods are the smallest deployable unit"
-      - "Containers in a Pod share network and storage"
-      - "Pods are ephemeral and can be replaced"
-```
-
----
-
-## Command Practice Section (Optional)
-
-Hands-on exercises where learners run shell/CI commands. Each practice includes:
-- Clear direct task instruction and context (e.g. "This is useful to...")
-- Command hints with memory tricks
-- Validation to check success
-- Points awarded on completion
-
-```yaml
-command_practice:
-  - id: "cmd-01"                      # Unique identifier within chapter
-    title: "Verify Git Status"        # Display title
-    instructions: |                   # Markdown instructions
-      Inspect the current state of your local Git practice workspace.
-
-      This is useful to verify that your workspace and branch are clean before creating workflows.
-    command_hint: "git status"
-    why_this_command: |               # Optional: explain the command
-      - `kubectl` = the CLI tool for Kubernetes
-      - `cluster-info` = show cluster endpoint information
-      - Together: "Show me where the cluster is running"
-    common_mistakes:                  # Optional: common errors
-      - "Typo: 'cluser-info' instead of 'cluster-info'"
-      - "Not having kubectl configured correctly"
-    validation:
-      type: "command_output"          # Validation type
-      command: "kubectl cluster-info" # Command to run for validation
-      expected_contains: "Kubernetes" # Text that must appear in output
-      expected_not_contains: "error"  # Optional: text that must NOT appear
-      timeout: 30                     # Optional: timeout in seconds (default 30)
-    points: 10                        # Points awarded on success
-```
-
-### Validation Types
-
-| Type | Description |
-|------|-------------|
-| `command_output` | Run command, check stdout contains expected text |
-| `resource_exists` | Check if a K8s resource exists |
-| `resource_state` | Check resource status (Running, Ready, etc.) |
-| `resource_state_stable` | Check state is stable for N seconds |
-
----
-
-## Scenarios Section (Optional)
-
-Debugging challenges where learners fix broken Kubernetes deployments.
-Each scenario deploys a broken manifest and guides the learner to diagnose and fix it.
-
-```yaml
-scenarios:
-  - id: "scenario-01"                 # Unique identifier within chapter
-    title: "Fix the ImagePullBackOff" # Display title
-    description: |                    # Problem description
-      A developer reported their pod won't start.
-      Your mission: diagnose the issue and fix it!
-    manifest: |                       # Broken YAML to deploy
-      apiVersion: v1
-      kind: Pod
-      metadata:
-        name: broken-app
-        namespace: default
-      spec:
-        containers:
-        - name: app
-          image: ngnix:latest         # Typo: should be 'nginx'
-    hints:                            # Progressive hints (2-3 recommended)
-      - "Check the pod status with `kubectl describe pod broken-app`"
-      - "Look at the Events section - what error message do you see?"
-      - "The image name looks suspicious... is 'ngnix' spelled correctly?"
-    solution_validation:
-      type: "resource_state"          # Validation type
-      resource: "pod/broken-app"      # Resource to check
-      namespace: "default"            # Optional: namespace (default: default)
-      state: "Running"                # Expected state
-      timeout: 60                     # Optional: timeout in seconds
-    points: 25                        # Points awarded on success
-    hint_penalty: 5                   # Optional: points deducted per hint used
-```
-
-### Common Scenario Types
-
-| Scenario | Broken State | Fix |
-|----------|--------------|-----|
-| ImagePullBackOff | Wrong image name | Fix the image name typo |
-| CrashLoopBackOff | Bad command/args | Fix the container command |
-| Pending | Resource limits too high | Reduce requests/limits |
-| CreateContainerError | Missing ConfigMap/Secret | Create the missing resource |
-| Service no endpoints | Selector mismatch | Fix label selectors |
-
----
-
-## Quiz Section (Optional)
-
-Assessment questions to test understanding. Supports multiple question types.
-
-```yaml
-quiz:
-  passing_score: 70                   # Optional: percentage to pass (default 70)
-  questions:
-    - type: "multiple_choice"         # Question type
-      question: "What is a Pod?"      # The question text
-      options:                        # Answer choices (2-4 options)
-        - "A single container running alone"
-        - "The smallest deployable unit in Kubernetes"
-        - "Another name for a node"
-        - "A namespace for grouping resources"
-      correct: 1                      # Index of correct answer (0-based)
-      explanation: |                  # Shown after answering
-        A Pod is the smallest deployable unit. Like roommates in a house,
-        containers in a Pod share network and storage resources.
-      points: 5                       # Points for correct answer
-
-    - type: "command_challenge"       # Type: write a kubectl command
-      question: "Write the command to list all pods in the 'production' namespace"
-      expected_contains: "kubectl get pods -n production"
-      alternatives:                   # Optional: other acceptable answers
-        - "kubectl get po -n production"
-        - "kubectl get pods --namespace production"
-      hint: "Remember: -n flag specifies namespace"
-      explanation: "The -n flag is shorthand for --namespace"
-      points: 10
-
-    - type: "fill_yaml"               # Type: complete YAML snippet
-      question: "Complete this Pod spec to set memory limit to 256Mi"
-      yaml_template: |
-        resources:
-          limits:
-            memory: ____
-      expected: "256Mi"
-      explanation: "Memory is specified with Mi (mebibytes) or Gi (gibibytes)"
-      points: 10
-
-    - type: "true_false"              # Type: true/false question
-      question: "Pods can be scheduled on any node in the cluster by default"
-      correct: true
-      explanation: "By default, the scheduler can place pods on any node unless constrained by taints, tolerations, or node selectors."
-      points: 5
-```
-
-### Question Types
-
-| Type | Description |
-|------|-------------|
-| `multiple_choice` | Select one correct answer from options |
-| `command_challenge` | Write a kubectl command |
-| `fill_yaml` | Complete a YAML snippet |
-| `true_false` | True or false question |
-
----
-
-## Complete Example
-
-```yaml
-chapter:
-  number: 4
-  title: "Understanding Pods"
-  description: "Learn about Kubernetes pods - the smallest deployable unit"
+  number: 1
+  title: Workflow Anatomy
+  description: Learn triggers, jobs, runners, and steps.
+  duration_minutes: 25
+  difficulty: Beginner
 
 concepts:
-  - title: "What is a Pod?"
+  - title: What starts a workflow?
     content: |
-      A **Pod** is the smallest thing you can deploy in Kubernetes.
-
-      **Real-life analogy:**
-      Think of a Pod like a house. Containers are like roommates living
-      in that house - they share the kitchen (network) and storage.
-
-      ```
-      ┌─────────────────────────┐
-      │         POD             │
-      │  ┌─────┐    ┌─────┐    │
-      │  │ App │    │ Log │    │
-      │  │     │    │ Sidecar│  │
-      │  └──┬──┘    └──┬──┘    │
-      │     └────┬─────┘       │
-      │    Shared Network       │
-      └─────────────────────────┘
-      ```
-
-      **Key insight:** Pods are ephemeral. Kubernetes can kill and replace
-      them at any time - so don't store important data inside a pod!
+      The top-level `on` key declares events that may start a workflow.
+      For example, `on: [push]` responds to pushes on GitHub.
     key_points:
-      - "Pods are the smallest deployable unit"
-      - "Containers in a Pod share network (same IP) and storage"
-      - "Pods are ephemeral - they can be replaced anytime"
-
-  - title: "Pod Lifecycle"
-    content: |
-      Pods go through several **states** during their life:
-
-      ```
-      Pending ──► Running ──► Succeeded
-                    │              │
-                    └──► Failed ◄──┘
-      ```
-
-      | State | Meaning |
-      |-------|---------|
-      | Pending | Waiting to be scheduled |
-      | Running | At least one container is running |
-      | Succeeded | All containers completed successfully |
-      | Failed | At least one container failed |
-
-      **Memory trick:** "P-R-S-F" = "Pods Run, Sometimes Fail"
-    key_points:
-      - "Pending means waiting for a node"
-      - "Running means at least one container is up"
-      - "Failed means something went wrong"
+      - A local Git commit alone does not trigger GitHub Actions.
 
 command_practice:
-  - id: "cmd-01"
-    title: "Inspect Workflow Directory"
-    instructions: |
-      Verify that the `.github/workflows` directory exists in the workspace.
-
-      This is useful because GitHub only recognizes workflow files placed inside `.github/workflows/`.
-    command_hint: "ls -la .github/workflows"
+  - id: inspect-workflow
+    title: Inspect the workflow file
+    instructions: Run a command to see the starter workflow in the local practice repository.
+    command_hint: cat .github/workflows/ci.yml
     validation:
-      type: "command_output"
-      command: "ls -la .github/workflows"
-      expected_contains: ".github"
+      type: command_output
+      command: cat .github/workflows/ci.yml
+      expected_contains: "jobs:"
     points: 10
 
 scenarios:
-  - id: "scenario-01"
-    title: "Fix the ImagePullBackOff"
-    description: |
-      A team member created a pod but it's stuck in ImagePullBackOff.
-      Diagnose and fix the issue!
+  - id: add-push-trigger
+    title: Add a push trigger
+    description: Edit `.github/workflows/ci.yml` so the workflow runs on push.
     manifest: |
-      apiVersion: v1
-      kind: Pod
-      metadata:
-        name: broken-app
-      spec:
-        containers:
-        - name: app
-          image: ngnix:latest
+      name: CI
+      jobs:
+        test:
+          runs-on: ubuntu-latest
+          steps:
+            - run: echo test
     hints:
-      - "Check the pod events with: kubectl describe pod broken-app"
-      - "Look for 'Failed to pull image' in the events"
-      - "The image name 'ngnix' has a typo - should be 'nginx'"
+      - Look near the top level of the YAML document.
+      - Add `on: push` next to `name` and `jobs`.
     solution_validation:
-      type: "resource_state"
-      resource: "pod/broken-app"
-      state: "Running"
-    points: 25
-
-  - id: "scenario-02"
-    title: "Pod Stuck in Pending"
-    description: |
-      Another pod won't start - this time with a different error!
-    manifest: |
-      apiVersion: v1
-      kind: Pod
-      metadata:
-        name: pending-pod
-      spec:
-        containers:
-        - name: app
-          image: nginx
-          resources:
-            requests:
-              memory: "999Gi"
-    hints:
-      - "Pending usually means a scheduling problem"
-      - "Check events for 'Insufficient' messages"
-      - "The memory request is way too high - reduce it"
-    solution_validation:
-      type: "resource_state"
-      resource: "pod/pending-pod"
-      state: "Running"
+      type: workflow
+      file: .github/workflows/ci.yml
+      assertions:
+        - path: "on"
+          contains: push
+          message: Add a push event trigger.
     points: 25
 
 quiz:
   passing_score: 70
   questions:
-    - type: "multiple_choice"
-      question: "What is a Pod? (Think: house analogy)"
-      options:
-        - "A single container running alone"
-        - "The smallest deployable unit - containers sharing resources"
-        - "Another name for a node"
-        - "A namespace for grouping"
-      correct: 1
-      explanation: "Like roommates in a house, containers in a Pod share network and storage."
-      points: 5
-
-    - type: "multiple_choice"
-      question: "What does 'Pending' status mean?"
-      options:
-        - "The container crashed"
-        - "Waiting to be scheduled to a node"
-        - "The pod is running successfully"
-        - "The image cannot be pulled"
-      correct: 1
-      explanation: "Pending means Kubernetes is looking for a node to run the pod."
-      points: 5
-
-    - type: "command_challenge"
-      question: "Write the command to list pods in ALL namespaces"
-      expected_contains: "kubectl get pods"
-      alternatives:
-        - "kubectl get pods -A"
-        - "kubectl get pods --all-namespaces"
-        - "kubectl get po -A"
-      hint: "Use -A or --all-namespaces flag"
+    - id: trigger-key
+      type: fill_yaml
+      question: Which top-level key declares workflow events?
+      yaml_template: |
+        ___: push
+      expected: "on"
+      explanation: "The `on` key selects the events that may start the workflow."
       points: 10
-
-    - type: "multiple_choice"
-      question: "ImagePullBackOff usually means..."
-      options:
-        - "The container crashed"
-        - "Kubernetes can't download the container image"
-        - "The pod is out of memory"
-        - "Network is disconnected"
-      correct: 1
-      explanation: "Usually a typo in image name or missing registry access."
-      points: 5
-
-    - type: "true_false"
-      question: "Pods can contain multiple containers"
-      correct: true
-      explanation: "Yes! Multi-container pods are common for sidecars, init containers, etc."
-      points: 5
 ```
 
----
+## Supported fields
 
-## Validation Rules
+- `chapter`: `number` and `title` are required. `description`, `duration_minutes`, and `difficulty` are optional display metadata.
+- `concepts`: a nonempty list of `title` and Markdown `content`; optional `key_points` and structured `diagram` data.
+- `command_practice`: optional list. Each item needs a unique `id`, `title`, `instructions`, `command_hint`, `validation`, and `points`. The hint is shown only when the learner asks for it.
+- `scenarios`: optional list. Each item needs a unique `id`, `title`, `description`, `manifest`, `solution_validation`, and `points`. `hints` and supporting `files` are optional.
+- `quiz.questions`: optional list. Give each question a unique stable `id`, `type`, `question`, `explanation`, and `points`. The supported types are `multiple_choice`, `true_false`, `fill_yaml`, and `command_challenge`. Correct values for `fill_yaml` are case sensitive.
 
-### Chapter Metadata
-1. `chapter.number` must be a positive integer
-2. `chapter.title` must be a non-empty string
-3. `chapter.description` is optional
+A practice `validation` can set `command` to identify the command family, `command_regex` to constrain syntax, `expected_contains` for observable text, and `output_regex` for variable output such as a hash. A successful exit alone is not enough when the task calls for a specific action. For an empty-output command, seed a fixture or add a command-specific check. Do not use an empty `expected_contains` as the only assertion.
 
-### Concepts
-1. `concepts` must be a non-empty array
-2. Each concept must have `title` and `content` fields
-3. `key_points` is optional but must be an array of strings if present
+A scenario `solution_validation` uses `type: workflow` for GitHub Actions workflows, `type: action` for `action.yml` metadata, or `type: yaml` for generic YAML. All require a relative `file` path inside the workspace. Workflow validation checks YAML, GitHub Actions structure, job dependencies, and `actionlint` when available. Action metadata validation checks its runtime and required fields. Generic YAML validation checks syntax and mapping structure. All types then check their assertions. A `file_assertions` list can check required or forbidden text in supporting files such as JavaScript source. The starter must fail; a known-good repair must pass through the scenario engine.
 
-### Command Practice
-1. `command_practice` is optional
-2. Each item must have: `id`, `title`, `instructions`, `command_hint`, `validation`, `points`
-3. `id` must be unique within the chapter
-4. `validation.type` must be one of: `command_output`, `resource_exists`, `resource_state`, `resource_state_stable`
+Assertions use a dot-separated `path` into the parsed YAML, with numeric indices for lists. Supported checks include `exists`, `absent`, `equals`, `contains`, `not_contains`, `matches_regex`, `has_step_using`, `has_step_with_run`, `has_step_with_if`, `same_step`, `step_using_with`, `paths_include_exclude`, `forbid_text_recursive`, and `forbid_run_text`. Prefer checks that express the task's outcome and accept equivalent valid solutions. Check related conditions on the same step when their relationship matters.
 
-### Scenarios
-1. `scenarios` is optional
-2. Each item must have: `id`, `title`, `description`, `manifest`, `hints`, `solution_validation`, `points`
-3. `hints` should have 2-3 progressive hints
-4. `manifest` must be valid Kubernetes YAML
+## Boss labs
 
-### Quiz
-1. `quiz` is optional
-2. Each question must have: `type`, `question`, `points`
-3. `multiple_choice` needs: `options` (2-4), `correct` (0-based index)
-4. `command_challenge` needs: `expected_contains`
-5. `fill_yaml` needs: `yaml_template`, `expected`
-6. `true_false` needs: `correct` (boolean)
+A boss lab has one `lab` mapping containing `module`, `id`, `title`, `badge`, `briefing`, `initial_files`, and `objectives`. Each objective has an `id`, `title`, `file`, `assertions`, and an optional `hint`. An optional `reflection` mapping supplies model explanations for `why`, `failure`, and `alternative` after a successful lab. Workflow files must pass full workflow validation before objective checks. Composite action metadata is validated as action metadata. A badge is awarded only when every objective passes.
+
+## Author checklist
+
+1. Verify the theory, example, task, expected repair, and grading rule say the same thing.
+2. Check one valid repair and at least one plausible wrong repair using the same engine the learner uses.
+3. Check command practice inside its seeded workspace; an unrelated successful command must fail.
+4. Give every quiz question an explanation and a stable ID. Include delayed review for likely misconceptions.
+5. Run `python -m actionspath.content.quality` and the test suite.
+6. Say clearly when a local static check has not run a workflow on GitHub.

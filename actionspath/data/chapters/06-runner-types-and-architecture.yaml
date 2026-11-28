@@ -178,6 +178,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch06-q01"
     question: "Why is it dangerous to attach self-hosted runners to public repositories?"
     options:
     - "Untrusted pull requests from forks can execute arbitrary code on your internal
@@ -192,6 +193,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch06-q02"
     question: "A runner must possess ALL labels specified in the 'runs-on: [self-hosted,
       linux, gpu]' list to execute the job."
     correct: true
@@ -200,6 +202,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch06-q03"
     question: "Which pattern prevents filesystem contamination between jobs on self-hosted
       runners?"
     options:

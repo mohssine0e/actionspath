@@ -213,6 +213,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch05-q01"
     question: "Which file do you write to in order to persist environment variables
       across subsequent steps?"
     options:
@@ -226,6 +227,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch05-q02"
     question: "Running 'export MY_VAR=val' in a step makes MY_VAR available in subsequent
       steps."
     correct: false
@@ -234,6 +236,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch05-q03"
     question: "What is required on a step in order to reference its outputs in another
       step via ${{ steps.<id>.outputs.<name> }}?"
     options:
@@ -247,6 +250,7 @@ quiz:
     points: 10
 
   - type: "fill_yaml"
+    id: "ch05-q04"
     question: "Fill in the runner environment variable file used to persist values
       across steps:"
     yaml_template: |

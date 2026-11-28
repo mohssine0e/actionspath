@@ -250,15 +250,15 @@ class TestFillYaml:
         assert result.correct is True
         assert result.points_earned == 10
 
-    def test_case_insensitive(self, sample_quiz_data):
-        """Test case insensitive match."""
+    def test_case_sensitive(self, sample_quiz_data):
+        """YAML values must match their expected case."""
         engine = QuizEngine(chapter=1, quiz_data=sample_quiz_data)
         engine.prepare_questions(error_bank_percent=0)
         engine.current_index = 3
 
         result = engine.check_answer("ready")
 
-        assert result.correct is True
+        assert result.correct is False
 
     def test_with_whitespace(self, sample_quiz_data):
         """Test with leading/trailing whitespace."""
@@ -452,32 +452,36 @@ class TestStatePersistence:
 class TestUnlimitedRetries:
     """Tests for unlimited retry functionality."""
 
-    def test_retry_no_point_penalty(self, sample_quiz_data):
-        """Test that retrying doesn't deduct points."""
+    def test_retry_keeps_learning_but_not_first_try_points(self, sample_quiz_data):
+        """A correct retry can advance without counting as first-try recall."""
         engine = QuizEngine(chapter=1, quiz_data=sample_quiz_data)
         engine.prepare_questions(error_bank_percent=0)
 
         # Wrong answer
         result1 = engine.check_answer("A")
+        engine.record_wrong_answer("A")
         assert result1.correct is False
         assert engine.total_points == 0
 
         # Retry with correct answer
         result2 = engine.check_answer("B")
         assert result2.correct is True
-        assert engine.total_points == 5  # Full points
+        assert engine.total_points == 0
 
-    def test_multiple_retries_full_points(self, sample_quiz_data):
-        """Test multiple retries still give full points."""
+    def test_multiple_retries_no_first_try_points(self, sample_quiz_data):
+        """Repeated attempts do not inflate quiz mastery score."""
         engine = QuizEngine(chapter=1, quiz_data=sample_quiz_data)
         engine.prepare_questions(error_bank_percent=0)
 
         # Multiple wrong answers
         engine.check_answer("A")
+        engine.record_wrong_answer("A")
         engine.check_answer("C")
+        engine.record_wrong_answer("C")
         engine.check_answer("D")
+        engine.record_wrong_answer("D")
 
         # Finally correct
         result = engine.check_answer("B")
         assert result.correct is True
-        assert engine.total_points == 5  # Still full points
+        assert engine.total_points == 0

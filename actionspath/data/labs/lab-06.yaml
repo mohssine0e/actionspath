@@ -11,6 +11,11 @@ lab:
     if any step fails, promote to 100% full rollout when all safety gates pass, lock production concurrency,
     and execute an audit notification step.
 
+  reflection:
+    why: "A canary sends limited traffic first, checks telemetry, and rolls back on failure before full promotion."
+    failure: "Promoting before the metric gate can expose all users to a bad release."
+    alternative: "Use a deployment controller with health checks and gradual traffic shifts."
+
   simulated_log: |
     2026-11-23T21:50:00.001Z ##[group]Starting Progressive Rollout
     2026-11-23T21:50:01.002Z Traffic weight: 10% (Canary Slot B)
@@ -65,11 +70,10 @@ lab:
       file: ".github/workflows/ci.yml"
       assertions:
         - path: "jobs.deploy.steps"
-          has_step_with_run: "rollback"
-          message: "Job must include a rollback step executing './router.sh --rollback' or similar."
-        - path: "jobs.deploy.steps"
-          has_step_with_if: "failure()"
-          message: "Rollback step must be guarded with 'if: failure()' to execute only on failure."
+          same_step:
+            run_contains: "./router.sh --rollback"
+            if_contains: "failure()"
+          message: "The rollback command and failure() guard must be on the same step."
 
     - id: "promote-full-rollout"
       title: "Promote canary to 100% full rollout traffic on success"

@@ -236,6 +236,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch07-q01"
     question: "If a matrix defines 'os: [ubuntu, windows]' and 'python: [3.10, 3.11,
       3.12]', how many jobs are generated?"
     options:
@@ -249,6 +250,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch07-q02"
     question: "By default, if one matrix job fails, GitHub Actions continues running
       all other active matrix jobs."
     correct: false
@@ -257,6 +259,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch07-q03"
     question: "Which strategy key allows you to inject unique variables into a specific
       matrix combination?"
     options:
@@ -270,6 +273,7 @@ quiz:
     points: 10
 
   - type: "fill_yaml"
+    id: "ch07-q04"
     question: "Fill in the missing key that defines variable dimensions under strategy:"
     yaml_template: |
       strategy:

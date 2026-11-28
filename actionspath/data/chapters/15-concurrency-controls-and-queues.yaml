@@ -176,6 +176,7 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch15-q01"
     question: "What is the primary advantage of setting 'cancel-in-progress: true'
       on pull request workflows?"
     options:
@@ -190,6 +191,7 @@ quiz:
     points: 10
 
   - type: "true_false"
+    id: "ch15-q02"
     question: "For production deployments, you should usually set 'cancel-in-progress:
       true'."
     correct: false
@@ -198,6 +200,7 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch15-q03"
     question: "Which expression provides the PR branch name in pull_request events,
       falling back gracefully on pushes?"
     options:

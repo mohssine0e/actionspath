@@ -7,7 +7,7 @@ chapter:
 concepts:
 - title: "Ephemeral Runners vs Persistent Artifacts"
   content: |
-    In GitHub Actions, each job runs on an isolated, ephemeral runner VM. Once a job finishes, its hard drive is immediately formatted and destroyed.
+    Jobs normally run in separate runner workspaces. GitHub-hosted runners are fresh for each job, while self-hosted runners may be reused. Files written in one job are not automatically available to another job.
 
     **The Safe Deposit Box Analogy**
 
@@ -21,7 +21,7 @@ concepts:
     │ 1. Compile app   │           │                        │           │ 1. Download      │
     │ 2. upload-artifact ─────────►│  [ app-binary.tar.gz ] ├──────────►│    artifact      │
     │                  │           │                        │           │ 2. Deploy to S3  │
-    │ Runner destroyed!│           │ (Retained 1 - 90 days) │           │                  │
+    │ Separate runner  │           │ (Retained by policy) │           │                  │
     └──────────────────┘           └────────────────────────┘           └──────────────────┘
     ```
 
@@ -30,10 +30,10 @@ concepts:
     - Test coverage reports, screenshots, and logs.
     - Any files needed by subsequent jobs or for human download in the GitHub UI.
 
-    **Key insight:** Artifacts are the only mechanism for moving files and binaries between independent workflow jobs.
+    **Key insight:** Artifacts are the standard GitHub Actions mechanism for storing files for later jobs or download. Job outputs can pass small text values; external storage and registries are other options for larger data.
   key_points:
-  - "Runners are destroyed when jobs end; local files do not survive"
-  - "Artifacts persist files in GitHub cloud storage for 1 to 90 days"
+  - "Jobs have separate workspaces; files do not automatically transfer between jobs"
+  - "Artifacts persist files according to the repository retention policy"
   - "Artifacts allow downstream jobs to consume outputs built by upstream jobs"
 
   diagram:
@@ -49,7 +49,7 @@ concepts:
       from: Job 1 Runner
       to: Actions Engine
       action: Runner Teardown
-      desc: VM is formatted and destroyed; local runner storage is wiped
+      desc: GitHub-hosted runner is removed after the job
     - step: 3
       from: Job 2 (Deploy)
       to: GitHub Storage
@@ -93,7 +93,7 @@ concepts:
 
 - title: "Downloading Artifacts in Downstream Jobs"
   content: |
-    To consume an artifact in a subsequent job, that job must declare a `needs:` relationship on the producer job and call `actions/download-artifact@v4`.
+    For a downstream job in the same workflow, declare `needs:` on the producer to ensure the upload finishes before calling `actions/download-artifact@v4`.
 
     ```yaml
     jobs:
@@ -120,9 +120,9 @@ concepts:
 
     **Rule:** If you omit the `name:` parameter in `download-artifact`, GitHub downloads **all** artifacts from the workflow into separate subdirectories.
 
-    **Key insight:** Downstream jobs must declare `needs:` on the producer job so the runner waits until the artifact has finished uploading.
+    **Key insight:** Use `needs:` on the producer job to make this workflow wait until the artifact upload has finished.
   key_points:
-  - "Consumer jobs must declare 'needs: <producer_job>' before downloading"
+  - "In this workflow, use 'needs: <producer_job>' to wait before downloading"
   - "Use 'name:' to download a specific artifact bundle"
   - "Omitting 'name:' downloads all artifacts into matching folders"
 
@@ -167,7 +167,7 @@ scenarios:
               name: dist-files
           - run: echo "Deploying..."
   hints:
-  - "Jobs run in parallel by default. Downstream consumer jobs must declare 'needs:'."
+  - "Jobs run in parallel by default. In this workflow, the consumer should declare 'needs:' to wait for the producer."
   - "Add 'needs: build' directly under 'deploy:'."
   solution_validation:
     type: "workflow"
@@ -219,29 +219,30 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
-    question: "Why can't a downstream job read files written to disk by an upstream
-      job without upload-artifact?"
+    id: "ch11-q01"
+    question: "Why are files written to one job's workspace not automatically available
+      in a downstream job?"
     options:
-    - "Each job runs on an isolated runner VM whose disk is wiped immediately upon
-      job finish"
+    - "Jobs have separate workspaces; one job's local files do not automatically transfer"
     - "Linux file permissions prevent reading files across different user accounts"
     - "GitHub automatically encrypts local workspace directories after each step"
     - "Downstream jobs run in chroot jails"
-    correct: "Each job runs on an isolated runner VM whose disk is wiped immediately
-      upon job finish"
-    explanation: "GitHub Actions runners are ephemeral. Files written in one job do
-      not exist on the runner allocated for the next job."
+    correct: "Jobs have separate workspaces; one job's local files do not automatically transfer"
+    explanation: "GitHub-hosted jobs use fresh runners, and self-hosted jobs can reuse machines.
+      In either case, local files are not automatically transferred to another job."
     points: 10
 
   - type: "true_false"
-    question: "If a job downloads an artifact from another job, it must declare a
-      'needs:' dependency on that job."
+    id: "ch11-q02"
+    question: "In the example workflow, should the deploy job declare 'needs: build' to
+      wait for the build artifact before downloading it?"
     correct: true
-    explanation: "Without 'needs:', jobs execute concurrently and the download step
-      will attempt to fetch an artifact before it is uploaded."
+    explanation: "In this workflow, 'needs: build' ensures the producer job finishes before
+      the deploy job attempts to download its artifact."
     points: 10
 
   - type: "multiple_choice"
+    id: "ch11-q03"
     question: "What happens if you omit the 'name:' property when using actions/download-artifact@v4?"
     options:
     - "It downloads all artifacts from the workflow run into separate subdirectories"
@@ -254,6 +255,7 @@ quiz:
     points: 10
 
   - type: "fill_yaml"
+    id: "ch11-q04"
     question: "Fill in the action name used to upload files to GitHub artifact storage:"
     yaml_template: |
       - name: Save Artifact

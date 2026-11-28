@@ -32,7 +32,7 @@ class GeminiHint:
 class GeminiClient:
     """Client for Gemini API interactions.
 
-    Provides AI-powered debugging hints for Kubernetes scenarios.
+    Provides AI-powered debugging hints for GitHub Actions scenarios.
     Falls back gracefully when API is unavailable.
 
     Example:
@@ -41,7 +41,7 @@ class GeminiClient:
             hint = client.get_debugging_hint(
                 scenario_description="Pod won't start",
                 manifest="apiVersion: v1...",
-                command_history="$ kubectl get pods\\n...",
+                command_history="$ git status\\n...",
                 current_error="ImagePullBackOff",
             )
     """
@@ -320,13 +320,13 @@ COMMANDS: actionlint, git diff, cat .github/workflows/ci.yml
     def analyze_error(
         self,
         error_output: str,
-        resource_type: str = "pod",
+        resource_type: str = "workflow",
     ) -> Optional[str]:
-        """Analyze kubectl error output and explain in simple terms.
+        """Analyze a workflow or command error and explain it in simple terms.
 
         Args:
-            error_output: Output from kubectl describe or logs.
-            resource_type: Type of resource (pod, deployment, etc).
+            error_output: Output from a local command or validation result.
+            resource_type: Type of CI/CD resource, such as workflow or job.
 
         Returns:
             Simple explanation of the error, or None on failure.
@@ -395,7 +395,7 @@ LEARNER'S QUESTION: {learner_question}
 RULES:
 1. Answer in 2-4 sentences maximum - be concise
 2. Use simple, clear language
-3. Stay on topic - relate your answer to Kubernetes concepts
+3. Stay on topic - relate your answer to CI/CD and GitHub Actions concepts
 4. Be educational - help them understand, don't just give facts
 5. If the question is unclear, give a helpful general answer about the topic
 

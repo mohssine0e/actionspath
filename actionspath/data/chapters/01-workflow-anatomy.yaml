@@ -27,7 +27,7 @@ concepts:
   key_points:
   - "GitHub Actions automates building, testing, and deploying code"
   - "Workflow files must live inside .github/workflows/"
-  - "Workflows are triggered by events and execute in isolated virtual machines"
+  - "Workflows are triggered by configured events and run on GitHub-hosted or self-hosted runners"
   - "YAML stands recursively for 'YAML Ain't Markup Language' (data serialization)"
 
   diagram:
@@ -159,7 +159,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: on
+    - path: "on"
       exists: true
       message: "Workflow must declare an event trigger using the 'on' keyword (e.g.
         on: [push])."
@@ -193,6 +193,8 @@ scenarios:
 quiz:
   questions:
   - type: "multiple_choice"
+    id: "ch01-q01"
+    hint: "The path is inside the hidden .github directory."
     question: "In which directory must GitHub Actions workflow YAML files be stored?"
     options:
     - ".github/workflows/"
@@ -200,9 +202,12 @@ quiz:
     - ".ci/pipelines/"
     - "workflows/"
     correct: ".github/workflows/"
+    explanation: "GitHub only discovers workflow files under .github/workflows/ in the repository."
     points: 10
 
   - type: "multiple_choice"
+    id: "ch01-q02"
+    hint: "Look for the key that names events such as push."
     question: "Which top-level keyword specifies what event causes a workflow to run?"
     options:
     - "on"
@@ -210,15 +215,21 @@ quiz:
     - "events"
     - "when"
     correct: "on"
+    explanation: "The top-level on key declares the events that can start a workflow."
     points: 10
 
   - type: "true_false"
+    id: "ch01-q03"
+    hint: "Think about what happens without a needs dependency."
     question: "By default, multiple jobs defined in the same workflow execute sequentially
       one after another."
     correct: false
+    explanation: "Jobs without needs dependencies can run in parallel; steps inside a job run in order."
     points: 10
 
   - type: "fill_yaml"
+    id: "ch01-q04"
+    hint: "The job needs a runner label before its steps can run."
     question: "Fill in the missing keyword that defines which machine environment
       executes the job:"
     yaml_template: |
@@ -232,6 +243,8 @@ quiz:
     points: 10
 
   - type: "multiple_choice"
+    id: "ch01-q05"
+    hint: "Look at the job key whose value is ubuntu-latest."
     question: "Which keyword defines the operating system virtual machine that executes
       a job?"
     options:
@@ -240,4 +253,5 @@ quiz:
     - "platform"
     - "runner"
     correct: "runs-on"
+    explanation: "runs-on selects the runner for a job, such as ubuntu-latest."
     points: 10
