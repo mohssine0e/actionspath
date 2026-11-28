@@ -7,7 +7,7 @@ chapter:
 concepts:
 - title: "Job-Level Containers"
   content: |
-    Installing toolchains on the host runner can take minutes. With **Job-Level Containers**, you execute all steps directly inside a pre-built Docker image.
+    A **job container** runs ordinary `run` steps inside a chosen image. Docker container actions used in that job run as sibling containers with shared mounts and network, rather than inside the job container itself.
 
     **The Hazmat Cleanroom Analogy**
 
@@ -19,7 +19,7 @@ concepts:
     │  ┌──────────────────────────────────────────────────┐  │
     │  │ DOCKER CONTAINER (image: node:20-bookworm)       │  │
     │  │                                                  │  │
-    │  │  Working Directory: /github/workspace            │  │
+    │  │  Workspace: use $GITHUB_WORKSPACE                 │  │
     │  │  - Step 1: uses actions/checkout@v4              │  │
     │  │  - Step 2: run: npm test                         │  │
     │  │                                                  │  │
@@ -41,11 +41,11 @@ concepts:
 
     **Critical Constraint:** Job-level containers are **only supported on Linux runners** (`runs-on: ubuntu-*` or Linux self-hosted). They do not run on macOS or Windows runners.
 
-    **Key insight:** The runner automatically mounts the workspace into `/github/workspace` inside the container so your source code is instantly available.
+    **Key insight:** The runner mounts the job workspace into the container. Use `$GITHUB_WORKSPACE` or `${{ github.workspace }}` instead of assuming a fixed path; `actions/checkout` populates that workspace with your repository files.
   key_points:
-  - "The 'container:' key runs all steps inside the specified Docker image"
+  - "The 'container:' key runs ordinary job steps inside the image; Docker actions run as sibling containers"
   - "Job containers only run on Linux runners, not macOS or Windows"
-  - "The repository workspace is automatically mounted into /github/workspace"
+  - "The workspace is mounted into the job container; use GITHUB_WORKSPACE rather than a hardcoded path"
 
 - title: "Container Options and Registry Credentials"
   content: |
@@ -62,18 +62,18 @@ concepts:
         password: ${{ secrets.GITHUB_TOKEN }}
       env:
         NODE_ENV: test
-      options: --cpus 2 --user 1000
+      options: --cpus 2
     ```
 
     **Common `options:` flags:**
-    - `--user 1000:1000`: Run as a non-root user to match permissions.
-    - `--privileged`: Grant extended container capabilities (use with caution).
-    - `-v /host/path:/container/path`: Mount custom runner directories.
+    - `--cpus 2`: Limit the container's CPU usage.
+    - `volumes:`: Mount a named Docker volume or an explicitly chosen host path when the task needs shared files. A host bind mount exposes that path to the container.
+    - `--user`: Change the process user only after checking permissions on the mounted workspace.
 
-    **Key insight:** Use the `credentials:` block to keep authentication decoupled from step commands and securely pull internal company base images.
+    **Key insight:** `credentials:` supplies registry login values for the image pull. The token must still have permission to read that package.
   key_points:
   - "Provide credentials for private registries with username and password keys"
-  - "Use 'options:' to pass CLI flags like --user, --privileged, or volume mounts"
+  - "Use 'options:' for supported Docker flags such as --cpus; use 'volumes:' for mounts"
   - "The 'env:' map sets initial environment variables inside the container"
 
 - title: "Docker Steps vs Containerized Jobs"
@@ -82,25 +82,26 @@ concepts:
 
     **Comparing Approaches:**
     1. **Whole-Job Container (`container:`):** Best when every step uses the same runtime (e.g. all steps require Rust or Go).
-    2. **Docker Action Step (`uses: docker://...`):** Best for a one-off utility step on the host runner.
-    3. **Direct CLI (`docker run ...`):** Best when you need full control over Docker daemon commands or multi-container orchestrations.
+    2. **Docker Action Step (`uses: docker://...`):** Runs one action in a container alongside the host job or job container.
+    3. **Direct CLI (`docker run ...`):** Useful when a Linux runner has Docker and the workflow needs control that action inputs do not provide.
 
     ```yaml
     steps:
       - uses: actions/checkout@v4
 
-      # Run a single one-off step inside an Alpine container
-      - name: Run linter in alpine
+      # Run a single container action with an explicit entrypoint
+      - name: Print a message from Alpine
         uses: docker://alpine:3.19
         with:
-          args: echo "Running isolated alpine command"
+          entrypoint: /bin/echo
+          args: Hello from the container
     ```
 
-    **Key insight:** Use `container:` for homogeneous build environments and `docker://` for lightweight isolated utility tasks.
+    **Key insight:** Use `container:` for a shared job toolchain and `docker://` for one container action. Both still share workflow resources according to their mounts and network; a container is not a complete security boundary.
   key_points:
   - "Use 'container:' for full jobs that share a toolchain"
   - "Use 'uses: docker://<image>' to run a single step in a container"
-  - "Direct 'docker run' commands work on any runner with Docker pre-installed"
+  - "Direct docker run requires Docker access on a supported Linux runner"
 
 command_practice:
 - id: "cmd-01"
@@ -108,7 +109,7 @@ command_practice:
   instructions: |
     Inspect the current working directory path.
 
-    This is useful to confirm workspace mounting, mirroring how containerized jobs mount code at `/github/workspace`.
+    This shows the current local workspace. In a GitHub job container, inspect `$GITHUB_WORKSPACE` to find the mounted repository instead of assuming a fixed path.
   command_hint: "pwd"
   validation:
     type: "command_output"
@@ -198,11 +199,9 @@ quiz:
 
   - type: "true_false"
     id: "ch08-q02"
-    question: "Inside a job container, GitHub Actions automatically mounts the checked-out
-      repository to /github/workspace."
+    question: "Inside a job container, should you use GITHUB_WORKSPACE to locate the mounted job workspace instead of assuming /github/workspace?"
     correct: true
-    explanation: "The runner mounts the host repository workspace into /github/workspace
-      inside the container."
+    explanation: "The runner mounts the workspace into the job container. GITHUB_WORKSPACE gives its path; /github/workspace is documented for Docker container actions and should not be assumed for every job container."
     points: 10
 
   - type: "multiple_choice"

@@ -7,7 +7,7 @@ chapter:
 concepts:
 - title: "Environment Variable Scopes"
   content: |
-    Environment variables (`env`) configure tools, flags, and scripts across your workflows without hardcoding sensitive or changing values.
+    Environment variables (`env`) configure tools, flags, and scripts across your workflows. Put sensitive values in GitHub secrets rather than writing them directly into workflow YAML.
 
     **The Company Policy Analogy**
 
@@ -56,7 +56,7 @@ concepts:
     # WRONG: Disappears when this step ends
     export BUILD_DATE=$(date +%Y-%m-%d)
 
-    # CORRECT: Persists to all subsequent steps in this job
+    # CORRECT: Available to subsequent steps in this job
     echo "BUILD_DATE=$(date +%Y-%m-%d)" >> "$GITHUB_ENV"
     ```
 
@@ -68,25 +68,26 @@ concepts:
       run: echo "Deploying version $APP_VERSION"
     ```
 
-    **Rule:** `$GITHUB_ENV` only shares variables with **subsequent** steps in the **same job**, not previous steps or parallel jobs.
+    **Rule:** `$GITHUB_ENV` shares variables with **subsequent** steps in the **same job**. The writing step cannot read the new value through `$GITHUB_ENV`, and other jobs do not inherit it.
 
-    **⚠️ Production Gotcha (Multiline Values & Delimiter Injection):**
-    Single-line `echo "KEY=val" >> "$GITHUB_ENV"` fails or truncates if `val` contains newlines (such as multiline changelogs, SSH private keys, or JSON payloads).
-    GitHub Actions requires heredoc delimiter syntax for multiline values:
+    **Multiline values:**
+    The single-line `KEY=value` form does not represent a value containing newlines. For known text, use the environment-file delimiter form and make sure the delimiter cannot appear alone on a line in the value:
     ```bash
-    # Secure multiline syntax with randomized delimiter
+    # Choose a delimiter that does not appear alone in the file.
     DELIMITER=$(openssl rand -hex 8)
-    echo "CHANGELOG<<$DELIMITER" >> "$GITHUB_ENV"
-    cat release-notes.md >> "$GITHUB_ENV"
-    echo "$DELIMITER" >> "$GITHUB_ENV"
+    {
+      echo "CHANGELOG<<$DELIMITER"
+      cat release-notes.md
+      echo "$DELIMITER"
+    } >> "$GITHUB_ENV"
     ```
-    *Senior Fix:* Always use a randomized delimiter token instead of static `EOF` to prevent malicious untrusted content from prematurely terminating the delimiter and injecting arbitrary environment variables.
+    A random delimiter reduces accidental collisions, but it is not a guarantee for completely arbitrary or untrusted content. Keep such content in a file instead of putting it into an environment variable.
 
     **Key insight:** Always append key-value pairs into `"$GITHUB_ENV"` using standard redirect `>>` syntax.
   key_points:
   - "Plain 'export' does not persist across steps because each step runs in a new subshell"
   - "Append variables using: echo 'KEY=value' >> $GITHUB_ENV"
-  - "Gotcha: Multiline values in GITHUB_ENV require delimiter syntax (KEY<<EOF ... EOF)"
+  - "Multiline values need delimiter syntax; keep completely arbitrary content in a file"
   - "Variables written to $GITHUB_ENV are accessible in all subsequent steps of the same job"
 
 - title: "Step Outputs and $GITHUB_OUTPUT"
@@ -143,10 +144,10 @@ command_practice:
     Append a variable key-value pair to a simulated environment file.
 
     This is useful to practice how dynamic values are passed forward by writing `KEY=value` to `"$GITHUB_ENV"` on runners.
-  command_hint: "echo 'ENV_DEMO=active' >> /tmp/test_env && cat /tmp/test_env"
+  command_hint: "echo 'ENV_DEMO=active' >> env_demo.txt && cat env_demo.txt"
   validation:
     type: "command_output"
-    command: "echo 'ENV_DEMO=active' >> /tmp/test_env && cat /tmp/test_env"
+    command: "echo 'ENV_DEMO=active' >> env_demo.txt && cat env_demo.txt"
     expected_contains: "ENV_DEMO=active"
   points: 10
 
@@ -182,7 +183,7 @@ scenarios:
 - id: "migrate-deprecated-set-output"
   title: "Replace Deprecated set-output Syntax"
   description: |
-    Older GitHub Actions workflows used the deprecated `::set-output` workflow command, which was removed due to security vulnerabilities.
+    Older GitHub Actions workflows used the deprecated `::set-output` workflow command. GitHub postponed its removal, but recommends the `$GITHUB_OUTPUT` environment file because the old stdout command could be influenced by untrusted logged data.
     Update `.github/workflows/ci.yml` to replace:
     `echo "::set-output name=status::success"`
     with modern syntax:
@@ -234,8 +235,7 @@ quiz:
     question: "Running 'export MY_VAR=val' in a step makes MY_VAR available in subsequent
       steps."
     correct: false
-    explanation: "Each step executes in an isolated shell subshell. Plain environment
-      exports are discarded when the step finishes."
+    explanation: "Each step gets a separate process environment. A plain shell export does not update the environment of later steps."
     points: 10
 
   - type: "multiple_choice"

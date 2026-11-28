@@ -7,7 +7,7 @@ chapter:
 concepts:
 - title: "The Strategy Matrix"
   content: |
-    Writing separate workflow files or jobs for every operating system and language version creates massive duplication. A **Matrix Strategy** generates parallel jobs automatically.
+    Writing separate jobs for every operating system and language version creates duplication. A **matrix strategy** expands one job definition into combinations that GitHub schedules as separate jobs. Runner availability and `max-parallel` determine how many execute at once.
 
     **The Ice Cream Combinations Analogy**
 
@@ -20,7 +20,7 @@ concepts:
         version: [18, 20, 22]
 
     ┌────────────────────────────────────────────────────────┐
-    │ CARTESIAN PRODUCT (2 OS × 3 Versions = 6 Parallel Jobs)│
+    │ CARTESIAN PRODUCT (2 OS × 3 Versions = 6 Jobs)        │
     │                                                        │
     │  Job 1: [ubuntu-latest,  18]                           │
     │  Job 2: [ubuntu-latest,  20]                           │
@@ -59,39 +59,13 @@ concepts:
         path: dist/
     ```
 
-    **Key insight:** The matrix strategy calculates the Cartesian product of all defined dimensions and runs each variant as an independent job.
+    **Key insight:** Without `include` or `exclude`, the matrix starts with the Cartesian product of its dimensions. Each combination is a separate job, though they may wait for runner capacity.
   key_points:
-  - "A matrix strategy generates parallel job combinations from lists of variables"
+  - "A matrix strategy generates job combinations from lists of variables"
   - "Access combination variables using the ${{ matrix.<variable> }} context"
-  - "Total generated jobs equals the product of each variable dimension's length"
+  - "Before include/exclude changes, the number of jobs equals the product of the dimension lengths"
   - "Gotcha: upload-artifact@v4 is immutable; matrix jobs must namespace artifact names with ${{ matrix.* }}"
 
-  diagram:
-    type: pipeline_dag
-    title: 2D Matrix Fan-Out (OS × Node Runtime)
-    stages:
-    - name: Matrix Strategy
-      jobs:
-      - name: matrix definition
-        runner: 'os: [ubuntu, macos] x node: [18, 20]'
-    - name: Parallel Matrix Jobs
-      needs:
-      - matrix definition
-      jobs:
-      - name: job [ubuntu, node 18]
-        runner: runner 1
-      - name: job [ubuntu, node 20]
-        runner: runner 2
-      - name: job [macos, node 18]
-        runner: runner 3
-      - name: job [macos, node 20]
-        runner: runner 4
-    - name: 'Gate: All Matrix Pass'
-      needs:
-      - Parallel Matrix Jobs
-      jobs:
-      - name: notify-success
-        runner: ubuntu-latest
 - title: "Customizing with `include` and `exclude`"
   content: |
     Real-world projects often have exceptions: certain language versions might not support Windows, or one combination needs an extra compiler flag.
@@ -126,23 +100,23 @@ concepts:
             compiler: clang
     ```
 
-    **Key insight:** `exclude` removes unwanted combinations from the grid; `include` either adds new unique jobs or injects specific variables into matching combinations.
+    **Key insight:** GitHub applies `exclude` to the original grid, then processes `include`. An `include` entry can add a combination back after an exclusion or add metadata to a matching combination. Check the resulting combinations instead of subtracting exclusions from the final count mechanically.
   key_points:
-  - "Use 'exclude:' to filter out unsupported OS and version combinations"
+  - "Use 'exclude:' to filter original OS and version combinations; a later 'include:' can add one back"
   - "Use 'include:' to append unique combinations or add extra keys to matching rows"
   - "Extra keys injected via 'include' are accessed normally with ${{ matrix.<key>
     }}"
 
 - title: "Controlling Execution: `fail-fast` and `max-parallel`"
   content: |
-    By default, GitHub Actions cancels **all other in-progress matrix jobs** the moment any single matrix job fails. This behavior is controlled by `fail-fast`.
+    By default, a failing matrix job that is not marked `continue-on-error` causes GitHub Actions to cancel other in-progress and queued jobs in that matrix. This behavior is controlled by `fail-fast`.
 
     **Why Disable fail-fast?**
     If a build breaks on Windows, you usually still want to know whether it also broke on Ubuntu and macOS, rather than having them abruptly terminated.
 
     ```yaml
     strategy:
-      fail-fast: false   # Do not cancel siblings when one job fails
+      fail-fast: false   # Do not cancel sibling matrix jobs because one fails
       max-parallel: 4    # Maximum concurrent jobs to run simultaneously
       matrix:
         python: ["3.9", "3.10", "3.11", "3.12"]
@@ -153,10 +127,10 @@ concepts:
     - Preventing test suites from overwhelming shared staging databases.
     - Respecting rate limits on external APIs or self-hosted runner capacity.
 
-    **Key insight:** Always set `fail-fast: false` on compatibility test matrices so you get a complete diagnostic picture across all platforms in a single workflow run.
+    **Key insight:** Set `fail-fast: false` when seeing results from every compatibility variant matters more than stopping early. Keep it enabled when early cancellation saves time and the remaining results are less useful.
   key_points:
-  - "fail-fast is true by default: one failure halts the entire matrix"
-  - "Set fail-fast: false to ensure all platform combinations run to completion"
+  - "fail-fast is true by default: a non-ignored failure cancels in-progress and queued sibling matrix jobs"
+  - "Set fail-fast: false to let remaining platform combinations continue despite one failure"
   - "max-parallel throttles concurrency to protect infrastructure or rate limits"
 
 command_practice:
@@ -209,7 +183,7 @@ scenarios:
   title: "Disable Fail-Fast on Test Matrix"
   description: |
     When one OS fails, other platform runs are prematurely canceled.
-    Edit `.github/workflows/ci.yml` to set `fail-fast: false` under the `strategy:` block so all matrix variations run to completion.
+    Edit `.github/workflows/ci.yml` to set `fail-fast: false` under the `strategy:` block so one failing variant does not cancel the others.
   manifest: |
     name: Cross Platform Tests
     on: [push]
@@ -254,8 +228,7 @@ quiz:
     question: "By default, if one matrix job fails, GitHub Actions continues running
       all other active matrix jobs."
     correct: false
-    explanation: "fail-fast is true by default; GitHub Actions cancels all remaining
-      sibling matrix jobs as soon as one fails."
+    explanation: "fail-fast is true by default. A non-ignored failure cancels other in-progress and queued jobs in that matrix."
     points: 10
 
   - type: "multiple_choice"

@@ -11,16 +11,16 @@ concepts:
 
     **The Rental Car vs Fleet Ownership Analogy**
 
-    - **GitHub-hosted runners:** Like renting a car from an airport. You pick it up, it's clean, you drive it, and when you return it, it gets crushed and recycled. No leftovers from previous drivers.
+    - **GitHub-hosted runners:** Like renting a car from an airport. You get a fresh job environment managed by GitHub instead of maintaining the machine yourself.
     - **Self-hosted runners:** Like maintaining your company's private fleet. You pay for gas and maintenance, install custom engines (GPUs/ARM), and drive inside your private gated garage (VPC), but you must clean up after yourself.
 
     ```
     ┌────────────────────────────────────────────────────────┐
-    │ GITHUB-HOSTED (Managed Ephemeral VMs)                 │
-    │  - Fresh Azure/AWS VM per job                          │
-    │  - Completely isolated; wiped immediately after run    │
-    │  - Pre-installed with 50+ CLI tools & SDKs             │
-    │  - Public IP; cannot access private corporate VPCs     │
+    │ GITHUB-HOSTED (Managed Job Environments)              │
+    │  - Fresh VM for standard multi-CPU jobs                │
+    │  - GitHub maintains runner images and installed tools  │
+    │  - Available storage varies by runner type             │
+    │  - Private network access requires extra configuration │
     └────────────────────────────────────────────────────────┘
                                vs
     ┌────────────────────────────────────────────────────────┐
@@ -28,40 +28,33 @@ concepts:
     │  - Bare metal, AWS EC2, GCP Compute, or Kubernetes Pod │
     │  - Access to private databases, internal VPNs & VPCs   │
     │  - Custom hardware: GPUs, custom ARM cores, 128GB RAM  │
-    │  - DANGER: Never run on public repos (fork PR exploit) │
+    │  - Untrusted workflow code can reach your environment  │
     └────────────────────────────────────────────────────────┘
     ```
 
-    **⚠️ Production Gotcha (The 14 GB Disk Exhaustion / ENOSPC Trap):**
-    GitHub-hosted `ubuntu-latest` runners provide a 75 GB virtual drive, but over 60 GB is pre-occupied by pre-installed SDKs (.NET, Android, Haskell, PHP, Java). This leaves only ~14 GB of usable free disk space.
-    Building large Docker images, Android apps, or compiling C++/Rust monorepos routinely fails midway with `Error: No space left on device` (ENOSPC).
-    *Senior Fix:* Add a high-speed disk reclaim pre-step before your build to free up 30+ GB in under 15 seconds:
+    **Disk-space troubleshooting:** Standard GitHub-hosted Linux runners currently list 14 GB of SSD storage in GitHub's runner specification. If a build fails with `No space left on device`, measure the free space in that run before changing the workflow:
     ```yaml
-    - name: Free Disk Space
-      run: |
-        sudo rm -rf /usr/share/dotnet
-        sudo rm -rf /usr/local/lib/android
-        sudo rm -rf /opt/ghc
-        sudo rm -rf /usr/local/share/boost
-        df -h
+    - name: Inspect Disk Space
+      run: df -h
     ```
+    Then reduce build outputs, clean only your own generated files, or choose a runner with suitable storage. Runner images and available capacity change, so check GitHub's current specifications rather than assuming a fixed cleanup will recover space.
 
-    **Key insight:** Use GitHub-hosted runners for standard workloads and public repositories; use self-hosted runners only when you require internal network access or specialized hardware.
+    **Key insight:** GitHub-hosted runners are the default for standard jobs. Self-hosted runners add control but require you to manage isolation, updates, and who may run code on them.
   key_points:
   - "GitHub-hosted runners provide clean, ephemeral, pre-configured VMs"
   - "Self-hosted runners run on your own servers, VPCs, or Kubernetes clusters"
-  - "Never attach self-hosted runners to public repos due to untrusted fork PR risks"
-  - "Gotcha: Ubuntu runners only have ~14 GB free disk; wipe .NET/Android dirs to reclaim 30+ GB"
+  - "Self-hosted runners can be persistently compromised by untrusted workflow code; avoid them for public repositories"
+  - "Check actual runner storage with df -h and current GitHub specifications before changing a large build"
 
 - title: "The `runs-on:` Directive and Standard Labels"
   content: |
     The `runs-on:` key defines the runner environment required for a job.
 
     **Standard GitHub-Hosted Labels:**
-    - `ubuntu-latest` (currently maps to Ubuntu 24.04 or 22.04 LTS)
+    - `ubuntu-latest` (GitHub's current stable Ubuntu image; the mapping changes over time)
     - `ubuntu-24.04` / `ubuntu-22.04` (pinned Ubuntu LTS releases)
     - `windows-latest` / `windows-2022` (Windows Server)
-    - `macos-latest` / `macos-14` (Apple Silicon M1/M2 macOS runners)
+    - `macos-latest` (GitHub's current default macOS image; check the runner table for explicit version and architecture labels)
 
     ```yaml
     jobs:
@@ -76,17 +69,17 @@ concepts:
           - run: sw_vers
     ```
 
-    **Rule:** Labels are case-insensitive, but must match recognized runner aliases or exact runner tags.
+    **Rule:** A job waits for a runner whose label matches `runs-on`. Use a documented GitHub-hosted label or labels configured on your self-hosted runners.
 
-    **Key insight:** Always pin to explicit OS versions (e.g. `ubuntu-24.04`) in enterprise production to prevent breaking changes when `*-latest` rolls over.
+    **Key insight:** An explicit OS label such as `ubuntu-24.04` avoids a `*-latest` major-version rollover, but the runner image's preinstalled software can still change. Verify tools your workflow needs.
   key_points:
   - "runs-on specifies the target runner operating system or custom tags"
   - "Common hosted targets: ubuntu-latest, windows-latest, macos-latest"
-  - "Pinning explicit versions (ubuntu-24.04) prevents unexpected image rollover breaks"
+  - "An explicit OS label avoids latest-label rollover but does not freeze every installed tool"
 
 - title: "Self-Hosted Labels and Ephemeral Scaling"
   content: |
-    When registering a self-hosted runner, you attach custom labels such as `gpu`, `arm64`, or `high-mem`.
+    When registering a self-hosted runner, you can attach custom labels such as `gpu`, `arm64`, or `high-mem`.
 
     **Label Matching Syntax:**
     To target a self-hosted runner, provide a list of required labels. A runner must match **all** specified labels:
@@ -101,13 +94,13 @@ concepts:
 
     **The Ephemeral Runner Pattern:**
     Because self-hosted runners persist their filesystem between jobs, previous builds can contaminate subsequent runs.
-    Modern self-hosted runners use the `--ephemeral` flag or Kubernetes controllers (like ARC - Actions Runner Controller) to spin up a fresh pod/VM for exactly one job and terminate it immediately after.
+    An ephemeral self-hosted runner accepts only one job. Provision it on a fresh disposable host or pod and remove that environment after the job to avoid carrying files into later jobs. Actions Runner Controller (ARC) has its own scale-set routing and does not support the `self-hosted` label in the example above.
 
-    **Key insight:** Using label arrays `[self-hosted, linux, label]` guarantees jobs route only to runners that meet all hardware criteria.
+    **Key insight:** Label arrays require a runner to have all listed labels, but labels describe a runner; they do not prove its hardware or security configuration.
   key_points:
   - "Target self-hosted runners using an array of labels: [self-hosted, ...]"
   - "A runner must possess all specified labels to accept the job"
-  - "Ephemeral runners (--ephemeral or ARC) eliminate cross-job contamination"
+  - "Use one-job runners on fresh disposable environments to reduce cross-job contamination"
 
 command_practice:
 - id: "cmd-01"
@@ -127,7 +120,7 @@ scenarios:
 - id: "fix-invalid-runner-label"
   title: "Fix Invalid Runner Label Typo"
   description: |
-    A developer specified `runs-on: ubuntu` in `.github/workflows/ci.yml`. GitHub Actions rejects this because the alias requires `-latest` or a version number.
+    A developer specified `runs-on: ubuntu` in `.github/workflows/ci.yml`. This is not a standard GitHub-hosted label, so the job will wait for a matching runner instead of reaching the expected hosted Ubuntu runner.
     Edit `.github/workflows/ci.yml` and replace `ubuntu` with `ubuntu-latest`.
   manifest: |
     name: Build Suite
@@ -192,8 +185,7 @@ quiz:
     - "Self-hosted runners do not support git checkout on public repos"
     correct: "Untrusted pull requests from forks can execute arbitrary code on your
       internal network"
-    explanation: "Anyone can fork a public repo and submit a PR with malicious workflow
-      steps that execute directly inside your runner's network environment."
+    explanation: "A public repository can receive untrusted pull requests. If their workflow code is allowed to run on a self-hosted runner, it may access that runner's files, credentials, and network."
     points: 10
 
   - type: "true_false"
@@ -215,8 +207,7 @@ quiz:
     - "Disabling actions/checkout"
     - "Setting continue-on-error to true"
     correct: "Using ephemeral runners that terminate after a single job"
-    explanation: "Ephemeral runners (--ephemeral flag or Kubernetes ARC) spin up a
-      clean environment for one job and immediately self-destruct."
+    explanation: "A one-job runner on a fresh disposable host or pod avoids reusing the previous job's filesystem. The runner's ephemeral setting alone does not clean an underlying persistent host."
     points: 10
   - id: q-fill-runner-label
     type: fill_yaml

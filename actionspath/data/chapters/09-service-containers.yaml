@@ -73,10 +73,10 @@ concepts:
 
 - title: "Health Checks & Startup Readiness"
   content: |
-    Containers start asynchronously. If your test step runs before Postgres finishes creating tables, tests fail with connection errors!
+    A service process can still be starting after its container has been created. A test that connects too early can fail. A Docker health check can wait for PostgreSQL to accept connections, but it does not prove that your application's schema or migrations are ready.
 
     **The Health Check Safeguard:**
-    GitHub Actions delays starting job steps until all service container health checks report healthy.
+    When a service defines a health check, the runner waits for that service to report healthy before starting job steps. A useful health command should check the dependency your test actually needs.
 
     ```yaml
     services:
@@ -97,13 +97,13 @@ concepts:
     - `--health-cmd`: The command executed inside the container to test readiness.
     - `--health-interval`: Delay between checks (e.g. `10s`).
     - `--health-timeout`: Maximum duration before a single probe times out.
-    - `--health-retries`: Number of consecutive failures before failing the job.
+    - `--health-retries`: Number of consecutive failed probes before Docker reports the service unhealthy.
 
-    **Key insight:** Always provide `--health-cmd` for databases to eliminate startup race conditions in CI.
+    **Key insight:** Use a health check when startup readiness matters, then make your tests or migration step verify any application-level state that the health check does not cover.
   key_points:
   - "Services boot asynchronously and may not be ready when step 1 begins"
   - "Use 'options: --health-cmd ...' to configure readiness checks"
-  - "GitHub Actions waits for healthy status before starting job steps"
+  - "With a service health check, the runner waits for healthy status before starting job steps; app-level readiness may need more checks"
 
 command_practice:
 - id: "cmd-01"
@@ -151,7 +151,7 @@ scenarios:
 - id: "add-postgres-healthcheck"
   title: "Add Health Check to Postgres Service"
   description: |
-    Database tests intermittently fail because the database is still initializing when the test step starts.
+    The test job needs PostgreSQL to accept connections before its steps begin. Its service currently has no health check.
     Update `.github/workflows/ci.yml` to add health check options to the `postgres` service:
     `options: >- --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5`
   manifest: |
@@ -205,8 +205,7 @@ quiz:
     question: "GitHub Actions steps start immediately without waiting for service
       health checks to report healthy."
     correct: false
-    explanation: "When health checks are specified, GitHub Actions delays step execution
-      until the health check passes."
+    explanation: "When a service health check is configured, the runner waits for a healthy result before job steps begin. This does not automatically verify application migrations or schema."
     points: 10
 
   - type: "multiple_choice"
