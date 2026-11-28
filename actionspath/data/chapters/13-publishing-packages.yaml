@@ -31,15 +31,15 @@ concepts:
     └─────────────────────┘         └─────────────────────┘
     ```
 
-    **Key insight:** Automating package publishing eliminates manual errors and guarantees that released packages match the exact Git commit SHA.
+    **Key insight:** Automation makes publishing repeatable, but it does not by itself prove that a package matches a source commit. Record the build inputs and verify the resulting artifact when that guarantee matters.
   key_points:
   - "Registries (PyPI, npm, GHCR) enable automated dependency resolution for consumers"
   - "Workflows authenticate securely using short-lived tokens or OIDC"
-  - "Automated publishing guarantees reproducible builds matching Git tags"
+  - "Build provenance and artifact verification are separate from automating the publish step"
 
 - title: "Publishing Docker Images to GHCR"
   content: |
-    GitHub provides a free container registry (`ghcr.io`) tightly integrated with GitHub Actions.
+    GitHub Container Registry (`ghcr.io`) integrates with GitHub Actions. Check the current package visibility, storage, and billing settings for your repository.
 
     **Standard Docker Publishing Flow:**
     ```yaml
@@ -80,11 +80,11 @@ concepts:
               labels: ${{ steps.meta.outputs.labels }}
     ```
 
-    **Key insight:** Use `docker/metadata-action` to automatically extract tags like `:latest`, `:1.0.0`, and `:sha-xxxx` from the Git trigger.
+    **Key insight:** `docker/metadata-action` generates tags according to its `tags:` and `flavor:` inputs. With its default tag rules, a tag push produces a ref tag and may produce `latest`; a `sha-*` tag needs an explicit `type=sha` rule.
   key_points:
   - "ghcr.io accepts Docker images using github.actor and secrets.GITHUB_TOKEN"
   - "The job requires 'permissions: packages: write'"
-  - "docker/metadata-action standardizes image tag generation"
+  - "docker/metadata-action generates configured image tags; SHA tags are not automatic"
 
 - title: "Language Package Publishing & Trusted Publishing"
   content: |
@@ -93,22 +93,24 @@ concepts:
     **How OIDC Trusted Publishing Works:**
     1. Your workflow requests a short-lived cryptographically signed token from GitHub via `permissions: id-token: write`.
     2. The workflow exchanges this token with PyPI or npm.
-    3. PyPI validates that the token came from your exact repository and workflow, then issues a temporary publish credential.
-    4. No secret password or API key ever needs to be stored or rotated!
+    3. PyPI checks the token against a trusted publisher configuration for your project and issues a short-lived publish credential.
+    4. The publishing job needs no long-lived PyPI API token in repository secrets, but its workflow and dependencies still require protection.
 
     ```yaml
-    # Publishing to PyPI with keyless OIDC
-    - name: Publish to PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1
-      # No password or API token required!
+    # In the publish job, after building distributions and configuring
+    # this repository/workflow as a trusted publisher on PyPI:
+    permissions:
+      id-token: write
+    steps:
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
     ```
 
-    **Key insight:** OIDC Trusted Publishing eliminates the risk of stolen or leaked repository publishing secrets.
+    **Key insight:** Trusted Publishing removes the need for a long-lived PyPI publishing secret. A compromised authorized workflow can still publish, so protect that workflow.
   key_points:
   - "Trusted Publishing uses OIDC to eliminate long-lived API tokens"
   - "Requires 'permissions: id-token: write' to issue GitHub identity tokens"
-  - "PyPI and npm verify the repository name and workflow filename before granting
-    access"
+  - "The registry checks the OIDC identity against its configured trusted publisher; configure each registry separately"
 
 command_practice:
 - id: "cmd-01"
@@ -128,8 +130,7 @@ scenarios:
 - id: "fix-ghcr-packages-permission"
   title: "Add Packages Permission for GHCR Push"
   description: |
-    The Docker push step fails with `denied: installation not allowed to Create organization package` because the workflow token lacks `packages: write`.
-    Edit `.github/workflows/ci.yml` and add `packages: write` under `permissions:`.
+    The Docker push step needs a token with `packages: write`. Edit `.github/workflows/ci.yml` to set job-level `permissions:` with both `contents: read` for checkout and `packages: write` for publishing. The workflow-level `contents: read` setting will not carry into a job that declares its own permissions.
   manifest: |
     name: Docker Release
     on: [push]
@@ -145,9 +146,18 @@ scenarios:
               registry: ghcr.io
               username: ${{ github.actor }}
               password: ${{ secrets.GITHUB_TOKEN }}
+          - uses: docker/build-push-action@v5
+            with:
+              context: .
+              push: true
+              tags: ghcr.io/acme-corp/toolchain:v2
+  files:
+    Dockerfile: |
+      FROM alpine:3.19
+      CMD ["/bin/true"]
   hints:
-  - "Pushing to ghcr.io requires 'packages: write' permissions."
-  - "Add 'packages: write' under the 'permissions:' block."
+  - "Pushing to ghcr.io requires packages: write; checkout also needs contents: read."
+  - "Add job-level permissions under publish: with contents: read and packages: write."
   solution_validation:
     type: "workflow"
     file: ".github/workflows/ci.yml"
@@ -155,6 +165,9 @@ scenarios:
     - path: jobs.publish.permissions.packages
       equals: write
       message: 'Publishing to GHCR requires permissions: packages: write.'
+    - path: jobs.publish.permissions.contents
+      equals: read
+      message: 'Keep contents: read for the checkout step when using job-level permissions.'
   points: 25
 
 - id: "add-docker-login-step"
@@ -184,6 +197,10 @@ scenarios:
             with:
               push: true
               tags: ghcr.io/my-org/app:latest
+  files:
+    Dockerfile: |
+      FROM alpine:3.19
+      CMD ["/bin/true"]
   hints:
   - "Place the login action between checkout and build-push."
   - "Use docker/login-action@v3 with registry: ghcr.io."
@@ -231,8 +248,7 @@ quiz:
     question: "OIDC Trusted Publishing requires storing a permanent API token in repository
       secrets."
     correct: false
-    explanation: "Trusted Publishing exchanges short-lived cryptographic tokens without
-      any stored secrets."
+    explanation: "A configured trusted publisher uses short-lived OIDC credentials instead of a permanent registry API token. Protect the authorized workflow because it can still publish."
     points: 10
 
   - type: "multiple_choice"
@@ -245,8 +261,7 @@ quiz:
     - "docker/extract-action"
     - "actions/docker-tags"
     correct: "docker/metadata-action"
-    explanation: "docker/metadata-action generates canonical tags and labels from
-      Git branches, tags, and commit SHAs."
+    explanation: "docker/metadata-action generates tags and labels from Git events according to its configuration. A SHA tag requires a type=sha rule."
     points: 10
   - id: q-fill-packages-permission
     type: fill_yaml

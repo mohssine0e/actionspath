@@ -7,11 +7,11 @@ chapter:
 concepts:
 - title: "From Git Tags to Official Releases"
   content: |
-    Commits represent ongoing work; **Releases** represent stable, downloadable versions for end users.
+    Commits represent changes; a GitHub Release is a named version with notes and optional downloadable assets. A tag identifies a Git ref, but neither a tag nor a release alone proves the build is reproducible or verified.
 
-    **The Certificate of Authenticity Analogy**
+    **The Versioned Package Analogy**
 
-    Any factory worker can assemble parts on the production line (a commit). But when the master inspector stamps an official serial number on a box and signs the warranty papers (a Git tag), that product becomes a certified release available on retail shelves.
+    A Git tag is like a version label on a package. A GitHub Release adds notes and files for people to download. The label does not by itself certify what is inside.
 
     ```
     ┌────────────────────────────────────────────────────────┐
@@ -28,7 +28,7 @@ concepts:
     │  2. Build binaries (e.g. app-linux-x64, app-darwin-arm)│
     │  3. softprops/action-gh-release                        │
     │     - Creates GitHub Release "Release v1.0.0"          │
-    │     - Auto-generates changelog from merged PRs         │
+    │     - Can request generated release notes             │
     │     - Uploads executable binaries as release assets    │
     └────────────────────────────────────────────────────────┘
     ```
@@ -43,11 +43,11 @@ concepts:
           - 'v*.*.*'
     ```
 
-    **Key insight:** Workflows triggered by tags ensure releases are completely reproducible from clean Git references.
+    **Key insight:** A tag-triggered workflow can build from a named Git ref. Reproducibility also depends on pinned inputs, dependencies, tools, and the build process.
   key_points:
   - "Releases package tagged Git commits into user-facing software distributions"
   - "Filter triggers using 'push.tags' with semver globs like 'v*.*.*'"
-  - "Artifacts attached to releases are permanently downloadable by the public"
+  - "Release assets can be downloaded while the release exists and the viewer has repository access"
 
 - title: "Automating Releases with `action-gh-release`"
   content: |
@@ -62,7 +62,7 @@ concepts:
           - 'v*'
 
     permissions:
-      contents: write  # Crucial: Required to create releases and push tags
+      contents: write  # Required for this job to create a release
 
     jobs:
       release:
@@ -82,13 +82,13 @@ concepts:
     ```
 
     **Critical Security Permission:**
-    By default, `GITHUB_TOKEN` has read-only access. You **must** declare `permissions: contents: write` at the workflow or job level; otherwise, release creation will fail with a 403 Forbidden error.
+    The default `GITHUB_TOKEN` permissions depend on repository and organization settings. Declare `contents: write` for the release job so its required access is explicit. Other authorization rules can still prevent publishing.
 
-    **Key insight:** Setting `generate_release_notes: true` automatically populates the release description with titles and authors of all PRs merged since the last tag.
+    **Key insight:** Setting `generate_release_notes: true` asks GitHub to generate notes from its release comparison and configured categories. Review the result before treating it as a complete changelog.
   key_points:
   - "softprops/action-gh-release creates releases and uploads asset files"
   - "The workflow requires 'permissions: contents: write' to create releases"
-  - "generate_release_notes: true builds automatic release changelogs"
+  - "generate_release_notes: true requests generated notes; review their comparison range and contents"
 
 - title: "Release Options: Drafts and Pre-Releases"
   content: |
@@ -98,7 +98,7 @@ concepts:
     Setting `draft: true` creates an unpublished release visible only to repository contributors. This allows your team to review the changelog and verify uploaded binaries before clicking "Publish".
 
     **Pre-Releases (Alpha / Beta):**
-    Setting `prerelease: true` flags the release as an unstable preview. Package managers and users will not install it unless explicitly requesting pre-release versions.
+    Setting `prerelease: true` marks the GitHub Release as a preview. Each package manager has its own rules for pre-release versions; this flag does not control every consumer's install behavior.
 
     ```yaml
     with:
@@ -210,8 +210,7 @@ quiz:
     question: "Setting 'generate_release_notes: true' automatically builds release
       notes from merged pull requests."
     correct: true
-    explanation: "GitHub parses merged PR titles, labels, and authors since the previous
-      release tag to generate the changelog."
+    explanation: "The action asks GitHub to generate release notes from the selected comparison range and release-note settings. Review the result; it does not build release assets."
     points: 10
 
   - type: "multiple_choice"

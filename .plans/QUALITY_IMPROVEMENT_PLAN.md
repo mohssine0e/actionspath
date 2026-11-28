@@ -162,10 +162,11 @@ For each merged milestone, run targeted tests, the full suite, and the relevant 
 | 2026-11-28 | Validator malformed-input fix | Action metadata with a non-string `runs.using` now yields a validation error instead of raising a Python type error. | 14 validator tests passed |
 | 2026-11-28 | M4 Chapter 4 fact check | Corrected PR ref and SHA examples, re-run actor wording, inline `&&`/`||` caveat, and unsupported blanket YAML 1.1 claim. Checked against [contexts](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts), [events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows), and [expressions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions). | Content lint and targeted tests recorded in V2 tracker |
 | 2026-11-28 | M4 Chapters 5–9 fact check | Corrected `set-output` removal claim, multiline environment-file advice, runner storage and labels, matrix include/exclude and fail-fast wording, job-container workspace paths, and service health-check limits. Reviewed against official GitHub docs linked in the V2 tracker. | 50 focused tests, content lint and `git diff --check` passed |
+| 2026-11-28 | M4 Chapters 10–14 fact check | Corrected cache behavior, artifact naming and retention, release claims, package publishing and metadata tags, and the required-check path-filter example. Repaired a GHCR scenario with no push step and a monorepo push filter missing checkout. Sources are linked in the V2 tracker. | 85 focused tests, content lint and `git diff --check` passed |
 
 
 ## Remaining acceptance work
 
-- Finish the chapter-by-chapter factual review for Chapters 10–30; Chapters 0–9 have been checked against current GitHub documentation.
+- Finish the chapter-by-chapter factual review for Chapters 15–30; Chapters 0–14 have been checked against current GitHub documentation.
 - The review concept suggestion uses word overlap and offers a chooser when the suggestion is off. Review the automatic suggestions during manual learner journeys.
 - Run full interactive Chapter 0 and Chapter 1 journeys and all lab repair journeys at both terminal widths. Current width checks confirm that the entry screens open cleanly.

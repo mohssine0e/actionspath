@@ -77,18 +77,17 @@ concepts:
     **Important Parameters:**
     - `name`: Unique name identifier for the artifact archive.
     - `path`: File, directory, or wildcard pattern (`dist/**`, `target/*.jar`).
-    - `retention-days`: Lifetime of artifact (default is 90 days; set shorter to save storage).
+    - `retention-days`: Requested lifetime of this artifact. If omitted, the repository's retention setting applies; the value cannot exceed the configured repository, organization, or enterprise limit.
     - `if-no-files-found`: Action on missing path (`warn`, `error`, or `ignore`).
 
     **⚠️ Production Gotcha (Artifact Immutability in @v4):**
-    In `actions/upload-artifact@v3`, uploading to an existing artifact name quietly merged or appended files. In `@v4`, artifacts are strictly **immutable**: attempting to upload an artifact with the same name twice in one workflow run causes an instant fatal failure.
-    *Senior Fix:* Never upload identical artifact names from parallel matrix runs or re-run steps. Use dynamic naming like `name: app-build-${{ github.job }}-${{ github.run_attempt }}` or matrix namespaces.
+    In `actions/upload-artifact@v3`, several jobs could append files to one named artifact. In `@v4`, an artifact cannot be modified by another upload under the same name in a workflow run. Give parallel matrix variants different names, such as `name: app-build-${{ matrix.os }}`. If a later job needs the files together, download the matching artifacts and merge them deliberately.
 
-    **Key insight:** `actions/upload-artifact@v4` provides blazing-fast parallel blob uploads; artifact names must be unique within a workflow run.
+    **Key insight:** `actions/upload-artifact@v4` stores named archives for later retrieval; separate uploads in one run need distinct names.
   key_points:
   - "Use 'name:' to give the artifact bundle a distinctive identifier"
   - "Use 'path:' to point to single files, directories, or wildcards"
-  - "Configure 'retention-days:' to prevent exceeding repository storage limits"
+  - "Use 'retention-days:' when an artifact needs a shorter lifetime than repository policy"
   - "Gotcha: upload-artifact@v4 artifacts are immutable; re-uploading to the same name fails the build"
 
 - title: "Downloading Artifacts in Downstream Jobs"
@@ -181,7 +180,7 @@ scenarios:
 - id: "fix-artifact-name-mismatch"
   title: "Fix Artifact Name Mismatch"
   description: |
-    The upload step named the artifact `web-bundle`, but the download step asks for `frontend-bundle`, causing a 404 error!
+    The upload step named the artifact `web-bundle`, but the download step asks for `frontend-bundle`, so it cannot find the intended artifact.
     Edit `.github/workflows/ci.yml` and synchronize the name in the download step to match `web-bundle`.
   manifest: |
     name: Web App

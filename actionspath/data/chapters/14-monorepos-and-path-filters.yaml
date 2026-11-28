@@ -24,7 +24,7 @@ concepts:
     ┌─────────────────────┐         ┌─────────────────────┐
     │ WORKFLOW: PAYMENT   │         │ WORKFLOW: AUTH      │
     │ paths:              │         │ paths:              │
-    │  - 'services/pay/**'│         │  - 'services/auth/**'│
+    │  - 'services/payment/**'       │  - 'services/auth/**'│
     │                     │         │                     │
     │  Status: TRIGGERED  │         │  Status: SKIPPED    │
     └─────────────────────┘         └─────────────────────┘
@@ -85,21 +85,23 @@ concepts:
           - run: echo "Testing backend..."
     ```
 
-    **Key insight:** `dorny/paths-filter` enables fine-grained matrix and job execution inside a single workflow file based on Git change detection.
+    For a `push` workflow, check out the repository before `dorny/paths-filter` so it can inspect Git changes. Pull request mode uses the GitHub API and needs `pull-requests: read` permission.
+
+    **Key insight:** `dorny/paths-filter` reports changed-path matches; a job can then use those outputs in its own `if:` condition.
   key_points:
   - "dorny/paths-filter detects directory changes and exports boolean step outputs"
   - "Downstream jobs use if: needs.changes.outputs.<service> == 'true'"
-  - "Reduces pipeline run times drastically in unified monorepo workflows"
+  - "Can avoid unnecessary jobs in a unified monorepo workflow when change detection is configured correctly"
 
 - title: "The Required Status Checks Trap"
   content: |
     In GitHub branch protection rules, you can mark specific status checks as "Required" before a pull request can be merged.
 
     **The Trap:**
-    If a required check is skipped because of a `paths:` filter (e.g. the PR only changed `README.md`), GitHub leaves the status check in "Pending" forever, blocking the merge!
+    If an entire required workflow is skipped by a trigger-level `paths:` filter, its check can remain Pending and block a pull request. A collector job inside that skipped workflow cannot run either.
 
-    **The Collector Job Solution:**
-    Add a final gatekeeper job that always executes and evaluates upstream results:
+    **A reliable pattern:**
+    Let the required workflow start on every relevant pull request. Detect changed paths inside the workflow, skip unrelated test jobs with job-level `if:`, and add a final gate job that evaluates their results:
 
     ```yaml
     jobs:
@@ -112,18 +114,25 @@ concepts:
         steps:
           - name: Verify All Active Tests Succeeded
             run: |
-              if [ "${{ contains(needs.*.result, 'failure') }}" = "true" ]; then
-                exit 1
-              fi
-              echo "All relevant checks passed or safely skipped!"
+              case "${{ needs.changes.result }}" in
+                success) ;;
+                *) exit 1 ;;
+              esac
+              for result in "${{ needs.test-frontend.result }}" "${{ needs.test-backend.result }}"; do
+                case "$result" in
+                  success|skipped) ;;
+                  *) exit 1 ;;
+                esac
+              done
+              echo "Relevant tests passed; unrelated jobs were skipped."
     ```
-    Mark `ci-gate` as the single required check in your GitHub branch protection settings.
+    Mark `ci-gate` as the required check. This job still needs the workflow itself to start; `if: always()` only controls a job within an existing run.
 
-    **Key insight:** A collector job with `if: always()` resolves branch protection deadlocks caused by path filtering.
+    **Key insight:** Keep a required workflow eligible to run, and use job-level conditions plus a gate job. Do not rely on an in-workflow job to rescue a workflow skipped at the trigger.
   key_points:
   - "Skipped path checks can cause required branch protection checks to hang"
-  - "Use a final collector job with 'if: always()' as the required check"
-  - "Inspect needs.*.result to ensure no active jobs failed"
+  - "An always-running workflow can use conditional test jobs and a final required gate job"
+  - "The gate should fail on failed or cancelled required work, while allowing intentionally skipped jobs"
 
 command_practice:
 - id: "cmd-01"
@@ -183,11 +192,13 @@ scenarios:
         outputs:
           api: ${{ steps.filter.outputs.api }}
         steps:
+          - uses: actions/checkout@v4
           - uses: dorny/paths-filter@v3
             id: filter
             with:
               filters: |
-                api: 'services/api/**'
+                api:
+                  - 'services/api/**'
       api-tests:
         runs-on: ubuntu-latest
         steps:
@@ -237,13 +248,12 @@ quiz:
     question: "How do you prevent skipped path checks from deadlocking required branch
       protection rules?"
     options:
-    - "Use a final collector job with 'if: always()' as the sole required check"
+    - "Run the required workflow on every PR, conditionally skip unrelated jobs, and require a final gate job"
     - "Disable branch protection"
     - "Set fail-fast: false"
     - "Force all developers to push dummy commits"
-    correct: "Use a final collector job with 'if: always()' as the sole required check"
-    explanation: "A collector job runs regardless of which upstream jobs ran or skipped,
-      providing a reliable green check for branch protection."
+    correct: "Run the required workflow on every PR, conditionally skip unrelated jobs, and require a final gate job"
+    explanation: "A job inside a workflow skipped by trigger-level paths cannot run. Keep the required workflow eligible, use job-level conditions for optional tests, and make a gate job check the results."
     points: 10
   - id: q-fill-paths-filter
     type: fill_yaml
@@ -251,6 +261,5 @@ quiz:
       inside 'frontend/' change.
     yaml_template: "on:\n  push:\n    __________:\n      - 'frontend/**'\n"
     expected: paths
-    explanation: "'paths:' ensures jobs only trigger on commits touching specific
-      directory patterns."
+    explanation: "'paths:' filters the entire workflow run to matching changes. It does not select individual jobs within the workflow."
     points: 10

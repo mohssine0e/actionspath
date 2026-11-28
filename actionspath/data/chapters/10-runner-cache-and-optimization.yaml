@@ -22,28 +22,28 @@ concepts:
     │                                                        │
     │   ┌───────────────┐           ┌────────────────────┐   │
     │   │   CACHE HIT   │           │     CACHE MISS     │   │
-    │   │ Restored: 3s  │           │ Fallback to: 45s   │   │
-    │   │ Skip install! │           │ Run 'npm install'  │   │
+    │   │ Restore files │           │ Download packages  │   │
+    │   │ Faster install │          │ During install      │   │
     │   └───────────────┘           └────────────────────┘   │
     │                                                        │
-    │  End of Job: Automatically saves new cache if missed   │
+    │  End of successful job: save a new key if permitted    │
     └────────────────────────────────────────────────────────┘
     ```
 
     **Cache Scoping:**
-    - Caches are scoped by branch. The default branch (`main`) cache is accessible to all feature branches.
-    - Feature branches cannot corrupt the default branch's cache.
-    - GitHub retains unused caches for 7 days up to a 10 GB limit per repository.
+    - Caches are scoped by key, version, and branch. A workflow can restore a matching cache from its own branch or the default branch; pull request runs can also access the base branch.
+    - Cache write access depends on the workflow trigger and configuration. Treat restored cache contents as untrusted build input, especially in more privileged jobs.
+    - GitHub's current default removes caches unused for over 7 days and allows 10 GB per repository; administrators can change the storage limit. Check current repository settings.
 
-    **Key insight:** Caching preserves dependency folders between runs, transforming multi-minute installations into multi-second restores.
+    **Key insight:** Caching can reduce repeated downloads, but it does not automatically skip your install or build step. Measure whether a particular cache improves the job.
   key_points:
   - "Caching stores dependencies and build outputs across workflow runs"
-  - "Caches are isolated by branch, but child branches inherit from default branch"
-  - "GitHub retains active caches for 7 days up to a 10 GB repository limit"
+  - "Matching caches can be restored from the current or default branch; pull requests can also use their base branch"
+  - "Current default eviction is after over 7 days unused, with a configurable 10 GB repository storage limit"
 
 - title: "Cache Keys & `hashFiles()`"
   content: |
-    A cache key must change whenever dependencies change. If you edit `package.json`, the cache key must change so fresh packages are installed and cached.
+    A dependency cache key should reflect the files that determine installed packages. If `package-lock.json` changes, hashing that lockfile changes the key. Editing only `package.json` without updating the lockfile does not change this example's key.
 
     **The Deterministic Key Pattern:**
     Combine the operating system name with the cryptographic hash of your lockfiles using `hashFiles()`:
@@ -60,11 +60,11 @@ concepts:
 
     **The `restore-keys` Fallback:**
     If `package-lock.json` changes slightly, the exact hash key misses. However, `restore-keys` allows a **prefix match** (`${{ runner.os }}-node-`).
-    The runner restores 98% of the packages from yesterday's cache, and the installer only has to download the 1 new package!
+    The runner may restore an older cache with the same prefix. The package manager still checks the current lockfile and downloads anything missing. A prefix match does not guarantee a particular speedup or a complete dependency set.
 
-    **Key insight:** `key` seeks an exact match; `restore-keys` provides progressive fallback prefixes to save bandwidth on cache misses.
+    **Key insight:** The action searches for the primary key first, then partial matches and ordered `restore-keys`. A successful job may save a new cache under the primary key if it has write access.
   key_points:
-  - "hashFiles('path/to/lockfile') generates a unique SHA-256 hash"
+  - "hashFiles('path/to/lockfile') hashes matched files; if none match, it returns an empty string"
   - "Include runner.os in keys to prevent cross-OS binary corruption"
   - "restore-keys specifies ordered prefix fallbacks on cache misses"
 
@@ -98,11 +98,11 @@ concepts:
     - Caching large test data sets or machine learning model weights.
     - Unsupported or custom internal package managers.
 
-    **Key insight:** Prefer the `cache:` option in `setup-*` actions for standard languages; reserve `actions/cache@v4` for build artifacts and custom directories.
+    **Key insight:** Prefer the `cache:` option in `setup-*` actions for supported package managers. Use `actions/cache` for appropriate reusable dependencies or build caches; use workflow artifacts when a later job needs a specific build output.
   key_points:
   - "setup-node, setup-python, and setup-go provide built-in cache: flags"
   - "Built-in caching automatically handles lockfile hashing and path resolution"
-  - "Use actions/cache@v4 for build artifacts, ccache, or custom cache folders"
+  - "Use actions/cache for reusable build caches or custom folders; use artifacts for exact outputs passed between jobs"
 
 command_practice:
 - id: "cmd-01"
@@ -168,6 +168,9 @@ scenarios:
             with:
               python-version: "3.12"
           - run: pip install -r requirements.txt
+  files:
+    requirements.txt: |
+      requests>=2,<3
   hints:
   - "Add 'cache: pip' under the 'with:' block of the setup-python step."
   - "Indent 'cache: pip' at the same level as 'python-version'."
@@ -216,8 +219,7 @@ quiz:
     - "Specifies alternate download mirrors"
     correct: "Provides prefix fallback keys to restore partial caches when the exact
       key misses"
-    explanation: "restore-keys allows the runner to search for prefix matches so builds
-      can restore older packages if the exact lockfile hash misses."
+    explanation: "restore-keys provides ordered fallback prefixes. A restored older cache may help the package manager, but it does not replace checking or installing dependencies for the current lockfile."
     points: 10
   - id: q-fill-hashfiles
     type: fill_yaml
