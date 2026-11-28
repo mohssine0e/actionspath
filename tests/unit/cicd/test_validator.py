@@ -235,3 +235,14 @@ def test_validate_from_spec_with_assertions_and_starter():
         wf_file.write_text("name: CI\non: [push, pull_request]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo ok\n")
         res_pass = validate_from_spec(spec, context={"workspace_path": tmp, "starter_manifest": starter})
         assert res_pass.success is True
+
+
+def test_action_metadata_rejects_nonstring_runtime_without_crashing(tmp_path):
+    from actionspath.cicd.validator import validate_from_spec
+
+    target = tmp_path / "action.yml"
+    target.write_text("name: Demo\nruns:\n  using: [composite]\n  steps: []\n")
+    result = validate_from_spec({"type": "action", "file": "action.yml"},
+                                context={"workspace_path": tmp_path})
+    assert not result.success
+    assert "supported runs.using" in result.message

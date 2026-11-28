@@ -159,6 +159,7 @@ For each merged milestone, run targeted tests, the full suite, and the relevant 
 | 2026-11-28 | M5 review feedback | Record successful later recall separately from due weak questions. Stats now show first-try accuracy and later recall counts. Due review questions suggest a matching lesson concept, and `lesson` opens the concept chooser without changing chapter progress. | 561 tests passed |
 | 2026-11-28 | M4 repeat hints | Chapters 0–3 have authored clues; other quiz questions suggest a related concept after the second wrong attempt. Clues do not reveal the correct option and are counted separately from AI hints. | 561 tests passed |
 | 2026-11-28 | M4 foundational fact check | Rechecked Chapters 0–3 against [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [jobs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs), and [reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows). Corrected runner, queueing, local-action reference, exit-status, and duplicate-run wording. Later modules still need a full review. | 561 tests, content lint, and `git diff --check` passed |
+| 2026-11-28 | Validator malformed-input fix | Action metadata with a non-string `runs.using` now yields a validation error instead of raising a Python type error. | 14 validator tests passed |
 
 
 ## Remaining acceptance work

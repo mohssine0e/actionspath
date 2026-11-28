@@ -926,9 +926,9 @@ def validate_from_spec(
                 return ValidationResult(False, f"Invalid YAML: {message}", errors=[message])
             if v_type == "action":
                 runs = data.get("runs")
-                if not isinstance(runs, dict) or runs.get("using") not in {"composite", "node20", "node24", "docker"}:
+                runtime = runs.get("using") if isinstance(runs, dict) else None
+                if not isinstance(runtime, str) or runtime not in {"composite", "node20", "node24", "docker"}:
                     return ValidationResult(False, "Action metadata needs a supported runs.using value")
-                runtime = runs["using"]
                 if runtime == "composite":
                     steps = runs.get("steps")
                     if not isinstance(steps, list) or not steps:
