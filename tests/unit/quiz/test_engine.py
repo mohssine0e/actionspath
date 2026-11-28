@@ -359,6 +359,20 @@ class TestQuizCompletion:
         assert summary["percentage"] == 33  # 10/30 = 33%
         assert summary["passed"] is False  # < 70%
 
+    def test_summary_distinguishes_retry_and_skip(self, sample_quiz_data):
+        with patch("actionspath.quiz.engine.save_to_error_bank"):
+            engine = QuizEngine(chapter=1, quiz_data=sample_quiz_data)
+            engine.prepare_questions(error_bank_percent=0)
+            engine.record_wrong_answer("A")
+            engine.check_answer("B")
+            engine.advance()
+            engine.skip_question()
+            summary = engine.get_summary()
+            assert summary["first_try_correct"] == 0
+            assert summary["wrong_attempts"] == 1
+            assert summary["retried_questions"] == 1
+            assert summary["skipped_questions"] == 1
+
 
 class TestAIHints:
     """Tests for AI hint functionality."""

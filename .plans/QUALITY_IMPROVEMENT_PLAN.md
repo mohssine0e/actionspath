@@ -22,7 +22,7 @@ The first release of these improvements remains local and usable without a GitHu
 | M0 | P0 | Repair Chapter 0 and invalid Boss Lab 3 requirements | [x] |
 | M1 | P0 | Make completion and mastery honest | In progress |
 | M2 | P1 | Preserve learner work and stable quiz sessions | [x] |
-| M3 | P1 | Make practice, scenario, and lab grading trustworthy | In progress |
+| M3 | P1 | Make practice, scenario, and lab grading trustworthy | [x] |
 | M4 | P1 | Correct early course content and AI/help text | In progress |
 | M5 | P2 | Add delayed review and better feedback | In progress |
 | M6 | P2 | Align UI, documentation, and test coverage | In progress |
@@ -57,9 +57,9 @@ Update a milestone only when its acceptance criteria pass. Record implementation
 
 **Problem:** The quiz computes `passed` against a 70% threshold, yet always returns `completed`; `run_chapter()` then marks the chapter complete. Practice and scenarios can be skipped and still advance. The current progress display cannot tell a learner what they actually demonstrated.
 
-- [ ] Define progress states for each section: `not_started`, `in_progress`, `attempted`, `passed`, and `skipped` where applicable. Keep chapter navigation open even after a failed or skipped section.
+- [x] Define progress states for each section: `not_started`, `in_progress`, `attempted`, `passed`, and `skipped` where applicable. Keep chapter navigation open even after a failed or skipped section.
 - [x] Define a chapter as **visited/finished** once the learner reaches the end, and **mastered** only when required practice/scenario checks pass and the quiz reaches its stated threshold. Make boss lab completion a separate achievement.
-- [ ] Change quiz return values to include pass/fail and score, not only `completed`/`quit`. A failed quiz should show missed topics and offer a retake or return to the lesson. A skipped quiz should never count as passed.
+- [x] Change quiz return values to include pass/fail and score, not only `completed`/`quit`. A failed quiz should show missed topics and offer a retake or return to the lesson. A skipped quiz should never count as passed.
 - [ ] Keep a record of first-try accuracy, retries, hints, and skips. Awarding points after a retry is a product choice, but do not label it first-try mastery.
 - [x] Version the progress JSON format and migrate old progress without deleting scores or chapter history. Treat old `completed` records as historical completion with unknown mastery unless evidence of a passing result exists.
 - [x] Update the menu, `stats`, chapter completion screen, and module display to show finished, mastered, and boss lab status distinctly. Do not imply a certification from navigation alone.
@@ -95,8 +95,8 @@ Update a milestone only when its acceptance criteria pass. Record implementation
 
 ### Scenarios and boss labs
 
-- [ ] Give each scenario a known-good repair and at least one plausible wrong repair in acceptance fixtures. Run them through the scenario engine, not only individual assertions.
-- [ ] Audit all 61 scenarios for one-assertion gaps. Add checks where the task promises more than the assertion proves; keep simple exercises focused.
+- [x] Give each scenario a known-good repair and at least one plausible wrong repair in acceptance fixtures. Run them through the scenario engine, not only individual assertions.
+- [x] Audit all 61 scenarios for one-assertion gaps. Add checks where the task promises more than the assertion proves; keep simple exercises focused.
 - [x] Validate each boss lab's workflow files with the complete YAML, structure, dependency, and available `actionlint` checks before objectives can pass. Validate composite-action metadata separately from workflow YAML.
 - [x] Add predicates that relate conditions on the **same step**. Boss Lab 6's rollback command and `if: failure()` must belong to one rollback step; a condition on checkout must not satisfy it.
 - [x] Replace fixed-index security checks with checks across the relevant job, step, and environment scopes. Boss Lab 4 must not pass if a static AWS key is moved to another step. Check for an actual OIDC authentication step, not only permission keys.
@@ -154,11 +154,11 @@ For each merged milestone, run targeted tests, the full suite, and the relevant 
 | 2026-11-27 | M0–M6 implementation pass | Repaired Chapter 0 and Lab 3; separated mastery, preserved work, added delayed review, strengthened lab checks, content lint, docs, and reflection. Remaining unchecked criteria are still open. | Local test suite and UI smoke checks; see worktree diff |
 | 2026-11-28 | Scenario audit and progress follow-up | Tested all 61 starters against an unrelated comment; fixed CodeQL step order, SHA pinning, and rollback input exercises. Added passing and wrong repairs for those three. Section entry now records work in progress and retries retain earlier results and mastery. Added repeat-attempt clues to Chapters 0–3. | 506 tests passed; content lint and `git diff --check` passed |
 | 2026-11-28 | Scenario path and grading audit | Corrected 24 scenario assertions that named nonexistent starter jobs. Repaired another nested-expression path and YAML starter, artifact name matching, keyless role checks, secret handling, rollout ordering and rollback, duration, timeout, and recovery governance. Added known-good and wrong repairs through the scenario engine for 12 affected exercises. Content lint now catches missing starter job references. | 519 tests, content lint, and `git diff --check` passed |
+| 2026-11-28 | M3 fixture completion and M1 quiz outcome | Added known-good and plausible wrong repairs for the remaining scenario IDs, and tightened checks across Chapters 1–15, 20, 22–25. The six action metadata exercises now reject plausible wrong repairs. Quiz outcomes return status and score; quiz history records retries and skips. | 558 tests, content lint, and `git diff --check` passed |
 
 
 ## Remaining acceptance work
 
-- Add a passing repair and a plausible wrong repair through the scenario engine for every scenario; the current gate verifies that all 61 starters and unrelated comment edits fail, with passing fixtures for selected scenarios.
-- Finish the semantic audit of all 61 scenario descriptions against their assertions. The path audit corrected 24 references to nonexistent jobs; the deeper prompt-versus-check audit has covered selected security, deployment, and governance exercises. Finish the chapter-by-chapter factual review beyond the corrections already made.
+- Finish the chapter-by-chapter factual review beyond the corrections already made.
 - Complete the remaining learner feedback details: targeted repeat-attempt hints beyond Chapters 0–3, full section outcome metrics, and a direct concept or scenario route from review.
 - Run full interactive Chapter 0 and Chapter 1 journeys and all lab repair journeys at both terminal widths. Current width checks confirm that the entry screens open cleanly.

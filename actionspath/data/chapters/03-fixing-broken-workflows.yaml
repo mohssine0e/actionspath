@@ -90,9 +90,9 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.test.steps
-      has_step_with_run: test
-      message: Step must have a valid 'run:' definition.
+    - path: jobs.test.steps.1.run
+      equals: pytest
+      message: Run pytest in the second step.
   points: 25
 
 - id: "fix-jobs-key"
@@ -111,9 +111,12 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs
-      exists: true
-      message: Workflow must have a top-level 'jobs:' section.
+    - path: jobs.build.runs-on
+      equals: ubuntu-latest
+      message: Define a build job on ubuntu-latest.
+    - path: jobs.build.steps
+      has_step_with_run: Build complete
+      message: Add the build completion step.
   points: 25
 
 quiz:

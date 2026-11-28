@@ -144,8 +144,8 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.test.services.redis.ports
-      exists: true
-      message: Service container must map ports (e.g. 6379:6379).
+      contains: '6379:6379'
+      message: Map Redis port 6379 from container to host.
   points: 25
 
 - id: "add-postgres-healthcheck"
@@ -177,8 +177,11 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.db-test.services.postgres.options
-      contains: health
-      message: Postgres service must configure healthcheck options.
+      contains: '--health-cmd pg_isready'
+      message: Use pg_isready as the Postgres health command.
+    - path: jobs.db-test.services.postgres.options
+      contains: '--health-retries 5'
+      message: Allow the Postgres health check to retry.
   points: 25
 
 quiz:

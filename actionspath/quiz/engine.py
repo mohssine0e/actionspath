@@ -352,6 +352,7 @@ class QuizEngine:
             "answer": "skipped",
             "correct": False,
             "points": 0,
+            "skipped": True,
         }
 
         # Add to error bank (unless it came from error bank)
@@ -454,6 +455,9 @@ class QuizEngine:
             "max_score": self.max_points,
             "correct": correct_count,
             "first_try_correct": sum(1 for i, a in self.answers.items() if a.get("correct") and not self.wrong_attempts.get(i)),
+            "wrong_attempts": sum(self.wrong_attempts.values()),
+            "retried_questions": sum(bool(self.wrong_attempts.get(i)) for i, a in self.answers.items() if a.get("correct")),
+            "skipped_questions": sum(bool(a.get("skipped") or a.get("answer") == "skipped") for a in self.answers.values()),
             "total": len(self.questions),
             "percentage": percentage,
             "passed": passed,

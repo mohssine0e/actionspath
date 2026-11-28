@@ -174,9 +174,9 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: permissions.id-token
+    - path: jobs.deploy.permissions.id-token
       equals: write
-      message: 'Workflow permissions must specify id-token: write.'
+      message: 'Deploy job permissions must specify id-token: write.'
   points: 25
 
 - id: "migrate-to-keyless-role"

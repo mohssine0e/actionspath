@@ -129,7 +129,7 @@ scenarios:
     file: ".github/actions/metric-collector/action.yml"
     assertions:
     - path: runs.using
-      contains: node24
+      equals: node24
       message: 'action.yml must use runs.using: node24.'
   points: 25
 

@@ -145,8 +145,8 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.compile.runs-on
-      contains: ubuntu
-      message: Runner label must be valid (e.g. ubuntu-latest).
+      equals: ubuntu-latest
+      message: Use the ubuntu-latest runner label.
   points: 25
 
 - id: "fix-self-hosted-label-format"
@@ -163,6 +163,10 @@ scenarios:
         runs-on: "self-hosted, linux, gpu"
         steps:
           - run: echo "Running CUDA benchmarks..."
+  files:
+    .github/actionlint.yaml: |
+      self-hosted-runner:
+        labels: [gpu]
   hints:
   - "Multiple runner labels must be specified as a YAML list or inline array."
   - "Use: runs-on: [self-hosted, linux, gpu]"
@@ -171,8 +175,8 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.cuda-test.runs-on
-      contains: self-hosted
-      message: runs-on array must include 'self-hosted'.
+      equals: [self-hosted, linux, gpu]
+      message: Use a YAML array with self-hosted, linux, and gpu labels.
   points: 25
 
 quiz:

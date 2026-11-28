@@ -200,9 +200,9 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.steps
-      has_step_with_run: matrix.
-      message: Step must reference ${{ matrix.<var> }} context.
+    - path: jobs.build.steps.0.with.node-version
+      contains: matrix.node-version
+      message: setup-node must read the node-version matrix value.
   points: 25
 
 - id: "disable-matrix-fail-fast"

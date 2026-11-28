@@ -1,5 +1,6 @@
 """CLI application for ActionsPath."""
 
+from dataclasses import dataclass
 import time
 import subprocess
 import typer
@@ -1405,11 +1406,18 @@ def interactive_scenarios(
     return "passed" if len(completed) == total else "skipped"
 
 
+@dataclass(frozen=True)
+class QuizRunOutcome:
+    status: str
+    score: int
+    max_score: int
+
+
 def interactive_quiz(
     chapter_num: int,
     quiz_data: dict,
     chapter_meta: dict,
-) -> str:
+) -> QuizRunOutcome:
     """Run interactive quiz with unlimited retries and AI help.
 
     Args:
@@ -1418,8 +1426,7 @@ def interactive_quiz(
         chapter_meta: Chapter metadata dictionary.
 
     Returns:
-        - "completed": User completed the quiz
-        - "quit": User quit
+        Outcome with pass/fail/quit status and the earned and available points.
     """
     console = get_console()
 
@@ -1513,7 +1520,7 @@ def interactive_quiz(
                 state["wrong_attempts"],
             )
             console.print(f"\n[info]Quiz progress saved. Resume anytime.[/info]")
-            return "quit"
+            return QuizRunOutcome("quit", engine.total_points, engine.max_points)
 
         if answer.lower() in ("s", "skip"):
             # Skip question - 0 points, add to error bank
@@ -1642,12 +1649,16 @@ def interactive_quiz(
     save_section_result(chapter_num, "quiz", "passed" if summary["passed"] else "failed",
                         score=summary["score"], max_score=summary["max_score"],
                         percentage=summary["percentage"], first_try_correct=summary.get("first_try_correct", 0),
+                        wrong_attempts=summary["wrong_attempts"],
+                        retried_questions=summary["retried_questions"],
+                        skipped_questions=summary["skipped_questions"],
                         hints_used=summary["hints_used"])
     # Clear quiz state
     clear_quiz_state(chapter_num)
 
     input("\nPress Enter to continue...")
-    return "passed" if summary["passed"] else "failed"
+    return QuizRunOutcome("passed" if summary["passed"] else "failed",
+                          summary["score"], summary["max_score"])
 
 
 def run_chapter(chapter_num: int, start_section: str | None = None):
@@ -1860,9 +1871,9 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 chapter_meta=chapter_meta,
             )
 
-            if result == "quit":
+            if result.status == "quit":
                 return
-            elif result == "failed":
+            elif result.status == "failed":
                 console.print("[hint]Choose [r] retake quiz, [l] revisit lesson, or [c] finish for now.[/hint]")
                 choice = get_user_input()
                 if choice == "r":
@@ -1872,7 +1883,7 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                     continue
                 mark_section_completed(chapter_num, "quiz")
                 section = "completed"
-            elif result == "passed":
+            elif result.status == "passed":
                 mark_section_completed(chapter_num, "quiz")
                 section = "completed"
 

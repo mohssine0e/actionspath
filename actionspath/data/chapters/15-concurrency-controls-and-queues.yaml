@@ -144,6 +144,9 @@ scenarios:
     - path: concurrency.cancel-in-progress
       equals: true
       message: 'Concurrency block must set cancel-in-progress: true.'
+    - path: concurrency.group
+      contains: github.ref
+      message: Scope the concurrency group to the pull request ref.
   points: 25
 
 - id: "serialize-production-deploy"
@@ -169,8 +172,11 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.deploy.concurrency.group
-      exists: true
-      message: Production deploy job must define concurrency group.
+      equals: production-deploy
+      message: Use the production-deploy concurrency group.
+    - path: jobs.deploy.concurrency.cancel-in-progress
+      equals: false
+      message: Queue deployments instead of canceling an active one.
   points: 25
 
 quiz:

@@ -175,8 +175,8 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.version.steps.0.id
-      exists: true
-      message: Step providing outputs must specify an 'id:' identifier.
+      equals: versioner
+      message: Name the output-producing step versioner.
   points: 25
 
 - id: "migrate-deprecated-set-output"
@@ -208,6 +208,9 @@ scenarios:
     - path: jobs.healthcheck.steps
       has_step_with_run: GITHUB_OUTPUT
       message: Must write outputs to $GITHUB_OUTPUT file descriptor.
+    - path: jobs.healthcheck.steps
+      forbid_run_text: '::set-output'
+      message: Remove the deprecated set-output command.
   points: 25
 
 quiz:

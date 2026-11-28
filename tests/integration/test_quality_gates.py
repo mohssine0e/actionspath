@@ -14,6 +14,7 @@ from actionspath.utils import progress
 
 def test_chapter_zero_yaml_scenario_runner(tmp_path):
     scenario = load_chapter(0)["scenarios"][0]
+    assert scenario["id"] == "fix-yaml-syntax"
     engine = ScenarioEngine(workspace_manager=WorkspaceManager(tmp_path))
     assert engine.start_scenario({**scenario, "_chapter_num": 0}).success
     target = engine.current_context.workflow_path
@@ -38,15 +39,15 @@ def test_every_scenario_starter_requires_a_repair(tmp_path):
             assert not engine.validate_solution().success, f"{label} accepts an unrelated comment"
 
 
-@pytest.mark.parametrize("chapter,scenario_id,old,new,supporting", [
-    (22, "fix-missing-composite-shell", 'run: echo "Initializing environment..."', 'run: echo "Initializing environment..."\n      shell: bash', False),
-    (22, "invoke-local-composite-action", 'run: ./scripts/setup-env.sh', 'uses: ./.github/actions/setup-env', False),
-    (23, "fix-deprecated-node-runtime", "using: 'node16'", "using: 'node24'", False),
-    (23, "add-core-set-failed-handling", 'console.error(error.message);', 'core.setFailed(error.message);', True),
-    (24, "fix-docker-action-metadata", "    required: true", "    required: true\nruns:\n  using: docker\n  image: Dockerfile", False),
-    (24, "switch-to-prebuilt-docker-image", "image: 'Dockerfile'", "image: 'docker://ghcr.io/acme-corp/analyzer:v1.0'", False),
+@pytest.mark.parametrize("chapter,scenario_id,old,new,wrong,supporting", [
+    (22, "fix-missing-composite-shell", 'run: echo "Initializing environment..."', 'run: echo "Initializing environment..."\n      shell: bash', 'run: echo "Initializing environment..."\n      shell: sh', False),
+    (22, "invoke-local-composite-action", 'run: ./scripts/setup-env.sh', 'uses: ./.github/actions/setup-env', 'uses: ./.github/actions/other', False),
+    (23, "fix-deprecated-node-runtime", "using: 'node16'", "using: 'node24'", "using: 'node20'", False),
+    (23, "add-core-set-failed-handling", 'console.error(error.message);', 'core.setFailed(error.message);', 'console.log(error.message);', True),
+    (24, "fix-docker-action-metadata", "    required: true", "    required: true\nruns:\n  using: docker\n  image: Dockerfile", "    required: true\nruns:\n  using: docker\n  image: docker://alpine:3.19", False),
+    (24, "switch-to-prebuilt-docker-image", "image: 'Dockerfile'", "image: 'docker://ghcr.io/acme-corp/analyzer:v1.0'", "image: 'docker://ghcr.io/acme-corp/analyzer:latest'", False),
 ])
-def test_action_metadata_scenarios_use_the_real_runner(tmp_path, chapter, scenario_id, old, new, supporting):
+def test_action_metadata_scenarios_use_the_real_runner(tmp_path, chapter, scenario_id, old, new, wrong, supporting):
     scenario = next(s for s in load_chapter(chapter)["scenarios"] if s["id"] == scenario_id)
     engine = ScenarioEngine(workspace_manager=WorkspaceManager(tmp_path))
     assert engine.start_scenario({**scenario, "_chapter_num": chapter}).success
@@ -55,7 +56,7 @@ def test_action_metadata_scenarios_use_the_real_runner(tmp_path, chapter, scenar
               if supporting else engine.current_context.workflow_path)
     text = target.read_text()
     assert old in text
-    target.write_text(text + "\n# unrelated edit\n")
+    target.write_text(text.replace(old, wrong))
     assert not engine.validate_solution().success
     target.write_text(text.replace(old, new))
     result = engine.validate_solution()

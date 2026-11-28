@@ -161,8 +161,16 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.secure.steps
-      has_step_using: step-security/harden-runner
-      message: Must install step-security/harden-runner step.
+      step_order:
+        before: step-security/harden-runner@v2
+        after: actions/checkout@v4
+      message: Harden the runner before checking out repository code.
+    - path: jobs.secure.steps
+      step_using_with:
+        uses: step-security/harden-runner@v2
+        with_key: egress-policy
+        with_value_contains: audit
+      message: Set the harden-runner egress policy to audit.
   points: 25
 
 quiz:

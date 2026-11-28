@@ -164,8 +164,8 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: on.push.paths-ignore
-      exists: true
-      message: Trigger must specify paths-ignore for docs.
+      contains: ["docs/**", "**.md"]
+      message: Ignore documentation and Markdown file paths.
   points: 25
 
 - id: "add-conditional-job-filter"
@@ -200,8 +200,11 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.api-tests.if
-      exists: true
-      message: Job must declare an 'if' condition evaluating changed files.
+      equals: "needs.changes.outputs.api == 'true'"
+      message: Run API tests only when the changes job reports API edits.
+    - path: jobs.api-tests.needs
+      equals: changes
+      message: Wait for the changes job before evaluating its output.
   points: 25
 
 quiz:

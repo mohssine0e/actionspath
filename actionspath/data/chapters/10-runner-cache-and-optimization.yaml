@@ -147,8 +147,8 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.build.steps.1.with.key
-      contains: hashFiles
-      message: Cache key must use hashFiles('**/package-lock.json').
+      contains: "hashFiles('package-lock.json')"
+      message: Cache key must quote the package-lock.json path inside hashFiles().
   points: 25
 
 - id: "enable-setup-python-cache"

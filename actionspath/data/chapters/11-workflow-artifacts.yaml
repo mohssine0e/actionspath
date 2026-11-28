@@ -211,11 +211,8 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.deploy.steps
-      step_using_with:
-        uses: actions/download-artifact@v4
-        with_key: name
-        with_value_contains: web-bundle
+    - path: jobs.deploy.steps.0.with.name
+      equals: web-bundle
       message: Download the artifact using the uploaded name web-bundle.
   points: 25
 

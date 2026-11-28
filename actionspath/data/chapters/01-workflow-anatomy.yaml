@@ -160,9 +160,8 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: "on"
-      exists: true
-      message: "Workflow must declare an event trigger using the 'on' keyword (e.g.
-        on: [push])."
+      contains: push
+      message: "Workflow must run on push events."
   points: 25
 
 - id: "fix-missing-runner"
@@ -186,7 +185,7 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.lint.runs-on
-      exists: true
+      equals: ubuntu-latest
       message: 'Job must declare runs-on: ubuntu-latest.'
   points: 25
 

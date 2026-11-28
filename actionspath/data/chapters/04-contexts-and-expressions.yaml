@@ -184,9 +184,8 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.deploy.if
-      contains: main
-      message: Deploy job must contain an 'if' condition checking for the main 
-        branch.
+      equals: "github.ref_name == 'main'"
+      message: Deploy only when github.ref_name is main.
   points: 25
 
 quiz:

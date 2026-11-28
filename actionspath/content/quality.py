@@ -97,7 +97,7 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
                     except yaml.YAMLError:
                         starter = None  # Broken YAML may be the exercise itself.
                     jobs = starter.get("jobs", {}) if isinstance(starter, dict) else None
-                    if isinstance(jobs, dict):
+                    if isinstance(jobs, dict) and jobs:
                         for assertion in spec.get("assertions", []):
                             parts = assertion.get("path", "").split(".")
                             if len(parts) > 1 and parts[0] == "jobs" and parts[1] not in jobs:

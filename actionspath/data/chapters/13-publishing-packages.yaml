@@ -192,8 +192,22 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.build.steps
-      has_step_using: docker/login-action
-      message: Must include docker/login-action step before build-push.
+      step_order:
+        before: docker/login-action@v3
+        after: docker/build-push-action@v5
+      message: Log in to GHCR before build-push.
+    - path: jobs.build.steps
+      step_using_with:
+        uses: docker/login-action@v3
+        with_key: registry
+        with_value_contains: ghcr.io
+      message: Set the login registry to ghcr.io.
+    - path: jobs.build.steps
+      step_using_with:
+        uses: docker/login-action@v3
+        with_key: password
+        with_value_contains: secrets.GITHUB_TOKEN
+      message: Use GITHUB_TOKEN for registry login.
   points: 25
 
 quiz:

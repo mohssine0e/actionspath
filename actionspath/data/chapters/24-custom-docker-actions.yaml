@@ -162,9 +162,8 @@ scenarios:
     file: ".github/actions/analyzer/action.yml"
     assertions:
     - path: runs.image
-      contains: docker://
-      message: runs.image must reference prebuilt image (e.g. 
-        docker://alpine:3.19).
+      equals: docker://ghcr.io/acme-corp/analyzer:v1.0
+      message: Use the specified prebuilt analyzer image and version.
   points: 25
 
 quiz:

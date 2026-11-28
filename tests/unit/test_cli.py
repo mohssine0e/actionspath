@@ -545,7 +545,8 @@ class TestInteractiveQuiz:
                     with patch("actionspath.cli.save_quiz_state"):
                         with patch("actionspath.cli.clear_quiz_state"):
                             result = interactive_quiz(1, quiz_data, chapter_meta)
-                            assert result == "passed"
+                            assert result.status == "passed"
+                            assert result.score == result.max_score == 10
 
     def test_quiz_quits_on_q(self):
         """Test that answer 'q' saves state and returns quit."""
@@ -570,5 +571,6 @@ class TestInteractiveQuiz:
                 with patch("actionspath.cli.clear_screen"):
                     with patch("actionspath.cli.save_quiz_state") as mock_save:
                         result = interactive_quiz(1, quiz_data, chapter_meta)
-                        assert result == "quit"
+                        assert result.status == "quit"
+                        assert result.score == 0
                         assert mock_save.called

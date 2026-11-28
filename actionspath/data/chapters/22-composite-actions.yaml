@@ -175,9 +175,9 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.steps
-      has_step_using: ./.github/actions/
-      message: 'Job step must invoke local action with uses: ./.github/actions/...'
+    - path: jobs.build.steps.1.uses
+      equals: ./.github/actions/setup-env
+      message: Invoke the local setup-env action in place of the inline command.
   points: 25
 
 quiz:

@@ -127,7 +127,7 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.verify.runs-on
-      contains: ubuntu
+      equals: ubuntu-latest
       message: Workflows for local act execution must target ubuntu runners.
   points: 25
 
@@ -157,9 +157,9 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.auth-test.steps
-      has_step_with_run: API_KEY
-      message: Step must reference secret via environment variable.
+    - path: jobs.auth-test.steps.0.env.CI_TOKEN
+      contains: secrets.CI_TOKEN
+      message: Map CI_TOKEN from secrets into the verification step environment.
   points: 25
 
 quiz:

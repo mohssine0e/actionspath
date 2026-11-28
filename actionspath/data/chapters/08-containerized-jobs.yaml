@@ -140,7 +140,7 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.test.runs-on
-      contains: ubuntu
+      equals: ubuntu-latest
       message: Container jobs require a Linux runner (ubuntu-latest).
   points: 25
 
@@ -173,8 +173,11 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.secure-build.container.credentials.username
-      exists: true
-      message: Container credentials must include username.
+      contains: github.actor
+      message: Use github.actor as the registry username.
+    - path: jobs.secure-build.container.credentials.password
+      contains: secrets.GITHUB_TOKEN
+      message: Supply GITHUB_TOKEN as the registry password.
   points: 25
 
 quiz:
