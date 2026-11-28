@@ -24,7 +24,7 @@ concepts:
     │ CHATOPS WORKFLOW                                       │
     │                                                        │
     │  1. Check: Is it a pull request?                       │
-    │  2. Security: Is author OWNER or MEMBER?               │
+    │  2. Filter: Is author OWNER or MEMBER?                 │
     │  3. Parse command: '/deploy <target>'                  │
     │  4. React with 🚀 emoji on the comment                 │
     │  5. Deploy and post result back as comment             │
@@ -75,8 +75,7 @@ concepts:
 
 - title: "Security Authorization & Notifications"
   content: |
-    **Critical Security Risk:** Anyone with a GitHub account can comment on a public repository!
-    If your workflow executes `/deploy` without checking permissions, an external attacker can deploy rogue code or consume your cloud infrastructure.
+    **Critical Security Risk:** External users can comment on a public repository. If a privileged workflow accepts `/deploy` without authorization and a protected deployment target, an external comment could trigger an unwanted deployment.
 
     **Checking Author Association:**
     ```yaml
@@ -156,11 +155,12 @@ scenarios:
   points: 25
 
 - id: "enforce-chatops-rbac"
-  title: "Enforce Member Authorization on /deploy Command"
+  title: "Add a Basic Association Filter to /deploy"
   description: |
-    Add an authorization guard to prevent external non-members from running `/deploy`.
+    Add a basic association filter to keep obvious outsiders out of this introductory `/deploy` example.
     Update the job's `if:` expression to require:
     `(github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER')`
+    This exercise checks the filter only. A real privileged command also needs a current permission check, target restrictions, and a protected environment.
   manifest: |
     name: ChatOps Deploy
     on:
@@ -181,8 +181,7 @@ scenarios:
     assertions:
     - path: jobs.deploy.if
       contains: author_association
-      message: Must verify author_association (e.g. MEMBER, OWNER) before 
-        deploy.
+      message: Add an author_association filter for MEMBER or OWNER.
     - path: jobs.deploy.if
       contains: MEMBER
       message: Allow repository members to run /deploy.
@@ -209,11 +208,9 @@ quiz:
 
   - type: "true_false"
     id: "ch26-q02"
-    question: "Anyone who comments on a public repository can trigger a ChatOps job
-      unless author_association is verified."
+    question: "A public issue_comment workflow needs a job-level authorization check before running privileged deployment steps."
     correct: true
-    explanation: "Without checking author_association, any external user could post
-      a comment and trigger execution."
+    explanation: "External users can post comments on public repositories. A basic author_association filter helps, but privileged deployment also needs a current permission check and a protected target."
     points: 10
 
   - type: "multiple_choice"

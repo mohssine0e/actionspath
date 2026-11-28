@@ -24,7 +24,7 @@ concepts:
     │   │                                              │     │
     │   │ - Waiting for approval from: @devops-leads   │     │
     │   │ - Wait timer: 10 minutes cooling delay       │     │
-    │   │ - Branch restriction: Must be 'main'         │     │
+    │   │ - Branch restriction: 'main' (if configured) │     │
     │   └──────────────────────────────────────────────┘     │
     │                          │                             │
     │              [Approved by a required reviewer]        │

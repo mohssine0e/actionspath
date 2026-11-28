@@ -41,9 +41,9 @@ concepts:
     As organizations scale to hundreds of engineers, manual code review policies cannot prevent human errors. GitHub **Repository Rulesets** enforce guardrails at the organization level.
 
     **Key Governance Pillars:**
-    1. **Push Protection for Secrets:** Blocks developers from running `git push` if code contains recognized API keys or tokens.
+    1. **Push Protection for Secrets:** Can block a push containing recognized secrets before the changes are accepted by the remote. Coverage and bypass behavior depend on configuration.
     2. **Organization Rulesets:** Enforces required status checks and linear history across hundreds of repositories simultaneously.
-    3. **Required Workflows:** Mandatory compliance, license, and security scans injected automatically into every repository without individual repo opt-in.
+    3. **Ruleset Workflows:** A ruleset can require a selected workflow from a source repository to pass for matching pull requests. It does not copy that workflow file into each repository. Supported events and repository visibility rules still apply.
 
     ```yaml
     # Emergency Manual Rollback Workflow
@@ -67,7 +67,7 @@ concepts:
     **Key insight:** Organization rulesets can enforce shared requirements across selected repositories and branches. Their effect depends on enforcement status, scope, available features and configured bypass roles.
   key_points:
   - "Repository Rulesets enforce security standards across whole organizations"
-  - "Push protection blocks leaked credentials before commits reach the server"
+  - "Push protection can reject pushes containing supported secret patterns before changes are accepted"
   - "Required workflows can enforce checks on selected repositories when configured and required by rules"
 
 - title: "Runner Autoscaling with ARC (Actions Runner Controller)"
@@ -81,7 +81,7 @@ concepts:
     4. Capacity can scale to zero when the scale-set configuration permits it. Actual cost savings vary.
 
     **Your Journey to Mastery:**
-    You began with basic workflow YAML syntax, advanced through execution DAGs, matrix automation, containerized services, OIDC cloud security, custom action development, and progressive delivery. You now possess the complete toolkit to architect world-class enterprise CI/CD systems!
+    You began with basic workflow YAML syntax, then explored execution DAGs, matrix automation, containerized services, OIDC cloud security, custom actions and progressive delivery. These concepts are a foundation; production work still requires hands-on validation, team review and practice with real systems.
 
     **Key insight:** ARC can scale self-hosted runners on Kubernetes. Protect the cluster, isolate untrusted workflows and retain runner and controller logs.
   key_points:
@@ -99,7 +99,7 @@ command_practice:
   command_hint: "actionspath --help"
   validation:
     type: "command_output"
-    command: "actionspath --help || true"
+    command: "actionspath --help"
     expected_contains: "actionspath"
   points: 10
 
@@ -189,16 +189,14 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch30-q03"
-    question: "What security feature blocks developers from running 'git push' if
-      their commit contains plaintext API keys or credentials?"
+    question: "What security feature can reject a push containing a recognized secret before changes are accepted by the remote?"
     options:
     - "Push Protection for Secrets"
     - "Dependabot"
     - "CodeQL Autobuild"
     - "GitHub Pages"
     correct: "Push Protection for Secrets"
-    explanation: "GitHub Secret Scanning Push Protection intercepts pushes containing
-      recognized secrets and rejects them before commit arrival."
+    explanation: "Secret scanning push protection can reject pushes containing recognized secrets, subject to configuration, supported patterns and bypass rules."
     points: 10
   - id: q-fill-workflow-dispatch
     type: fill_yaml

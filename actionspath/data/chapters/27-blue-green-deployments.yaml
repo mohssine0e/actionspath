@@ -5,7 +5,7 @@ chapter:
     environments, switching traffic after checks, and retaining a rollback target."
 
 concepts:
-- title: "The Blue-Green Architecture: Zero Downtime"
+- title: "The Blue-Green Architecture: Reduced Interruption"
   content: |
     Deploying directly onto active production servers risks outages and broken sessions. **Blue-Green Deployments** prepare a second environment so traffic can move after checks. Real cutovers still need connection draining, data compatibility and a recovery plan.
 
@@ -32,7 +32,7 @@ concepts:
 
   diagram:
     type: state_flow
-    title: Blue-Green Zero-Downtime Traffic Switch
+    title: Blue-Green Traffic Switch
     before:
       title: 'Phase 1: Test New Green Environment'
       state:
@@ -49,7 +49,7 @@ concepts:
       state:
       - label: Blue Environment (Standby)
         traffic: 0% Traffic
-        status: Idle / Instant rollback ready if green faults
+        status: Idle / available as rollback target if green faults
         color: dim blue
       - label: Green Environment (Active)
         traffic: 100% Traffic
@@ -57,7 +57,7 @@ concepts:
         color: bold green
 - title: "Automating Traffic Switching in CI/CD"
   content: |
-    A robust Blue-Green workflow follows a strict four-stage execution sequence:
+    An illustrative Blue-Green workflow follows four stages. The scripts and private endpoints below represent infrastructure you must provide for a real deployment:
 
     ```yaml
     jobs:
@@ -91,12 +91,12 @@ concepts:
   - "Run automated synthetic probes and smoke tests against the idle slot"
   - "Switch traffic only after relevant health checks and smoke tests pass"
 
-- title: "Instant Rollback Architecture"
+- title: "Rollback with a Standby Environment"
   content: |
     If error rates spike or an unexpected bug surfaces minutes after switching traffic, you don't need to rebuild or recompile previous code.
 
     **A Fast Rollback Path:**
-    Because the previous environment (Blue) is still running intact, rolling back is as simple as flipping the router target back to Blue:
+    If the previous environment (Blue) is still healthy and compatible with current data, a rollback can switch the router target back to Blue. The script below represents infrastructure you must provide:
 
     ```yaml
     - name: Emergency Rollback on Failure

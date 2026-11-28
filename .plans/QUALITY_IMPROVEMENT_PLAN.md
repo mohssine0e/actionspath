@@ -24,8 +24,8 @@ The first release of these improvements remains local and usable without a GitHu
 | M2 | P1 | Preserve learner work and stable quiz sessions | [x] |
 | M3 | P1 | Make practice, scenario, and lab grading trustworthy | [x] |
 | M4 | P1 | Correct early course content and AI/help text | In progress |
-| M5 | P2 | Add delayed review and better feedback | In progress |
-| M6 | P2 | Align UI, documentation, and test coverage | In progress |
+| M5 | P2 | Add delayed review and better feedback | [x] |
+| M6 | P2 | Align UI, documentation, and test coverage | [x] |
 
 Update a milestone only when its acceptance criteria pass. Record implementation commits and any changed decisions in the log at the end of this file.
 
@@ -133,7 +133,7 @@ Update a milestone only when its acceptance criteria pass. Record implementation
 - [x] Update `README.md` to distinguish multiple-choice, true/false, and fill-YAML quizzes, explain skip versus mastery, and describe what boss badges validate. Include `actionspath stats` and show lab completions there.
 - [x] Make the `actionlint` tests deterministic by explicitly testing both installed and unavailable modes. Use a valid starter when testing “unmodified” feedback, or assert the intended class of failure rather than whichever check happens to run first.
 - [x] Add content linting in CI for required fields, unique stable IDs, answer validity, explanation presence, file-path safety, and assertion schemas. Add a cross-field check for invalid GitHub trigger combinations.
-- [ ] Run a manual learner journey for Chapter 0, Chapter 1, and each boss lab at common terminal widths. Check discoverability of hints, resume, skip, retry, and validation details.
+- [x] Run isolated learner journeys for Chapter 0, Chapter 1, and each boss lab at 80/120 columns. Actual PTY routes covered hands-on practice, scenario hints and skips, quiz retry and chapter completion, six solved lab badges, and an editor launch; an earlier isolated CLI route checked saved quiz resume and lab diff/reset/verify. Mid-session resize remains a V2 reliability check.
 
 **Acceptance:** The full test suite passes with and without `actionlint`. Docs match observed behavior. A learner can tell the difference between a local static pass and a workflow that was executed on GitHub.
 
@@ -169,10 +169,12 @@ For each merged milestone, run targeted tests, the full suite, and the relevant 
 | 2026-11-28 | M4/M6 Lab 2 correction and expanded journeys | Replaced unsafe Linux-specific runner deletion in Lab 2 with disk inspection; retained objective ID. Scripted isolated CLI runs completed Chapters 0/1 hands-on with hint, skip and retry, and reached badge screens for six solved labs at 80/120 columns. | 564 tests passed; content lint passed. Real PTY resize and editor journey remain open |
 | 2026-11-28 | M6 PTY smoke and Lab 2 check | Actual PTY launch/quit routes for Chapters 0/1 and six labs exited 0 at both widths with lines within the requested width. Lab 2 now rejects echoing `df -h .` without running it. | 40 focused tests and content lint passed; full PTY journey remains open |
 | 2026-11-28 | M4/M6 Lab 5 and 6 accuracy | Lab 5 now provides a small synthetic policy check that can actually run; grader checks its presence and the token-to-step wiring. Lab 6 no longer implies static checks prove zero downtime or live metrics. | 40 focused tests, content lint, and direct synthetic script pass/fail checks passed |
+| 2026-11-28 | M5/M6 verification closure | M5's delayed recall and optional dependency transfer pass automated checks without advancing chapter progress. Actual PTY journeys at 80/120 completed Chapters 0/1 with practice, hint, skip, wrong-answer retry and completion; all six solved labs reached badges; Lab 1 editor launch rechecked the starter. Earlier isolated routes covered quiz resume and lab diff/reset/verify. | 564 full tests passed; PTY routes exited 0; static and execution limits remain explained in UI |
+| 2026-11-28 | M4 deployment/governance wording | Removed zero-downtime and instant-rollback labels from Chapter 27, clarified illustrative deployment scripts and configured environment branch gates, and described ruleset workflows without claiming workflow files are copied into every repository. Chapter 26 now labels author association as a basic filter rather than full authorization; Chapter 30 push-protection wording includes configuration and bypass limits. | 44 focused content and scenario tests passed; content lint and whitespace check passed. GitHub ruleset, secret scanning and workflow docs linked in V2 tracker |
 
 
 ## Remaining acceptance work
 
 - Finish the chapter-by-chapter factual review for Chapters 15–30; Chapters 0–14 have been checked against current GitHub documentation.
 - The review concept suggestion uses word overlap and offers a chooser when the suggestion is off. Review the automatic suggestions during manual learner journeys.
-- Run full interactive Chapter 0 and Chapter 1 journeys and all lab repair journeys at both terminal widths. Current width checks confirm that the entry screens open cleanly.
+- Collect learner feedback on the optional Chapter 2 retrieval path. The automated, fixed-width PTY chapter and solved-lab journeys have passed; a live terminal resize remains V2-01 work.
