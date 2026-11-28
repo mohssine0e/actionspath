@@ -7,7 +7,7 @@ chapter:
 concepts:
 - title: "What are Contexts?"
   content: |
-    Workflows cannot be static scripts; they must react dynamically to the commit, branch, pull request, and user triggering the run.
+    A workflow can use contexts to react to the event, ref, and user associated with a run.
 
     **The Flight Manifest Analogy**
 
@@ -45,10 +45,10 @@ concepts:
     The `github` context is the most frequently used source of truth in your CI/CD pipelines.
 
     **Essential Properties:**
-    - `github.actor`: The username of the person who initiated the workflow run.
-    - `github.ref_name`: The short name of the branch or tag (e.g. `main` or `v1.0.0`).
+    - `github.actor`: The username that triggered the initial run. On a re-run, `github.triggering_actor` may be different.
+    - `github.ref_name`: The short name of the run's ref (e.g. `main` or `v1.0.0`). For an open pull request, it is typically `<number>/merge`, not the PR source branch; use `github.head_ref` for that branch.
     - `github.ref`: The full Git reference path (e.g. `refs/heads/main` or `refs/tags/v1.0.0`).
-    - `github.sha`: The full 40-character commit SHA being tested.
+    - `github.sha`: The commit SHA for this run. On a `pull_request` run, it is usually the synthetic merge commit, not the PR head commit.
     - `github.repository`: The owner and repository name (e.g. `octocat/Hello-World`).
 
     **Practical Usage:**
@@ -61,11 +61,11 @@ concepts:
         echo "Target repo: ${{ github.repository }}"
     ```
 
-    **Key insight:** Use `github.ref_name` when you need clean branch names, and `github.sha` for immutable artifact tagging.
+    **Key insight:** Check the event before interpreting a ref or SHA. For a PR source branch use `github.head_ref`; for its head commit use `github.event.pull_request.head.sha`.
   key_points:
-  - "github.actor identifies the user who triggered the run"
-  - "github.ref_name provides the branch name without the refs/heads/ prefix"
-  - "github.sha provides the exact commit hash for reproducible builds"
+  - "github.actor identifies the user who triggered the initial run; re-runs can have a different triggering_actor"
+  - "github.ref_name is the short run ref; for an open PR it is typically <number>/merge, while github.head_ref is the source branch"
+  - "github.sha is the run's commit, which depends on the event; a pull_request run usually uses a merge commit"
 
 - title: "Expressions and Operators"
   content: |
@@ -90,26 +90,26 @@ concepts:
     env:
       ENVIRONMENT: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     ```
+    This works because `'production'` is truthy. If the value after `&&` were `false`, `0`, or an empty string, `||` would select the fallback instead.
 
     **Rule:** Never nest `${{ }}` inside another `${{ }}` block. Inside the expression brackets, variables are referenced bare.
 
-    **⚠️ Production Gotcha (The YAML 1.1 "Norway Problem"):**
-    GitHub Actions workflow files are parsed using the YAML 1.1 specification. In YAML 1.1, unquoted `NO` (the ISO 3166-1 country code for Norway), `no`, `yes`, `y`, `n`, `on`, and `off` evaluate to **booleans** (`true` or `false`), not strings!
+    **Portability gotcha:** Some YAML parsers treat unquoted words such as `NO`, `yes`, and `off` as booleans. Quote them when you mean text, especially if the same file is inspected by more than one tool.
     If you write:
     ```yaml
     env:
-      COUNTRY: NO              # Parsed as COUNTRY: false!
+      COUNTRY: 'NO'            # Keep this as text across YAML parsers.
     # Or in branch filters:
-    branches: [NO, SE, DK]     # Parsed as [false, "SE", "DK"]!
+    branches: ['NO', 'SE', 'DK']
     ```
-    *Senior Fix:* Always wrap country codes and boolean-like words in explicit quotes (`'NO'`, `'yes'`, `'off'`).
+    The YAML version and parser matter; do not assume every GitHub Actions workflow uses YAML 1.1 boolean rules.
 
     **Key insight:** Expressions let you conditionally control step execution and dynamically calculate environment variables.
   key_points:
   - "Built-in functions include contains(), startsWith(), endsWith(), and format()"
-  - "Use && and || to construct inline ternary expressions"
+  - "Use && and || for inline choices only when the value after && is truthy"
   - "Do NOT nest ${{ }} tags inside another expression block"
-  - "Gotcha: YAML 1.1 evaluates unquoted 'NO' (Norway), 'yes', 'on' as booleans; always quote them"
+  - "Quote boolean-like words when they must remain text across YAML parsers"
 
 command_practice:
 - id: "cmd-01"
@@ -117,7 +117,7 @@ command_practice:
   instructions: |
     Inspect your current workspace branch name.
 
-    This is useful so as to verify the active branch, which resolves dynamically to `${{ github.ref_name }}` in workflow expressions.
+    This shows your local Git branch. A workflow's `github.ref_name` describes the ref that triggered that run; on a pull request it may be `<number>/merge` instead of your local branch name.
   command_hint: "git branch --show-current"
   validation:
     type: "command_output"
@@ -200,7 +200,7 @@ quiz:
     - "github.branch"
     - "github.head"
     correct: "github.ref_name"
-    explanation: "github.ref_name contains the short branch or tag name, without the refs/heads/ prefix."
+    explanation: "github.ref_name is the short ref name for the run. On an open pull request it is typically <number>/merge; github.head_ref names the PR source branch."
     points: 10
 
   - type: "true_false"
@@ -230,6 +230,5 @@ quiz:
       - name: Print Commit Hash
         run: echo "Commit is ${{ github.<BLANK> }}"
     expected: "sha"
-    explanation: "github.sha resolves to the full 40-character commit hash triggering
-      the workflow run."
+    explanation: "github.sha resolves to the run's commit SHA. For a pull_request run, this is usually the merge commit rather than the PR head commit."
     points: 10
