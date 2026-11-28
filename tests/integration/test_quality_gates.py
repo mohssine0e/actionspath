@@ -224,7 +224,7 @@ jobs:
         node: [18, 20]
     steps:
       - uses: actions/checkout@v4
-      - run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android
+      - run: df -h .
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
@@ -244,6 +244,8 @@ jobs:
         result = validate_boss_lab(workspace, lab)
         assert result.success, (number, [o.message for o in result.objectives if not o.passed])
     target = tmp_path / "2/.github/workflows/ci.yml"
+    target.write_text(samples[2].replace("- run: df -h .", "- run: echo 'df -h .'"))
+    assert not validate_boss_lab(tmp_path / "2", load_boss_lab(2)).success
     target.write_text(samples[2].replace("runs-on: ${{ matrix.os }}", "runs-on: ubuntu-latest"))
     assert not validate_boss_lab(tmp_path / "2", load_boss_lab(2)).success
 
@@ -310,9 +312,9 @@ runs:
     - id: scan
       shell: bash
       env:
-        TOKEN: ${{ inputs.token }}
+        SCAN_TOKEN: ${{ inputs.token }}
       run: |
-        ./scan.sh --token "$TOKEN"
+        bash scan.sh
         echo "url=https://example.com/report" >> "$GITHUB_OUTPUT"
 """)
     workflow = tmp_path / ".github/workflows/verify.yml"
@@ -325,10 +327,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/security-scan
         with:
-          token: ${{ secrets.SCAN_TOKEN }}
+          token: ${{ github.token }}
 """)
     assert validate_boss_lab(tmp_path, lab).success
-    action.write_text(action.read_text().replace('./scan.sh --token "$TOKEN"', 'echo scan'))
+    action.write_text(action.read_text().replace('bash scan.sh', 'echo scan'))
+    assert not validate_boss_lab(tmp_path, lab).success
+    action.write_text(action.read_text().replace('echo scan', 'bash scan.sh'))
+    (tmp_path / "scan.sh").unlink()
     assert not validate_boss_lab(tmp_path, lab).success
 
 

@@ -1,15 +1,16 @@
 lab:
   module: 6
   id: "boss-lab-06"
-  title: "Zero-Downtime Blue-Green & Canary Rollout"
+  title: "Progressive Canary Rollout"
   badge: "Master CI/CD Architect"
   difficulty: "Master (Level 6/6)"
   scenario_type: "enterprise_architect"
   briefing: |
     Architect the mission-critical core banking deployment pipeline across 6 objectives.
-    The rollout must route 10% traffic to canary, evaluate live error metrics, trigger automatic rollback
-    if any step fails, promote to 100% full rollout when all safety gates pass, lock production concurrency,
-    and execute an audit notification step.
+    Build a workflow that routes 10% traffic to a canary, checks an error threshold, attempts rollback
+    if a step fails, promotes only after the metric gate, preserves an active run with production
+    concurrency, and executes an audit notification step. Local grading checks the workflow structure;
+    it does not run a router or verify live metrics.
 
   reflection:
     why: "A canary sends limited traffic first, checks telemetry, and rolls back on failure before full promotion."
@@ -56,7 +57,7 @@ lab:
           message: "Must execute router step setting canary traffic to 10%."
 
     - id: "automated-metric-gate"
-      title: "Evaluate live error rate threshold before promotion"
+      title: "Add an error-rate check before promotion"
       hint: "Configure metric evaluation step to run './check-metrics.sh --max-error-rate 0.001'."
       file: ".github/workflows/ci.yml"
       assertions:

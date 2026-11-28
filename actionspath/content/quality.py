@@ -11,7 +11,7 @@ import yaml
 
 ASSERTION_RULES = {
     "equals", "value", "contains", "not_contains", "exists", "absent",
-    "matches_regex", "has_step_using", "has_step_with_run", "has_step_with_if",
+    "matches_regex", "has_step_using", "has_step_with_run", "has_step_run_regex", "has_step_with_if",
     "paths_include_exclude", "same_step", "forbid_text_recursive", "step_using_with",
     "forbid_run_text", "step_order", "step_run_order", "text_order",
 }
@@ -37,7 +37,7 @@ def check_assertions(file: Path, owner: str, assertions: Any) -> list[str]:
             issues.append(f"{label} needs exactly one supported rule")
             continue
         rule = next(iter(rules))
-        if rule in {"matches_regex", "forbid_text_recursive", "forbid_run_text"}:
+        if rule in {"matches_regex", "has_step_run_regex", "forbid_text_recursive", "forbid_run_text"}:
             try:
                 re.compile(assertion[rule])
             except (re.error, TypeError):

@@ -829,6 +829,15 @@ def check_yaml_assertion(
             return False, f"Steps list at '{path}' is missing a step using '{assertion['has_step_using']}'."
 
     # 6. Steps list checking: has_step_with_run
+    if "has_step_run_regex" in assertion:
+        pattern = assertion["has_step_run_regex"]
+        if not isinstance(val, list) or not any(
+            isinstance(step, dict) and isinstance(step.get("run"), str)
+            and re.search(pattern, step["run"])
+            for step in val
+        ):
+            return False, f"Steps list at '{path}' has no run step matching {pattern!r}."
+
     if "has_step_with_run" in assertion:
         target_run = assertion["has_step_with_run"].lower()
         if not isinstance(val, list):

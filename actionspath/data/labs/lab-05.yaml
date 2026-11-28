@@ -1,19 +1,19 @@
 lab:
   module: 5
   id: "boss-lab-05"
-  title: "The Internal Developer Platform (IDP)"
+  title: "The Composite Audit Action"
   badge: "Platform Tooling Engineer"
   difficulty: "Expert (Level 5/6)"
   scenario_type: "greenfield_build"
   briefing: |
-    As platform engineer, your task is to author a reusable Composite Action in '.github/actions/security-scan/action.yml'
-    from scratch and invoke it from a caller workflow in '.github/workflows/verify.yml'.
-    The action must declare typed inputs, execute composite steps with bash shell, export an output URL,
-    and be invoked cleanly from the caller workflow across 5 objectives.
+    Author a reusable Composite Action in '.github/actions/security-scan/action.yml' and invoke it
+    from '.github/workflows/verify.yml'. Wrap the supplied 'scan.sh' synthetic policy check,
+    pass a token through the action input without logging it, and export a demo report URL.
+    This lab checks action wiring and workflow structure; it does not perform vulnerability scanning.
 
   reflection:
-    why: "A composite action makes the scan reusable; required inputs and a produced output define its caller contract."
-    failure: "A placeholder scan or missing token can appear successful while doing no security work."
+    why: "A composite action packages the supplied policy check; required inputs and a produced output define its caller contract."
+    failure: "A missing script or token leaves the action unable to run even if metadata looks complete."
     alternative: "Use a reusable workflow when the scan needs its own job, runner, or permissions."
 
   simulated_log: |
@@ -23,6 +23,15 @@ lab:
     2026-11-23T21:40:03.002Z ##[error]Composite action contract violated.
 
   initial_files:
+    "scan.sh": |
+      #!/usr/bin/env bash
+      set -euo pipefail
+      : "${SCAN_TOKEN:?provide a synthetic token through the action input}"
+      grep -q '^ALLOW$' sample-policy.txt
+
+    "sample-policy.txt": |
+      ALLOW
+
     ".github/actions/security-scan/action.yml": |
       name: 'Security Scan Action'
       description: 'Run automated vulnerability scan'
@@ -84,6 +93,9 @@ lab:
         - path: "runs.steps"
           has_step_with_run: "GITHUB_OUTPUT"
           message: "A composite step must write its report URL to GITHUB_OUTPUT."
+        - path: "runs.steps"
+          has_step_with_run: "bash scan.sh"
+          message: "Run the supplied synthetic policy check with bash scan.sh."
 
     - id: "caller-local-invocation"
       title: "Invoke local composite action in verify.yml using ./.github/actions/security-scan"

@@ -1,27 +1,26 @@
 lab:
   module: 2
   id: "boss-lab-02"
-  title: "The 5x Pipeline Accelerator"
+  title: "The Pipeline Performance Audit"
   badge: "Runner & Matrix Specialist"
   difficulty: "Elementary (Level 2/6)"
   scenario_type: "performance_audit"
   briefing: |
-    Acme's engineering team complains that CI builds take over 25 minutes. Deep Docker image builds
-    routinely crash with 'ENOSPC: No space left on device', while multi-version testing runs sequentially.
-    Optimize this workflow across 4 objectives by reclaiming disk space, adding a 2D matrix,
-    disabling fail-fast, and implementing lockfile caching.
+    Acme's engineering team complains that CI builds take over 25 minutes. Runner disk pressure
+    is poorly understood, and multi-version testing runs sequentially. Improve observability and
+    iteration across four objectives: inspect disk capacity, add a 2D matrix, keep all matrix results,
+    and use lockfile-based caching. Measure the result before claiming a speedup.
 
   reflection:
-    why: "A matrix fans out tests while caching and cleanup reduce repeated runner work."
-    failure: "A single serial job makes the pipeline slow and can run out of disk."
-    alternative: "Use separate jobs for the most expensive test groups when a full matrix is wasteful."
+    why: "A matrix makes versions eligible to run in parallel; caching may reduce repeat downloads, while disk inspection shows whether capacity is the real constraint."
+    failure: "A single serial job delays feedback, and blind cleanup hides the actual source of disk pressure."
+    alternative: "Use a smaller matrix or separate expensive test groups when runner capacity is limited."
 
   simulated_log: |
-    2026-11-23T21:05:12.890Z ##[group]Run docker build -t app:latest .
-    2026-11-23T21:08:45.102Z Step 14/22 : COPY vendor/ .
-    2026-11-23T21:09:01.442Z write /var/lib/docker/overlay2/...: no space left on device
-    2026-11-23T21:09:01.443Z ##[error]Error: Process completed with exit code 1 (ENOSPC).
-    2026-11-23T21:09:01.444Z Available disk space on runner: 12.4 MB / 75 GB
+    2026-11-23T21:05:12.890Z ##[group]Run npm install && npm test
+    2026-11-23T21:21:45.102Z Installing dependencies for the only configured Node version...
+    2026-11-23T21:30:01.442Z Tests finished after a long serial run.
+    2026-11-23T21:30:01.443Z ##[warning]Runner disk usage was not recorded; inspect it before proposing cleanup.
 
   initial_files:
     ".github/workflows/ci.yml": |
@@ -40,14 +39,15 @@ lab:
                 npm test
 
   objectives:
+    # Stable ID retained for existing learner progress after replacing unsafe cleanup.
     - id: "add-disk-reclaim"
-      title: "Add a disk reclaim step removing pre-installed .NET and Android SDKs"
-      hint: "Add a step running: sudo rm -rf /usr/share/dotnet /usr/local/lib/android"
+      title: "Inspect free disk capacity in the build job"
+      hint: "Add a step running: df -h . (this observes disk capacity without deleting runner files)."
       file: ".github/workflows/ci.yml"
       assertions:
         - path: "jobs.slow-build.steps"
-          has_step_with_run: "rm -rf /usr/share/dotnet /usr/local/lib/android"
-          message: "Job must remove the .NET and Android SDK directories in its disk cleanup step."
+          has_step_run_regex: '(?m)^\s*df\s+-h\s+\.\s*$'
+          message: "Record disk capacity with df -h . before deciding whether cleanup is needed."
 
     - id: "configure-matrix"
       title: "Parallelize test job into an OS and Node matrix"

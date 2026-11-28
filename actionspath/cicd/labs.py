@@ -15,7 +15,7 @@ from ruamel.yaml.error import YAMLError
 from actionspath.cicd.validator import _load_yaml, check_yaml_assertion, validate_workflow
 
 
-def validate_composite_action(data: Any, require_security_scan: bool = False) -> Optional[str]:
+def validate_composite_action(data: Any, require_security_scan: bool = False, workspace: Optional[Path] = None) -> Optional[str]:
     """Check the basic composite action contract before objective assertions."""
     if not isinstance(data, dict):
         return "Action metadata must be a YAML mapping"
@@ -33,6 +33,12 @@ def validate_composite_action(data: Any, require_security_scan: bool = False) ->
     # A scan wrapper must actually invoke a scanner and connect its declared
     # output to a step that produces it. An echo-only placeholder is not a scan.
     if require_security_scan:
+        if workspace is not None:
+            root = workspace.resolve()
+            for relative in ("scan.sh", "sample-policy.txt"):
+                target = (root / relative).resolve()
+                if not target.is_relative_to(root) or not target.is_file():
+                    return f"Supplied synthetic scan fixture {relative} is missing or outside the lab workspace"
         inputs = data.get("inputs", {})
         if not isinstance(inputs, dict) or not isinstance(inputs.get("token"), dict) or inputs["token"].get("required") is not True:
             return "Security scan action needs a required token input"
@@ -49,6 +55,12 @@ def validate_composite_action(data: Any, require_security_scan: bool = False) ->
             return "Composite action needs a scanner command or action, not only echo placeholders"
         if "inputs.token" not in str(steps):
             return "Composite steps must use the required token input"
+        if not any(
+            isinstance(step, dict) and "bash scan.sh" in str(step.get("run", ""))
+            and "inputs.token" in str(step.get("env", {}).get("SCAN_TOKEN", ""))
+            for step in steps
+        ):
+            return "Run bash scan.sh with SCAN_TOKEN mapped from the token input in the same step"
     return None
 
 
@@ -256,7 +268,7 @@ def validate_boss_lab(workspace: Path, lab: BossLab) -> BossLabValidationResult:
                 )
                 continue
         elif target_file_rel.startswith(".github/actions/") and target_file_rel.endswith(("action.yml", "action.yaml")):
-            action_error = validate_composite_action(parsed_data, require_security_scan=lab.module == 5)
+            action_error = validate_composite_action(parsed_data, require_security_scan=lab.module == 5, workspace=workspace)
             if action_error:
                 all_passed = False
                 objective_results.append(ObjectiveResult(obj_id, obj_title, False, action_error, obj_hint))
