@@ -84,7 +84,7 @@ concepts:
 
     **Key insight:** A prebuilt image can save build time when repeated pulls are cheaper than building it for each run; measure this with your runner setup.
   key_points:
-  - "image: Dockerfile builds the container from scratch on each run"
+  - "image: Dockerfile requires a build on the runner; available Docker cache can affect its duration"
   - "image: docker://... pulls a prebuilt image; download time depends on image size and cache"
   - "Docker actions are strictly limited to Linux runners"
 

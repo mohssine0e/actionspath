@@ -202,8 +202,7 @@ quiz:
     points: 10
   - id: q-fill-act-secret-file
     type: fill_yaml
-    question: Which flag is passed to the 'act' CLI to read simulated secrets 
-      from a local .env file?
+    question: Which local file name fills the blank so act reads simulated secrets through --secret-file?
     yaml_template: "$ act --secret-file __________\n"
     expected: .secrets
     explanation: "'--secret-file .secrets' instructs act to inject local dummy credentials

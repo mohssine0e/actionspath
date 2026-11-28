@@ -143,16 +143,14 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch29-q01"
-    question: "Which of the following is considered one of the Four Golden Signals
-      of CI/CD pipeline health?"
+    question: "Which metric reveals how long a CI job waited for a runner before execution?"
     options:
     - "Queue Time (time spent waiting for an available runner)"
     - "Git author email length"
     - "Repository disk size"
     - "Number of open pull requests"
     correct: "Queue Time (time spent waiting for an available runner)"
-    explanation: "Queue time measures infrastructure availability and capacity bottlenecks
-      before jobs even begin."
+    explanation: "Queue time measures the delay before a runner starts a job. The established Four Golden Signals for services are latency, traffic, errors and saturation; queue time is a useful CI metric, not one of those four."
     points: 10
 
   - type: "true_false"

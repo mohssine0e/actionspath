@@ -48,7 +48,7 @@ concepts:
     **Key insight:** A job referencing an environment waits only for protection rules actually configured on that environment. Naming an environment alone does not create an approval gate. Availability of rules depends on repository visibility and plan.
   key_points:
   - "Environments represent target deployment targets (production, staging, qa)"
-  - "Pauses execution until required manual approvals or timers are met"
+  - "Applies required approvals or wait timers when those protection rules are configured"
   - "Associates environment-scoped secrets and tracks deployment history"
 
 - title: "Protection Rules: Reviewers and Wait Timers"

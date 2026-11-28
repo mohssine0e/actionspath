@@ -89,7 +89,7 @@ concepts:
   key_points:
   - "Workflows require 'permissions: id-token: write' to issue OIDC tokens"
   - "The token carries cryptographically signed claims including repo and branch"
-  - "Cloud trust policies restrict access to exact repository subjects"
+  - "Cloud trust policies can match subject and other claims to restrict which jobs assume a role"
   - "Gotcha: Unspecified token scopes become none; include contents: read when checkout needs it"
 
 - title: "Real-World OIDC: AWS & GCP"
