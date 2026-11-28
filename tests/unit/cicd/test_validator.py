@@ -1,6 +1,8 @@
 """Unit tests for workflow validator and DAG cycle detection."""
 
 import pytest
+from subprocess import CompletedProcess
+from unittest.mock import patch
 from actionspath.cicd.validator import (
     validate_yaml_syntax,
     validate_workflow_structure,
@@ -8,6 +10,7 @@ from actionspath.cicd.validator import (
     validate_workflow,
     execute_command,
     validate_output,
+    validate_command_output,
 )
 
 
@@ -112,6 +115,15 @@ def test_execute_command_and_validate_output():
     assert "Hello ActionsPath" in res.output
     assert validate_output(res.output, "Hello") is True
     assert validate_output(res.output, "NotInOutput") is False
+
+
+def test_expected_text_does_not_hide_failed_command():
+    with patch("actionspath.cicd.validator.subprocess.run", return_value=CompletedProcess(
+        args="which act", returncode=127, stdout="act runner CLI\n", stderr=""
+    )):
+        result = validate_command_output("which act", expected_contains="act")
+    assert not result.success
+    assert "exit code 127" in result.message
 
 
 def test_sanitize_command_blocks_interactive():

@@ -1,13 +1,13 @@
 chapter:
   number: 27
   title: "Blue-Green Deployment Strategies"
-  description: "Achieve zero-downtime releases by orchestrating parallel Blue and
-    Green environments, routing traffic at the load balancer, and rolling back instantaneously."
+  description: "Reduce deployment interruption by preparing parallel Blue and Green
+    environments, switching traffic after checks, and retaining a rollback target."
 
 concepts:
 - title: "The Blue-Green Architecture: Zero Downtime"
   content: |
-    Deploying directly onto active production servers risks brief outages, broken sessions, and database migrations crashing mid-flight. **Blue-Green Deployments** eliminate downtime entirely.
+    Deploying directly onto active production servers risks outages and broken sessions. **Blue-Green Deployments** prepare a second environment so traffic can move after checks. Real cutovers still need connection draining, data compatibility and a recovery plan.
 
     **The Twin Stage Theaters Analogy**
 
@@ -24,11 +24,11 @@ concepts:
                                             ──► [ GREEN Environment (Live v1.1 Active) ]
     ```
 
-    **Key insight:** At no point is production offline; the switch happens instantaneously at the router or load balancer level.
+    **Key insight:** The strategy can reduce interruption, but routing propagation and in-flight requests mean a cutover is not necessarily instantaneous or disruption-free.
   key_points:
   - "Maintains two identical production environments: Blue (active) and Green (idle)"
   - "New code deploys to the idle environment and undergoes smoke tests"
-  - "Traffic switches instantaneously at the load balancer or DNS router"
+  - "Traffic switching needs routing, connection and session behavior to be checked"
 
   diagram:
     type: state_flow
@@ -89,13 +89,13 @@ concepts:
   key_points:
   - "Deploy to the idle slot without affecting active customer traffic"
   - "Run automated synthetic probes and smoke tests against the idle slot"
-  - "Flip router target only after health checks report 100% healthy"
+  - "Switch traffic only after relevant health checks and smoke tests pass"
 
 - title: "Instant Rollback Architecture"
   content: |
     If error rates spike or an unexpected bug surfaces minutes after switching traffic, you don't need to rebuild or recompile previous code.
 
-    **The 200-Millisecond Rollback:**
+    **A Fast Rollback Path:**
     Because the previous environment (Blue) is still running intact, rolling back is as simple as flipping the router target back to Blue:
 
     ```yaml
@@ -107,10 +107,10 @@ concepts:
     **Decommissioning:**
     Only shut down or recycle the old environment after a designated observation window (e.g. 2 hours or overnight) has elapsed without incident.
 
-    **Key insight:** Reverting a router switch takes milliseconds, whereas rebuilding an old release takes 10+ minutes.
+    **Key insight:** Retaining Blue can make rollback faster, provided the previous version remains compatible with current data and external systems. Measure your actual routing and recovery time.
   key_points:
-  - "Keep the previous environment alive as an instant rollback standby"
-  - "Rollback requires only re-pointing the load balancer (takes <1 second)"
+  - "Keep the previous environment available as a rollback target during observation"
+  - "Rollback may require routing changes, connection draining and data compatibility checks"
   - "Only decommission the standby environment after an observation window"
 
 command_practice:
@@ -192,13 +192,12 @@ quiz:
     question: "What is the primary operational advantage of Blue-Green deployments
       over in-place rolling restarts?"
     options:
-    - "Zero downtime and instantaneous rollback via load balancer target switching"
+    - "A prepared standby environment and a faster routing-based rollback path"
     - "Requires 50% fewer servers"
     - "Bypasses the need for integration testing"
     - "Eliminates database schema changes"
-    correct: "Zero downtime and instantaneous rollback via load balancer target switching"
-    explanation: "Deploying to an idle environment allows full pre-validation and
-      instantaneous traffic switching without downtime."
+    correct: "A prepared standby environment and a faster routing-based rollback path"
+    explanation: "The idle environment can be checked before cutover and retained for rollback. Actual interruption and recovery time depend on routing, active connections and data compatibility."
     points: 10
 
   - type: "true_false"
@@ -206,8 +205,7 @@ quiz:
     question: "In a Blue-Green deployment, the previous environment should be deleted
       immediately after traffic is switched."
     correct: false
-    explanation: "The previous environment is kept alive as an instant rollback target
-      in case defects appear after cutover."
+    explanation: "Keep the previous environment available during an observation period, then retire it after recovery needs and data compatibility are checked."
     points: 10
 
   - type: "multiple_choice"
@@ -220,8 +218,7 @@ quiz:
     - "During initial git checkout"
     - "Only when a developer manually triggers them"
     correct: "Against the idle environment BEFORE the router switches traffic"
-    explanation: "Probing the idle environment guarantees the application is healthy
-      before real user traffic is routed to it."
+    explanation: "Probing the idle environment catches some failures before cutover, but cannot guarantee behavior under real traffic. Verify after switching too."
     points: 10
   - id: q-fill-failure-condition
     type: fill_yaml

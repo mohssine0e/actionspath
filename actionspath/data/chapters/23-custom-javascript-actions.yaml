@@ -11,7 +11,7 @@ concepts:
 
     **The Native App Analogy**
 
-    Docker actions require downloading images and booting container runtimes (10–30s startup latency). JavaScript actions run like native smartphone apps pre-installed on the device: they start instantly in under 100 milliseconds and run identically on Linux, macOS, and Windows.
+    Docker actions may need an image build or pull. JavaScript actions use the runner's supported Node.js runtime and can avoid that container startup, though actual startup time and platform behavior depend on the action and runner.
 
     ```
     ┌────────────────────────────────────────────────────────┐
@@ -25,14 +25,14 @@ concepts:
     ```
 
     **Key advantages:**
-    - **Zero startup delay:** No container pull or OS virtualization required.
+    - **No Docker image startup:** The action runs through the supported Node.js runtime.
     - **Cross-platform:** Works out of the box on Linux, Windows, and macOS.
     - **Rich ecosystem:** Access to the full npm ecosystem and Octokit GitHub API client.
 
     **Key insight:** Always target modern Node versions (`using: 'node24'`); legacy runtimes such as `node16` should be updated.
   key_points:
   - "JavaScript actions execute directly in the runner's embedded Node.js engine"
-  - "Instant startup with zero Docker overhead"
+  - "No Docker image pull or build is needed for a JavaScript action"
   - "Cross-platform support across Linux, macOS, and Windows runners"
 
 - title: "The Actions Toolkit: `@actions/core` & `@actions/github`"
@@ -78,7 +78,7 @@ concepts:
 
 - title: "Bundling Standalone Artifacts with `@vercel/ncc`"
   content: |
-    Workflows cannot run `npm install` on your custom action at runtime—it would be too slow and fragile. The action must be distributed with all its dependencies pre-bundled.
+    A JavaScript action needs its runtime dependencies available when the runner executes it. Committing a bundle is a common way to avoid runtime installation and keep the published action self-contained.
 
     **The `@vercel/ncc` Compiler:**
     NCC compiles your TypeScript/JavaScript source code and all referenced `node_modules` into a single standalone JavaScript file (`dist/index.js`):
@@ -90,9 +90,9 @@ concepts:
 
     Your repository commits `action.yml` and `dist/index.js`. The runner executes `dist/index.js` directly with zero external dependency lookups.
 
-    **Key insight:** Bundling with `ncc` guarantees the action has zero runtime dependencies and cannot break if external npm packages are updated or deleted.
+    **Key insight:** Bundling reduces external package lookups at action runtime, but the bundle and runner runtime still need testing and updates.
   key_points:
-  - "Custom actions must not require runtime npm install"
+  - "A committed bundle avoids a separate runtime npm install step"
   - "ncc packages TypeScript/JS and all node_modules into a single dist/index.js"
   - "Commit the bundled dist/index.js alongside action.yml"
 

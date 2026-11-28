@@ -17,14 +17,14 @@ concepts:
     TRADITIONAL CI DEBUGGING (SLUGGISH & NOISY):
     Edit YAML ──► git commit ──► git push ──► Wait for GitHub Queue ──► Fail (Repeat ×15)
 
-    LOCAL FAST-LOOP WITH ACT (INSTANT ITERATION):
-    Edit YAML ──► run 'act' locally on Docker ──► Immediate Feedback in 3 seconds!
+    LOCAL FEEDBACK WITH ACT:
+    Edit YAML ──► run 'act' locally with Docker ──► inspect output
     ```
 
     **What is `act`?**
     `act` (by Nektos) is a tool that reads your `.github/workflows/` files, mounts your local repository into local Docker containers mimicking GitHub-hosted runners, and executes jobs locally on your machine.
 
-    **Key insight:** Running workflows locally eliminates noisy commit histories and shortens feedback loops from minutes to seconds.
+    **Key insight:** Local runs can shorten feedback loops. They may still take time to start containers and download images, and they do not reproduce every GitHub-hosted feature.
   key_points:
   - "act executes GitHub Actions workflows locally using Docker"
   - "Eliminates embarrassing 'fix ci', 'test ci 2' commit spam"
@@ -64,7 +64,7 @@ concepts:
   key_points:
   - "Run specific jobs with 'act -j <job_name>'"
   - "Simulate events like pull_request or release"
-  - "Use 'act -n' for instant dry-run syntax verification"
+  - "Use 'act -n' to inspect a local dry run; use actionlint for dedicated workflow syntax checks"
 
 - title: "Mocking Secrets and Event Payloads"
   content: |
@@ -85,9 +85,9 @@ concepts:
     act pull_request -e event.json
     ```
 
-    **Key insight:** Store development credentials in a `.secrets` file (added to `.gitignore`) so local workflow runs can test external service integrations safely.
+    **Key insight:** Use disposable synthetic values for course exercises. A local `act` run executes workflow commands on your machine through Docker; an ignored `.secrets` file is still a real credential file that needs protection.
   key_points:
-  - "Mock secrets via 'act -s KEY=val' or '--secret-file .secrets'"
+  - "Pass synthetic test values via 'act -s KEY=val' or '--secret-file .secrets'"
   - "Always add .secrets to .gitignore to prevent accidental leakage"
   - "Pass simulated GitHub webhook payloads with '-e event.json'"
 
@@ -98,10 +98,10 @@ command_practice:
     Inspect the `act` CLI runner availability in your terminal.
 
     This is useful to verify the local testing harness, enabling rapid workflow debugging without pushing commits.
-  command_hint: "which act 2>/dev/null || echo \"act runner CLI\""
+  command_hint: "which act"
   validation:
     type: "command_output"
-    command: "which act 2>/dev/null || echo 'act runner CLI'"
+    command: "which act"
     expected_contains: "act"
   points: 10
 

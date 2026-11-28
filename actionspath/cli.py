@@ -674,6 +674,12 @@ def get_practice_hint(practice: dict, result) -> str:
     if "hint" in practice:
         return practice["hint"]
 
+    command_hint = practice.get("command_hint", "")
+    if command_hint == "which aws" and not result.success:
+        return "AWS CLI is unavailable here. Install it to run this check, or skip this practice and continue the lesson."
+    if command_hint == "which act" and not result.success:
+        return "act is unavailable here. Install it to run this check, or skip this practice and continue the lesson."
+
     # Generate basic hints based on validation result
     validation = practice.get("validation", {})
     expected = validation.get("expected_contains", "")

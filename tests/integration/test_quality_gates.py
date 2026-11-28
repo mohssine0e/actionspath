@@ -92,7 +92,7 @@ def test_scenario_repairs_reject_plausible_wrong_edits(tmp_path, chapter, scenar
     (4, "fix-nested-expressions", "${{ github.sha }}", "github.sha", "github.ref"),
     (11, "fix-artifact-name-mismatch", "name: frontend-bundle", "name: web-bundle", "name: other-bundle"),
     (16, "fix-inline-secret-injection", "- run: ./deploy.sh --token ${{ secrets.DEPLOY_TOKEN }}",
-     "- env:\n          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}\n        run: ./deploy.sh --token \"$DEPLOY_TOKEN\"",
+     "- env:\n          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}\n        run: ./deploy.sh",
      "- run: ./deploy.sh --token ${{ secrets.DEPLOY_TOKEN }} # unsafe"),
     (16, "mask-dynamic-api-token", 'echo "TEMP_KEY=$TEMP_KEY" >> "$GITHUB_ENV"',
      'echo "::add-mask::$TEMP_KEY"\n          echo "TEMP_KEY=$TEMP_KEY" >> "$GITHUB_ENV"',

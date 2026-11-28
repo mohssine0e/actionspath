@@ -45,21 +45,24 @@ concepts:
       cancel-in-progress: true
     ```
 
-    **Standard Production Deploy Pattern (FIFO Queue):**
-    For production deployments, you never cancel an active rollout midway through. Instead, queue incoming runs sequentially:
+    **Production Deploy Pattern (Preserve Active Run):**
+    Avoid canceling an active rollout midway through:
 
     ```yaml
     concurrency:
       group: production-deployment
-      cancel-in-progress: false   # Queues the new run until current finishes
+      cancel-in-progress: false   # Keep the active deployment running
     ```
 
-    **Key insight:** Use `cancel-in-progress: true` for ephemeral test runs on PRs, and `cancel-in-progress: false` for sensitive stateful deployments.
+    Only one run may be pending in this group by default; a newer pending run replaces it. Current GitHub Actions also supports `queue: max` to retain up to 100 pending runs, but the course's installed static checker may not recognize that newer setting yet. A full queue cancels additional runs. Waiting order may differ from dispatch order.
+
+    **Key insight:** Use `cancel-in-progress: true` for disposable PR checks. Disable cancellation to preserve an active deployment, and check pending-run policy before assuming that every deployment will execute.
   key_points:
   - "group: sets the mutual exclusion key (e.g. ${{ github.workflow }}-${{ github.ref
     }})"
   - "cancel-in-progress: true aborts any currently running instance in that group"
-  - "cancel-in-progress: false queues pending runs sequentially"
+  - "cancel-in-progress: false preserves the active run, but does not preserve older pending runs by itself"
+  - "queue: max retains up to 100 pending runs; a full queue cancels new runs"
 
 - title: "Workflow-Level vs Job-Level Concurrency"
   content: |
@@ -97,20 +100,19 @@ concepts:
     **Key insight:** Scoping concurrency to specific jobs lets test suites run at maximum concurrency while safely locking deployments.
   key_points:
   - "Top-level concurrency applies mutual exclusion to the entire workflow"
-  - "Job-level concurrency serializes only the critical job (e.g. deploy)"
+  - "Job-level concurrency applies only to the selected job (e.g. deploy)"
   - "Use ${{ github.head_ref || github.run_id }} to isolate PRs from main branch runs"
 
 command_practice:
 - id: "cmd-01"
   title: "Inspect Current Git Reference"
   instructions: |
-    Inspect the current Git reference name.
-
-    This is useful so as to partition workflow runs into per-branch concurrency groups using `${{ github.ref }}`.
-  command_hint: "git symbolic-ref --short HEAD"
+    Use Git to inspect a sample branch name, then compare it with the full ref
+    GitHub provides in `${{ github.ref }}` (for example `refs/heads/main`).
+  command_hint: "git check-ref-format --branch main"
   validation:
     type: "command_output"
-    command: "git symbolic-ref --short HEAD"
+    command: "git check-ref-format --branch main"
     expected_contains: "main"
   points: 10
 
@@ -153,7 +155,7 @@ scenarios:
   title: "Serialize Production Deployments"
   description: |
     Deployments are colliding on the production server. Add job-level concurrency to the `deploy` job with:
-    `group: production-deploy` and `cancel-in-progress: false` to ensure deployments queue sequentially.
+    `group: production-deploy` and `cancel-in-progress: false` to preserve an active deployment. GitHub still replaces older pending runs by default.
   manifest: |
     name: Delivery
     on:
@@ -166,7 +168,7 @@ scenarios:
           - run: echo "Deploying sequentially..."
   hints:
   - "Add 'concurrency:' directly under the 'deploy:' job."
-  - "Set 'group: production-deploy' and 'cancel-in-progress: false'."
+  - "Set 'group: production-deploy' and 'cancel-in-progress: false'. This does not retain every pending deployment."
   solution_validation:
     type: "workflow"
     file: ".github/workflows/ci.yml"
@@ -176,7 +178,7 @@ scenarios:
       message: Use the production-deploy concurrency group.
     - path: jobs.deploy.concurrency.cancel-in-progress
       equals: false
-      message: Queue deployments instead of canceling an active one.
+      message: Keep the active deployment running.
   points: 25
 
 quiz:

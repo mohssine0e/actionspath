@@ -33,11 +33,10 @@ concepts:
     └────────────────────────────────────────────────────────┘
     ```
 
-    **Key insight:** CodeQL tracks data flow from untrusted user inputs (sources) to dangerous execution functions (sinks) across functions and files.
+    **Key insight:** CodeQL can track data flow from untrusted inputs to dangerous operations. Its findings depend on the supported language, enabled queries and analyzed code.
   key_points:
   - "CodeQL models source code as a database to find semantic vulnerabilities"
-  - "Identifies zero-days, SQL injections, Cross-Site Scripting (XSS), and memory
-    leaks"
+  - "Can identify supported vulnerability patterns such as injection and cross-site scripting"
   - "Automates pull request security scans before merge"
 
 - title: "The CodeQL Workflow Sequence"
@@ -52,7 +51,7 @@ concepts:
       pull_request:
         branches: [main]
       schedule:
-        - cron: '0 6 * * 1'   # Weekly scan for newly discovered CVEs
+        - cron: '0 6 * * 1'   # Reanalyze code weekly with current queries
 
     permissions:
       actions: read
@@ -71,20 +70,19 @@ concepts:
             with:
               languages: python
 
-          # Step 2: Autobuild (required for compiled languages: C++, Go, Java)
-          - name: Perform Autobuild
-            uses: github/codeql-action/autobuild@v3
+          # Python does not need an autobuild step. Compiled languages
+          # may use autobuild or a configured manual build mode.
 
-          # Step 3: Run analysis queries and upload results
+          # Step 2: Run analysis queries and upload results
           - name: Perform CodeQL Analysis
             uses: github/codeql-action/analyze@v3
     ```
 
-    **Key insight:** `security-events: write` permission is mandatory so the runner can upload findings into the GitHub repository's Security Alerts dashboard.
+    **Key insight:** Advanced CodeQL workflows need permission to upload results. A scheduled scan reruns the current queries; it does not simply look up newly disclosed CVEs.
   key_points:
-  - "The three-step sequence: init -> autobuild -> analyze"
+  - "For Python, initialize CodeQL and analyze; choose an appropriate build mode for compiled languages"
   - "Requires 'permissions: security-events: write'"
-  - "Weekly schedule cron scans find vulnerabilities disclosed after code was merged"
+  - "A scheduled scan can find issues after merge as query packs and source code change"
 
 - title: "Query Suites and SARIF Reports"
   content: |
@@ -207,11 +205,10 @@ quiz:
 
   - type: "true_false"
     id: "ch19-q02"
-    question: "CodeQL requires a build step (autobuild or custom build) for compiled
-      languages like Go, Java, and C++."
-    correct: true
-    explanation: "Compiled languages require CodeQL to observe the compiler invocation
-      during build to extract semantic AST data."
+    question: "Every CodeQL scan of a compiled language requires an autobuild or manual
+      build step."
+    correct: false
+    explanation: "CodeQL supports a no-build mode for some compiled languages. Choose a build mode supported by the language and project; Python does not need autobuild."
     points: 10
 
   - type: "multiple_choice"

@@ -102,9 +102,9 @@ concepts:
         SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}
     ```
 
-    **Key insight:** Never execute ChatOps commands without validating that the author is an authorized repository member or owner.
+    **Key insight:** The association check in this introductory example filters obvious outsiders. For a privileged deployment, check the commenter's current repository permission through GitHub's API, restrict the requested target, and use a protected environment. A comment label alone does not establish deployment authorization.
   key_points:
-  - "Verify author_association is 'MEMBER' or 'OWNER' before executing commands"
+  - "Filter obvious outsiders with author_association; verify current repository permission for privileged commands"
   - "Prevent untrusted external contributors from triggering operational pipelines"
   - "Broadcast start and finish statuses to Slack or Discord webhooks"
 

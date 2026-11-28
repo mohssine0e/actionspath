@@ -260,7 +260,8 @@ class TestAcceptanceGatePractices:
     """Every practice command across all chapters must execute cleanly in its workspace."""
 
     def test_all_chapter_practice_commands_pass(self, tmp_path):
-        """Verify all 31 practice commands execute in the practice workspace and pass validation."""
+        """Verify practice commands pass, or report an unavailable optional tool."""
+        import shutil
         from actionspath.cicd.workspace import WorkspaceManager
         from actionspath.cicd.validator import execute_command, validate_practice_attempt
         from actionspath.cli import prepare_practice_workspace
@@ -277,6 +278,10 @@ class TestAcceptanceGatePractices:
             for p in practices:
                 cmd = p.get("command_hint")
                 result = execute_command(cmd, cwd=ws)
+                if cmd in ("which aws", "which act") and shutil.which(cmd.split()[1]) is None:
+                    assert not result.success, f"{cf.name} accepted an unavailable tool"
+                    assert not validate_practice_attempt(cmd, result, p["validation"])
+                    continue
                 assert result.success, f"{cf.name} practice {p.get('id')} failed with output: {result.output}"
                 assert validate_practice_attempt(cmd, result, p["validation"]), f"{cf.name} practice {p.get('id')} did not satisfy its check: {result.output}"
 

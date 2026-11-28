@@ -16,7 +16,7 @@ concepts:
 
     ```
     ┌────────────────────────────────────────────────────────┐
-    │ WORKFLOW TRACE SPAN (traceparent: 00-4bf92f3577b34da6) │
+    │ SAMPLE PIPELINE TIMELINE (instrumentation required)   │
     │                                                        │
     │ ├── Queue Time (Waiting for Runner): 45s               │
     │ ├── Job: Build & Test (Total: 4m 12s)                  │
@@ -31,30 +31,30 @@ concepts:
     **Key insight:** Tracing workflows reveals the exact steps causing build bloat and highlights flaky tests consuming runner budgets.
   key_points:
   - "Pipeline observability applies APM tracing and metrics to CI/CD workflows"
-  - "Tracks the Four Golden Signals of CI: Queue Time, Duration, Failure Rate, and
-    Cost"
+  - "Useful CI metrics include queue time, duration, failure rate and cost"
   - "Pinpoints bottlenecks and flaky tests across thousands of pipeline runs"
 
 - title: "OpenTelemetry & Trace Context"
   content: |
-    The industry standard for observability is **OpenTelemetry (OTel)**. GitHub Actions runners can emit distributed trace spans to backends like Honeycomb, Datadog, Lightstep, or Grafana Tempo.
+    **OpenTelemetry (OTel)** provides a standard way to represent and export traces. A GitHub Actions workflow needs instrumentation or a compatible exporter to emit useful spans; GitHub does not create an end-to-end application trace automatically.
 
     **Distributed Trace Propagation:**
-    When GitHub Actions kicks off a deployment to AWS or Kubernetes, the pipeline injects the W3C `traceparent` header.
-    This links the GitHub Actions build span directly to the cloud deployment span and subsequent production API requests in one single distributed trace!
+    Linking a CI span to a deployment or application span requires explicit propagation of a valid W3C `traceparent` value through those systems. A plain HTTP event with a duration field is a log or event, not a distributed trace span.
 
     ```yaml
-    - name: Send Deployment Trace Event
+    - name: Report Build Duration Locally
       run: |
-        curl -X POST https://api.honeycomb.io/v1/events/ci \
-          -H "X-Honeycomb-Team: ${{ secrets.HONEYCOMB_KEY }}" \
-          -d "{\"step\": \"compile\", \"duration_ms\": $SECONDS}"
+        started=$SECONDS
+        ./build.sh
+        echo "Build duration: $((SECONDS - started)) seconds" >> "$GITHUB_STEP_SUMMARY"
     ```
 
-    **Key insight:** Distributed trace context connects the developer commit to the CI build and down to the running production container.
+    This example records timing in the run summary. An OTel exporter and trace-context propagation are additional setup.
+
+    **Key insight:** Measure CI first; use a real exporter and context propagation only when cross-system traces will help diagnosis.
   key_points:
   - "OpenTelemetry standardizes trace spans for workflows, jobs, and steps"
-  - "W3C traceparent headers link CI traces to cloud application traces"
+  - "W3C traceparent can link spans when each system propagates and records the context"
   - "Enables deep latency comparisons across branches and pull requests"
 
 - title: "Detecting Flaky Tests and SLA Bottlenecks"
@@ -157,11 +157,10 @@ quiz:
 
   - type: "true_false"
     id: "ch29-q02"
-    question: "OpenTelemetry trace context allows you to link CI build spans directly
-      to production cloud deployment spans."
+    question: "A CI span can be linked to a deployment span when both systems propagate
+      and record compatible trace context."
     correct: true
-    explanation: "Using standard traceparent headers, traces flow seamlessly from
-      CI execution into cloud infrastructure."
+    explanation: "Trace context can link spans, but the workflow, deployment tool and target service all need appropriate instrumentation and propagation."
     points: 10
 
   - type: "multiple_choice"

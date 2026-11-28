@@ -11,7 +11,7 @@ concepts:
 
     **The Bank Air-Lock Analogy**
 
-    Anyone can enter the bank lobby (CI tests and staging), but opening the vault door (production) requires passing through a reinforced air-lock where two authorized bank managers must verify credentials and turn two physical keys simultaneously.
+    A production deployment can require an approval before its job starts. The reviewer rule, wait timer, and branch restriction must first be configured on that environment in repository settings.
 
     ```
     ┌────────────────────────────────────────────────────────┐
@@ -27,7 +27,7 @@ concepts:
     │   │ - Branch restriction: Must be 'main'         │     │
     │   └──────────────────────────────────────────────┘     │
     │                          │                             │
-    │              [Approved by Alice & Bob]                 │
+    │              [Approved by a required reviewer]        │
     │                          ▼                             │
     │   Job Steps Execute: Deploy to AWS Production          │
     └────────────────────────────────────────────────────────┘
@@ -45,7 +45,7 @@ concepts:
           - run: ./deploy-to-prod.sh
     ```
 
-    **Key insight:** Defining `environment: <name>` pauses job execution until all environment protection rules configured in the repository settings are satisfied.
+    **Key insight:** A job referencing an environment waits only for protection rules actually configured on that environment. Naming an environment alone does not create an approval gate. Availability of rules depends on repository visibility and plan.
   key_points:
   - "Environments represent target deployment targets (production, staging, qa)"
   - "Pauses execution until required manual approvals or timers are met"
@@ -56,7 +56,7 @@ concepts:
     Inside repository settings (Settings > Environments), administrators configure protection rules:
 
     **1. Required Reviewers:**
-    Specify individuals or teams who must manually review and approve the deployment. The workflow pauses in a "Waiting" state and sends email/Slack notifications.
+    Specify people or teams allowed to review a deployment. One approval from a required reviewer is sufficient; the rule does not require every listed reviewer to approve. Configure a separate restriction if authors must not approve their own deployments.
 
     **2. Wait Timer:**
     Enforces a mandatory delay (from 1 to 43,200 minutes) after the job is triggered before it starts executing. This allows automated tests in staging to run or provides a cooling-off window.
@@ -64,11 +64,11 @@ concepts:
     **3. Deployment Branches:**
     Restricts deployments so that only approved branches (e.g. `main` or `release/*`) can deploy to that environment. A feature branch pull request cannot accidentally deploy to production.
 
-    **Key insight:** Protection rules are configured securely in GitHub UI/API settings, preventing developers from bypassing gates by editing workflow YAML.
+    **Key insight:** Configure protection rules and permitted deployment branches in repository settings. Review repository permissions and administrator bypass settings as part of the release policy.
   key_points:
-  - "Required reviewers must click 'Review deployments' and Approve before execution"
+  - "When required reviewers are configured, one permitted reviewer can approve the waiting job"
   - "Wait timers enforce cooldown intervals before starting sensitive steps"
-  - "Deployment branch restrictions ensure production deploys only from main"
+  - "Deployment branch restrictions enforce the branch patterns configured for that environment"
 
 - title: "Dynamic Environment URLs"
   content: |
@@ -176,8 +176,7 @@ quiz:
     - "Inside the git commit message"
     - "In pyproject.toml"
     correct: "In GitHub repository Settings > Environments"
-    explanation: "Protection rules are repository admin settings, ensuring developers
-      cannot bypass approval rules by modifying workflow YAML."
+    explanation: "Protection rules are configured in repository environment settings. Their effectiveness also depends on who can change those settings or use an allowed bypass."
     points: 10
 
   - type: "true_false"
@@ -203,11 +202,11 @@ quiz:
     points: 10
   - id: q-fill-environment-name
     type: fill_yaml
-    question: Complete the job setting that binds deployment protection rules 
-      and manual approvals to a job.
+    question: Complete the job setting that links a job to an environment; configured
+      protection rules then apply.
     yaml_template: "jobs:\n  deploy:\n    runs-on: ubuntu-latest\n    __________:
       production\n"
     expected: environment
-    explanation: The 'environment:' keyword connects the job to deployment 
-      protection rules and environments.
+    explanation: The 'environment:' keyword links the job to an environment. An approval
+      is required only if its protection rule has been configured in repository settings.
     points: 10

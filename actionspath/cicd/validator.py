@@ -565,7 +565,7 @@ def validate_command_output(
         )
         output = result.stdout + result.stderr
 
-        if result.returncode != 0 and not expected_contains:
+        if result.returncode != 0:
             return ValidationResult(
                 success=False,
                 message=f"Command failed with exit code {result.returncode}",

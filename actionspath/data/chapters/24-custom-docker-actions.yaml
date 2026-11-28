@@ -52,9 +52,8 @@ concepts:
         - ${{ inputs.severity-level }}
     ```
 
-    **2. Environment Variables (`INPUT_*`):**
-    The runner automatically converts all declared inputs into uppercase environment variables prefixed with `INPUT_`:
-    - Input `scan-target` becomes `$INPUT_SCAN_TARGET` inside the container.
+    **2. Environment Variables:**
+    Docker action inputs are not automatically exposed as `INPUT_*` variables. Pass an input through `runs.args` or map it explicitly in `runs.env` in the action metadata before reading it inside the container.
 
     **3. Writing Step Outputs:**
     Just like in normal workflow steps, write outputs directly to the file at `"$GITHUB_OUTPUT"`:
@@ -63,9 +62,9 @@ concepts:
     echo "vulnerabilities_found=0" >> "$GITHUB_OUTPUT"
     ```
 
-    **Key insight:** Read inputs either from positional arguments (`$1`) or the `$INPUT_<NAME>` environment variable.
+    **Key insight:** For a Docker action, explicitly wire inputs to positional arguments or environment variables in `action.yml`.
   key_points:
-  - "Inputs are exposed as $INPUT_<UPPERCASE_NAME> environment variables"
+  - "Docker action inputs need an explicit args or env mapping in action metadata"
   - "args: passes values as positional CLI parameters to the container entrypoint"
   - "Write outputs to $GITHUB_OUTPUT inside the container"
 
@@ -74,19 +73,19 @@ concepts:
     When configuring `action.yml`, you have two choices for `image:`:
 
     **1. `image: 'Dockerfile'` (Build on the Fly):**
-    GitHub builds the Docker image from scratch on every workflow run.
-    - *Trade-off:* Slower startup. If building the image takes 60 seconds, every workflow job suffers a 60-second delay.
+    GitHub builds the image for the action; cache behavior and time depend on the runner and image.
+    - *Trade-off:* Build steps may add startup time.
 
     **2. `image: 'docker://ghcr.io/org/action:v1'` (Pre-Built Image):**
     The runner pulls a pre-compiled image directly from a container registry.
-    - *Trade-off:* Blazing fast! Image layers download in 2–4 seconds.
+    - *Trade-off:* No build step, but the runner may still need to download image layers. Pin or review the image reference used in production.
 
     **Important Limitation:** Docker container actions **only execute on Linux runners**. They cannot run on macOS or Windows runners.
 
-    **Key insight:** Pre-build and publish Docker actions to `ghcr.io` for production pipelines to save minutes of build time on every run.
+    **Key insight:** A prebuilt image can save build time when repeated pulls are cheaper than building it for each run; measure this with your runner setup.
   key_points:
   - "image: Dockerfile builds the container from scratch on each run"
-  - "image: docker://... pulls pre-built images from registries in seconds"
+  - "image: docker://... pulls a prebuilt image; download time depends on image size and cache"
   - "Docker actions are strictly limited to Linux runners"
 
 command_practice:
@@ -183,26 +182,23 @@ quiz:
 
   - type: "true_false"
     id: "ch24-q02"
-    question: "In a Docker action, an input named 'target_dir' is available inside
-      the container as the environment variable '$INPUT_TARGET_DIR'."
-    correct: true
-    explanation: "The runner automatically maps inputs to uppercase environment variables
-      prefixed with INPUT_."
+    question: "A Docker action automatically receives every declared input as an
+      INPUT_* environment variable without any action.yml mapping."
+    correct: false
+    explanation: "Docker action metadata must pass an input through runs.args or explicitly map it in runs.env before the container can read it that way."
     points: 10
 
   - type: "multiple_choice"
     id: "ch24-q03"
-    question: "Why should production Docker actions reference 'docker://<registry>/<image>'
-      instead of 'Dockerfile'?"
+    question: "What can a prebuilt docker:// image save compared with building a Dockerfile
+      during each action run?"
     options:
-    - "Pre-built images eliminate the 30-90 second container build time on every run"
+    - "It can avoid a per-run Dockerfile build, though image pulls still take time"
     - "Pre-built images are free whereas Dockerfile builds cost money"
     - "Dockerfile builds cannot access the internet"
     - "Dockerfile syntax is deprecated"
-    correct: "Pre-built images eliminate the 30-90 second container build time on
-      every run"
-    explanation: "Pulling a pre-compiled image takes seconds, whereas building from
-      source on every run wastes significant runner time."
+    correct: "It can avoid a per-run Dockerfile build, though image pulls still take time"
+    explanation: "A prebuilt image avoids building during the action run. Pull cost depends on size, network and runner cache."
     points: 10
   - id: q-fill-docker-runtime
     type: fill_yaml

@@ -97,20 +97,23 @@ concepts:
     ```
 
     **⚠️ Production Gotcha (Environment Secrets & Reusable Workflows):**
-    `secrets: inherit` forwards repository and organization secrets. However, if your called workflow requires **Environment Secrets** (e.g. credentials scoped to `production`), they will be completely empty unless the caller job explicitly declares the `environment:` keyword:
+    A caller job that uses a reusable workflow cannot also declare `environment:`. Put `environment:` on the deployment job inside the called workflow. Pass only the secrets the called workflow needs; check name collisions because an environment secret on the called job can take precedence over a passed secret with the same name.
     ```yaml
+    # In .github/workflows/deploy.yml (the called workflow):
+    on: workflow_call
     jobs:
       deploy:
-        environment: production   # Required to inherit environment-scoped secrets!
-        uses: acme/workflows/.github/workflows/deploy.yml@v1
-        secrets: inherit
+        runs-on: ubuntu-latest
+        environment: production
+        steps:
+          - run: ./deploy.sh
     ```
 
     **Key insight:** `secrets: inherit` dramatically simplifies caller workflows by forwarding all authorized repository and organization secrets in one statement.
   key_points:
   - "Define strongly-typed inputs under 'workflow_call.inputs'"
   - "Use 'secrets: inherit' to pass caller secrets without verbose mappings"
-  - "Gotcha: Environment-scoped secrets require caller jobs to declare the environment: key"
+  - "Environment-scoped secrets belong to a job inside the called workflow; a caller job using uses cannot declare environment"
   - "Input types include string, boolean, and number"
 
 - title: "Returning Outputs from Called Workflows"
@@ -229,11 +232,10 @@ quiz:
 
   - type: "true_false"
     id: "ch21-q02"
-    question: "The 'secrets: inherit' keyword automatically forwards all caller secrets
-      to the called reusable workflow."
+    question: "The 'secrets: inherit' keyword can pass the caller's available secrets
+      to a reusable workflow without listing them individually."
     correct: true
-    explanation: "secrets: inherit passes all secrets from the caller's context to
-      the reusable workflow without explicit mapping."
+    explanation: "When allowed for the caller and callee, secrets: inherit passes available caller secrets without individual mappings. Prefer explicit secret mappings for privileged jobs and put an environment on a job in the called workflow."
     points: 10
 
   - type: "multiple_choice"

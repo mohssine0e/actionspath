@@ -12,7 +12,7 @@ concepts:
     **The Coal Mine Analogy**
 
     In early mining, miners carried a caged canary bird deep underground. Canaries are biologically more sensitive to toxic odorless carbon monoxide than humans. If the canary fainted, miners evacuated immediately before any human was harmed.
-    A canary deployment exposes only 5% of users. If a critical bug lurks in the code, 95% of users remain completely protected.
+    A canary might route 5% of requests to the new version. The other requests usually continue to the stable version, though shared databases, queues or downstream systems can still affect more users.
 
     ```
     STAGE 1: 10% CANARY
@@ -25,7 +25,7 @@ concepts:
     Production Traffic ──► [ Traffic Router ] ──────► [ 100% Traffic: Stable v1.1 ]
     ```
 
-    **Key insight:** Canary deployments limit the blast radius of unforeseen bugs to an acceptable fraction of your user base.
+    **Key insight:** Canary routing limits direct exposure to a new version, but the actual blast radius depends on shared dependencies and how traffic is assigned.
   key_points:
   - "Canary releases shift a small percentage (5-10%) of production traffic to new
     code"
@@ -86,7 +86,7 @@ concepts:
             run: ./traffic-router.sh --canary-weight 100
     ```
 
-    **Key insight:** Staging the release into discrete checkpoints prevents small defects from escalating into full outages.
+    **Key insight:** Staged traffic and meaningful observation can catch some faults before full promotion. Choose thresholds and sample sizes for the service.
   key_points:
   - "Stage traffic incrementally: e.g. 10% -> 50% -> 100%"
   - "Enforce observation delays so monitoring tools collect sufficient statistical
@@ -95,7 +95,7 @@ concepts:
 
 - title: "Automated Metric Gating & Rollback"
   content: |
-    The power of progressive delivery lies in automated decision making. If the error rate threshold is breached, the workflow must abort and reset traffic instantly without waiting for a human on-call engineer.
+    A metric check can fail the job when a threshold is breached, allowing a rollback step to run. Resetting traffic can fail too, so alert the on-call team and verify the router state.
 
     ```yaml
     - name: Emergency Canary Teardown
@@ -106,13 +106,13 @@ concepts:
     ```
 
     **Error Budgets:**
-    If your Service Level Objective (SLO) allows 99.9% availability, your error budget is 0.1%. A canary exceeding this budget triggers an immediate rollback.
+    A 99.9% availability SLO leaves a 0.1% unavailability budget over its defined measurement window. A canary threshold should be chosen separately using traffic volume, baseline error rate and observation length.
 
-    **Key insight:** Automated metric gating eliminates human reaction delay when bad builds reach production.
+    **Key insight:** Automated gates can shorten detection and response time, but need reliable metrics, enough sample traffic and an alert path when rollback fails.
   key_points:
   - "Query APM APIs directly inside CI/CD steps to evaluate error budgets"
-  - "Use 'if: failure()' to instantly drop canary traffic back to 0%"
-  - "Automated rollbacks happen in seconds, protecting user trust"
+  - "Use 'if: failure()' to attempt to reset canary traffic after a failed step"
+  - "Verify rollback state and notify an operator if automation fails"
 
 command_practice:
 - id: "cmd-01"
@@ -211,8 +211,7 @@ quiz:
     question: "In automated canary rollouts, traffic should immediately drop to 0%
       if error thresholds are exceeded."
     correct: true
-    explanation: "Automated rollback resets canary traffic to 0% to prevent further
-      impact on users."
+    explanation: "A breached threshold should trigger a rollback attempt and operator alert. Verify the traffic reset succeeded; automation can fail."
     points: 10
 
   - type: "multiple_choice"
@@ -229,11 +228,10 @@ quiz:
     points: 10
   - id: q-fill-always-condition
     type: fill_yaml
-    question: What status check function ensures telemetry reporting runs 
-      whether previous jobs succeeded, failed, or cancelled?
+    question: What status check function requests telemetry reporting after earlier
+      steps regardless of their result?
     yaml_template: "steps:\n  - name: Collect Telemetry\n    if: __________()\n  \
       \  run: ./report-metrics.sh\n"
     expected: always
-    explanation: "'if: always()' ensures essential cleanup, logging, or reporting
-      steps execute regardless of step status."
+    explanation: "'if: always()' makes this step eligible after earlier step failures or cancellation. It cannot guarantee a run if the runner is unavailable or the whole workflow is stopped."
     points: 10
