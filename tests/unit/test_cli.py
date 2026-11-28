@@ -574,3 +574,21 @@ class TestInteractiveQuiz:
                         assert result.status == "quit"
                         assert result.score == 0
                         assert mock_save.called
+
+
+def test_review_opens_suggested_concept_without_changing_progress():
+    from actionspath.cli import show_review_concept, suggest_review_concept
+
+    concepts = [
+        {"title": "Jobs and Runners", "key_points": ["Jobs run on a runner"]},
+        {"title": "Workflow Triggers", "key_points": ["The on key names push events"]},
+    ]
+    suggested = suggest_review_concept("Which on key triggers push events?", concepts)
+    assert suggested == 1
+    with patch("actionspath.cli.load_chapter", return_value={"concepts": concepts}):
+        with patch("actionspath.cli.render_concept") as render:
+            with patch("actionspath.cli.clear_screen"):
+                with patch("builtins.input", side_effect=["", ""]):
+                    show_review_concept(1, suggested, MagicMock())
+    render.assert_called_once()
+    assert render.call_args.args[0] == concepts[1]

@@ -364,14 +364,16 @@ class TestQuizCompletion:
             engine = QuizEngine(chapter=1, quiz_data=sample_quiz_data)
             engine.prepare_questions(error_bank_percent=0)
             engine.record_wrong_answer("A")
+            engine.record_wrong_answer("C")
             engine.check_answer("B")
             engine.advance()
             engine.skip_question()
             summary = engine.get_summary()
             assert summary["first_try_correct"] == 0
-            assert summary["wrong_attempts"] == 1
+            assert summary["wrong_attempts"] == 2
             assert summary["retried_questions"] == 1
             assert summary["skipped_questions"] == 1
+            assert summary["static_clues_shown"] == 1
 
 
 class TestAIHints:

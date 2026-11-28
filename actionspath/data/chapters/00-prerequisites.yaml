@@ -17,7 +17,7 @@ concepts:
     **The golden boundary rule:**
     Everything you do with `git add` and `git commit` stays strictly on your laptop. GitHub has no idea your changes exist, and **GitHub Actions cannot run on code that only exists locally**.
 
-    Only when you run `git push origin <branch>` are your commits transferred over the network to GitHub. Once commits reach GitHub, GitHub's event bus triggers your automated workflows.
+    Running `git push origin <branch>` transfers your local commits to GitHub. A workflow configured for that push event can then run.
 
     **Key mental model:**
     - `Local (Laptop)`: Private sandbox for editing, testing, and staging. Zero CI execution.
@@ -59,7 +59,7 @@ concepts:
     *"I created an isolated branch, made my changes, and pushed it to GitHub. I am now **requesting** that you **pull** my branch commits into the main branch."*
 
     **Why feature branches protect production:**
-    Never push experimental code directly to `main`. Instead:
+    In a shared repository, use a feature branch for changes that need review:
     1. Create a feature branch: `git checkout -b feature-login`
     2. Commit and push: `git push origin feature-login`
     3. Open a Pull Request on GitHub comparing `feature-login` against `main`.
@@ -111,9 +111,9 @@ concepts:
   content: |
     How does a CI runner know whether a build step succeeded or failed? It does not read English words in the terminal output. It checks the numerical **exit code**.
 
-    In every Unix and Linux operating system, every command returns an integer exit code between `0` and `255` when it terminates:
-    - **`0` = Success (Pass)**: The command completed its task with zero errors.
-    - **`1 to 255` = Failure (Fail)**: The command encountered an error, exception, or test failure.
+    A shell reports an exit status from `0` to `255` after a command or pipeline finishes:
+    - **`0` signals success (Pass)**: The program reports that it completed successfully.
+    - **Non-zero signals failure (Fail)**: The program reports an error, exception, or test failure.
 
     **The Golden Rule of CI/CD:**
     GitHub Actions executes steps sequentially. After each step, the runner inspects the exit code:
@@ -121,7 +121,7 @@ concepts:
     - If a step exits non-zero (e.g. `1`), later ordinary steps in that job are skipped and the job fails. Independent jobs and steps with explicit status conditions may still run.
 
     **How tests signal failure:**
-    When test tools like `pytest`, `npm test`, or `cargo test` detect even a single assertion failure, they exit with code `1`. That non-zero exit code is what turns the GitHub Actions check red!
+    When test tools like `pytest`, `npm test`, or `cargo test` detect a failure, they report a non-zero status. That is what turns the GitHub Actions check red.
 
     You can check the exit code of any command in your terminal by printing `$?`:
     ```bash
@@ -132,8 +132,8 @@ concepts:
     echo $?   # Outputs: 2 (Error / Non-zero)
     ```
   key_points:
-  - "Every command in a runner returns an integer exit code between 0 and 255"
-  - "Exit code 0 universally signifies Success"
+  - "A shell reports an exit status from 0 to 255 after a command finishes"
+  - "Exit status 0 signals success"
   - "A non-zero step exit normally fails its job; other jobs may continue"
   - "Test frameworks signal failure by intentionally exiting with a non-zero code"
   - "The shell variable $? stores the exit code of the most recently executed command"

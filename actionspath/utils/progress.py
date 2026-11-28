@@ -284,6 +284,30 @@ def get_chapter_learning_status(chapter: int) -> dict[str, Any]:
             "mastered": mastered, "sections": results}
 
 
+def record_scenario_attempt(chapter: int, scenario_id: str, passed: bool = False,
+                            skipped: bool = False, hints_used: int = 0,
+                            ai_hints_used: int = 0) -> None:
+    """Keep validation attempts and help use even after a scenario is left."""
+    data = load_progress()
+    chapter_data = data.setdefault("chapters", {}).setdefault(str(chapter), {})
+    metric = chapter_data.setdefault("scenario_metrics", {}).setdefault(scenario_id, {
+        "attempts": 0, "passed": False, "first_try_passed": False,
+        "skipped": False, "hints_used": 0, "ai_hints_used": 0,
+    })
+    if not skipped:
+        metric["attempts"] += 1
+    if passed:
+        if not metric["passed"]:
+            metric["first_try_passed"] = metric["attempts"] == 1
+        metric["passed"] = True
+    if skipped:
+        metric["skipped"] = True
+    metric["hints_used"] = max(metric["hints_used"], hints_used)
+    metric["ai_hints_used"] = max(metric["ai_hints_used"], ai_hints_used)
+    get_progress_dir().mkdir(parents=True, exist_ok=True)
+    get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+
+
 def save_practice_state(chapter: int, current_index: int, completed: set[int], total_points: int,
                         attempts: dict[str, int] | None = None, hints: dict[str, int] | None = None,
                         skipped: set[int] | None = None) -> None:
@@ -736,6 +760,12 @@ def record_review_success(question_key: str) -> bool:
         key = q.get("_question_key") or q.get("question")
         if key == question_key and entry.get("next_review", today) <= today:
             retired = True
+            data.setdefault("review_history", []).append({
+                "question_key": key,
+                "source_chapter": entry.get("source_chapter"),
+                "wrong_attempts": entry.get("attempt_count", 1),
+                "recalled_at": datetime.now(timezone.utc).isoformat(),
+            })
         else:
             remaining.append(entry)
     if retired:
@@ -747,6 +777,27 @@ def record_review_success(question_key: str) -> bool:
 def get_due_review_count() -> int:
     today = datetime.now(timezone.utc).date().isoformat()
     return sum(entry.get("next_review", today) <= today for entry in load_error_bank())
+
+
+def get_later_recall_count() -> int:
+    """Count weak questions answered correctly in a later review."""
+    return len(load_progress().get("review_history", []))
+
+
+def get_first_try_summary() -> dict[str, int]:
+    """Summarize first attempts from the latest completed result per section."""
+    correct = total = 0
+    for chapter in load_progress().get("chapters", {}).values():
+        results = chapter.get("section_results", {})
+        history = chapter.get("section_history", {})
+        for section in ("practice", "scenarios", "quiz"):
+            attempts = [*history.get(section, []), results.get(section, {})]
+            measured = next((item for item in reversed(attempts) if item.get("total_items")), None)
+            if measured:
+                correct += measured.get("first_try_correct", 0)
+                total += measured["total_items"]
+    return {"correct": correct, "total": total,
+            "percentage": round(100 * correct / total) if total else 0}
 
 
 # Time estimation constants (minutes per item)

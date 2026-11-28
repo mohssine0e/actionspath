@@ -9,17 +9,17 @@ concepts:
   content: |
     YAML is human-readable, but notoriously sensitive to whitespace and structure:
 
-    1. **Spaces vs Tabs**: YAML strictly forbids tab characters (`\t`). Always use 2 spaces for indentation.
+    1. **Spaces vs Tabs**: YAML does not allow tab characters (`\t`) for indentation. This course uses 2 spaces as a style convention.
     2. **Reserved Boolean Keys**: In YAML 1.1, unquoted `on`, `yes`, `no`, `true`, `false` are parsed as booleans. GitHub Actions triggers often use `on:`, which is valid in GitHub's parser, but values like `run: true` must be handled with care.
     3. **Colon Whitespace**: A colon followed immediately by a character (like `key:value`) is treated as a string, not a key-value mapping! Always include a space: `key: value`.
   key_points:
-  - "Never use tab characters in YAML; use 2 spaces"
+  - "Use spaces for YAML indentation; this course uses 2 spaces"
   - "Colons marking keys must be followed by a space"
   - "List items start with a hyphen followed by a space (- run: ...)"
 
 - title: "Action Version Pinning and Security"
   content: |
-    When referencing external community actions with `uses`, you must specify a version reference:
+    Reference external actions as `owner/repo@ref`; local actions use a relative path such as `./.github/actions/setup-env` without an `@ref`:
 
     ```yaml
     # Branch reference (mutable - NOT recommended for production)

@@ -9,6 +9,8 @@ from actionspath.utils.progress import (
     load_progress,
     save_progress,
     save_section_result,
+    record_scenario_attempt,
+    get_first_try_summary,
     get_current_concept,
     clear_progress,
     get_progress_dir,
@@ -38,6 +40,32 @@ def test_retry_does_not_erase_previous_mastery(tmp_path):
             save_section_result(1, "quiz", "failed")
             from actionspath.utils.progress import get_chapter_learning_status
             assert get_chapter_learning_status(1)["mastered"]
+
+
+def test_scenario_metrics_survive_failed_validation_and_retry(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path):
+        with patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+            record_scenario_attempt(1, "repair", hints_used=1)
+            record_scenario_attempt(1, "repair", passed=True, hints_used=2)
+            record_scenario_attempt(1, "other", skipped=True)
+            metrics = load_progress()["chapters"]["1"]["scenario_metrics"]
+            assert metrics["repair"] == {
+                "attempts": 2, "passed": True, "first_try_passed": False,
+                "skipped": False, "hints_used": 2, "ai_hints_used": 0,
+            }
+            assert metrics["other"]["skipped"]
+
+
+def test_first_try_summary_uses_latest_measured_section_result(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path):
+        with patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+            save_section_result(1, "quiz", "failed", first_try_correct=1, total_items=4)
+            save_section_result(1, "quiz", "in_progress")
+            assert get_first_try_summary() == {"correct": 1, "total": 4, "percentage": 25}
+            save_section_result(1, "quiz", "passed", first_try_correct=3, total_items=4)
+            assert get_first_try_summary() == {"correct": 3, "total": 4, "percentage": 75}
 
 
 class TestGetProgressDir:

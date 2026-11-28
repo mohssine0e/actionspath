@@ -7,13 +7,13 @@ chapter:
 concepts:
 - title: "Parallel vs. Sequential Execution"
   content: |
-    By default, GitHub Actions runs all jobs in a workflow **concurrently in parallel** to save build time.
+    By default, independent jobs are **eligible to run in parallel**. Runner availability and repository limits may make a job wait in a queue.
 
-    For example, if you define `build`, `lint`, and `test` jobs without specifying dependencies, GitHub will spin up three virtual machines and run all three at the same time.
+    For example, if you define `build`, `lint`, and `test` jobs without dependencies, none must wait for another job's result. GitHub can assign each a runner when capacity is available.
 
     ```
     [lint] ───────────┐
-    [test] ───────────┼─► All start immediately
+    [test] ───────────┼─► All become eligible together
     [build] ──────────┘
     ```
 
@@ -80,11 +80,11 @@ concepts:
         runs-on: ubuntu-latest
     ```
 
-    If any job in `needs` fails, dependent jobs are automatically skipped.
+    By default, a failed prerequisite causes dependent jobs to be skipped. An explicit status condition can change that behavior.
   key_points:
   - "The 'needs' keyword creates job execution dependencies"
   - "Accepts a single job name or a YAML list of job names"
-  - "Dependent jobs are skipped automatically if an upstream dependency fails"
+  - "Dependent jobs are skipped after a failed prerequisite unless a status condition changes the default"
 
 - title: "Status Check Functions and Conditionals (`if`)"
   content: |

@@ -81,8 +81,8 @@ concepts:
     - `schedule`: Runs on a cron schedule (e.g. nightly builds).
 
     **⚠️ Production Gotcha (Duplicate Runs Trap):**
-    If you define `on: [push, pull_request]` without branch filters, pushing a commit to an open pull request inside the same repository triggers **two simultaneous workflow runs** (one for `push`, one for `pull_request`). This cuts your concurrency in half and doubles your runner billing!
-    *Senior Fix:* Scope `push` strictly to your main branch (`push: branches: [main]`) and `pull_request` to your target branch (`pull_request: branches: [main]`).
+    If you define `on: [push, pull_request]` without branch filters, pushing a commit to an open pull request inside the same repository can trigger two workflow runs: one for `push` and one for `pull_request`. That uses more runner capacity and minutes.
+    One way to avoid duplicate branch runs is to scope `push` to your main branch (`push: branches: [main]`) and `pull_request` to your target branch (`pull_request: branches: [main]`).
   key_points:
   - "The 'on' field specifies event triggers"
   - "Supports arrays of events or detailed filters with branches"
@@ -102,12 +102,12 @@ concepts:
                   └── run: npm test (Shell Command)
     ```
 
-    1. **Jobs**: Units of execution. By default, all jobs run in **parallel**.
+    1. **Jobs**: Units of execution. Independent jobs can run in **parallel** when runners are available.
     2. **Runners (`runs-on`)**: The operating system VM or container executing the job (e.g. `ubuntu-latest`, `windows-latest`, `macos-latest`).
     3. **Steps**: Sequential tasks inside a job. A step can execute a shell command (`run`) or call a community action (`uses`).
   key_points:
   - "Jobs run in parallel unless dependencies are configured"
-  - "Every job requires a runner operating system via runs-on"
+  - "Jobs with steps use runs-on; a job calling a reusable workflow uses jobs.<id>.uses instead"
   - "Steps run sequentially and execute shell commands or actions"
 
 command_practice:
@@ -178,7 +178,7 @@ scenarios:
           - uses: actions/checkout@v4
           - run: echo "Linting code..."
   hints:
-  - "Every job must define a runner environment."
+  - "A job with steps must define a runner environment."
   - "Add 'runs-on: ubuntu-latest' under the 'lint:' job key before 'steps:'."
   solution_validation:
     type: "workflow"

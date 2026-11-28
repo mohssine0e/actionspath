@@ -375,6 +375,8 @@ def test_wrong_answer_is_due_later_not_erased_immediately(tmp_path, monkeypatch)
     file.write_text(__import__("json").dumps(data))
     assert progress.record_review_success("1:q1")
     assert not progress.load_error_bank()
+    assert progress.get_later_recall_count() == 1
+    assert progress.load_progress()["review_history"][0]["source_chapter"] == 1
 
 
 def test_quiz_resume_restores_question_identity_and_first_try_score(tmp_path, monkeypatch):

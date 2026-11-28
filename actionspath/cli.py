@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import time
 import subprocess
+import re
 import typer
 from rich.panel import Panel
 from rich.text import Text
@@ -71,12 +72,15 @@ from actionspath.utils import (
     load_quiz_state,
     clear_quiz_state,
     save_section_result,
+    record_scenario_attempt,
     load_progress,
     get_chapter_learning_status,
     save_practice_state,
     load_practice_state,
     clear_practice_state,
     get_due_review_count,
+    get_later_recall_count,
+    get_first_try_summary,
     get_error_bank_questions,
     record_review_success,
     get_course_progress,
@@ -1186,6 +1190,11 @@ def interactive_scenarios(
                     engine.open_in_editor()
                     console.print("\n[info]Editor closed. Auto-validating solution...[/info]")
                     result = engine.validate_solution()
+                    record_scenario_attempt(
+                        chapter_num, scenario["id"], passed=result.success,
+                        hints_used=engine.current_context.hint_manager.hints_used,
+                        ai_hints_used=engine.current_context.hint_manager.ai_hints_used,
+                    )
                     if result.success:
                         points = engine.calculate_score()
                         render_scenario_result(
@@ -1251,6 +1260,11 @@ def interactive_scenarios(
                 return "quit"
 
             if user_input.lower() in ("s", "skip"):
+                record_scenario_attempt(
+                    chapter_num, scenario["id"], skipped=True,
+                    hints_used=engine.current_context.hint_manager.hints_used,
+                    ai_hints_used=engine.current_context.hint_manager.ai_hints_used,
+                )
                 engine.skip_scenario()
                 # Save state after skipping (no current_scenario)
                 save_scenario_state(
@@ -1264,6 +1278,11 @@ def interactive_scenarios(
 
             if user_input.lower() in ("v", "verify"):
                 result = engine.validate_solution()
+                record_scenario_attempt(
+                    chapter_num, scenario["id"], passed=result.success,
+                    hints_used=engine.current_context.hint_manager.hints_used,
+                    ai_hints_used=engine.current_context.hint_manager.ai_hints_used,
+                )
                 if result.success:
                     # Success!
                     points = engine.calculate_score()
@@ -1577,8 +1596,19 @@ def interactive_quiz(
             if engine.current_index not in engine.answers:
                 engine.record_wrong_answer(answer)
 
-            if engine.wrong_attempts.get(engine.current_index, 0) >= 2 and question.get("hint"):
-                console.print(f"[hint]Clue: {question['hint']}[/hint]")
+            if engine.wrong_attempts.get(engine.current_index, 0) >= 2:
+                clue = question.get("hint")
+                if not clue:
+                    source_chapter = question.get("_source_chapter", chapter_num)
+                    try:
+                        concepts = load_chapter(source_chapter).get("concepts", [])
+                    except (ChapterNotFoundError, ChapterValidationError):
+                        concepts = []
+                    if concepts:
+                        suggested = suggest_review_concept(question.get("question", ""), concepts)
+                        clue = f"Revisit '{concepts[suggested].get('title', 'this concept')}' and connect it to the question."
+                if clue:
+                    console.print(f"[hint]Clue: {clue}[/hint]")
 
             console.print()
             console.print("[hint]Try again, press \\[?] for AI hint, or \\[s] to skip[/hint]")
@@ -1648,10 +1678,12 @@ def interactive_quiz(
 
     save_section_result(chapter_num, "quiz", "passed" if summary["passed"] else "failed",
                         score=summary["score"], max_score=summary["max_score"],
-                        percentage=summary["percentage"], first_try_correct=summary.get("first_try_correct", 0),
+                        percentage=summary["percentage"], total_items=summary["total"],
+                        first_try_correct=summary.get("first_try_correct", 0),
                         wrong_attempts=summary["wrong_attempts"],
                         retried_questions=summary["retried_questions"],
                         skipped_questions=summary["skipped_questions"],
+                        static_clues_shown=summary["static_clues_shown"],
                         hints_used=summary["hints_used"])
     # Clear quiz state
     clear_quiz_state(chapter_num)
@@ -1797,6 +1829,7 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 attempts = practice_record.get("attempts", {})
                 completed_items = practice_record.get("completed", [])
                 save_section_result(chapter_num, "practice", result,
+                                    total_items=len(practices),
                                     first_try_correct=sum(attempts.get(str(i), 0) == 1 for i in completed_items),
                                     retries=sum(max(0, count - 1) for count in attempts.values()),
                                     hints_used=sum(practice_record.get("hints", {}).values()),
@@ -1845,7 +1878,15 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 return
             elif result in ("passed", "skipped"):
                 mark_section_completed(chapter_num, "scenarios")
-                save_section_result(chapter_num, "scenarios", result)
+                metrics = load_progress().get("chapters", {}).get(str(chapter_num), {}).get("scenario_metrics", {})
+                save_section_result(
+                    chapter_num, "scenarios", result,
+                    total_items=len(scenarios),
+                    first_try_correct=sum(bool(item.get("first_try_passed")) for item in metrics.values()),
+                    retries=sum(max(0, item.get("attempts", 0) - 1) for item in metrics.values()),
+                    hints_used=sum(item.get("hints_used", 0) + item.get("ai_hints_used", 0) for item in metrics.values()),
+                    skipped_items=[item_id for item_id, item in metrics.items() if item.get("skipped")],
+                )
                 section = "quiz"
 
         elif section == "quiz":
@@ -1933,6 +1974,43 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 return
 
 
+def suggest_review_concept(question: str, concepts: list[dict]) -> int:
+    """Choose a likely related concept from its title and key points."""
+    words = set(re.findall(r"[a-z][a-z0-9_-]{2,}", question.lower()))
+    ignored = {"what", "which", "where", "when", "does", "from", "with", "this", "that", "will", "into", "the", "and", "for", "are", "not", "how", "why"}
+    words -= ignored
+    scores = []
+    for concept in concepts:
+        title = set(re.findall(r"[a-z][a-z0-9_-]{2,}", concept.get("title", "").lower()))
+        points = set(re.findall(r"[a-z][a-z0-9_-]{2,}", " ".join(concept.get("key_points", [])).lower()))
+        scores.append(3 * len(words & title) + len(words & points))
+    return max(range(len(scores)), key=lambda index: scores[index]) if scores else 0
+
+
+def show_review_concept(chapter: int, suggested: int, console) -> None:
+    """Open one lesson concept without changing chapter progress."""
+    try:
+        concepts = load_chapter(chapter).get("concepts", [])
+    except (ChapterNotFoundError, ChapterValidationError):
+        console.print("[warning]That lesson is no longer available in this course version.[/warning]")
+        return
+    if not concepts:
+        return
+    console.print(f"[info]Chapter {chapter} concepts:[/info]")
+    for index, concept in enumerate(concepts, 1):
+        console.print(f"  {index}. {concept.get('title', f'Concept {index}')}")
+    choice = input(f"Concept number (Enter for {suggested + 1}, q to cancel): ").strip().lower()
+    if choice == "q":
+        return
+    index = suggested if not choice else (int(choice) - 1 if choice.isdigit() else -1)
+    if not 0 <= index < len(concepts):
+        console.print("[warning]Choose a listed concept number.[/warning]")
+        return
+    clear_screen()
+    render_concept(concepts[index], index + 1, len(concepts), console)
+    input("Press Enter to return to review...")
+
+
 def interactive_review() -> None:
     """Practice due questions without changing chapter navigation."""
     from actionspath.utils.progress import save_to_error_bank
@@ -1951,11 +2029,21 @@ def interactive_review() -> None:
         render_quiz_question(question, index, len(engine.questions), console)
         source = question.get("_source_chapter")
         if isinstance(source, int) and source >= 0:
-            console.print(f"[hint]Source: Chapter {source}. To revisit it later: actionspath start {source}[/hint]")
+            try:
+                concepts = load_chapter(source).get("concepts", [])
+            except (ChapterNotFoundError, ChapterValidationError):
+                concepts = []
+            suggested = suggest_review_concept(question.get("question", ""), concepts)
+            title = concepts[suggested].get("title", "") if concepts else ""
+            if concepts:
+                console.print(f"[hint]Source: Chapter {source}. Type 'lesson' to open a concept (suggested: {title}).[/hint]")
         while True:
             answer = input("> ").strip()
             if answer.lower() in ("q", "quit"):
                 return
+            if answer.lower() == "lesson" and isinstance(source, int) and source >= 0:
+                show_review_concept(source, suggested, console)
+                continue
             if answer.lower() in ("s", "skip"):
                 console.print(f"[hint]{question.get('explanation', 'Review this topic and try again later.')}[/hint]")
                 input("Press Enter to continue...")
@@ -2561,6 +2649,10 @@ def stats():
     console.print(f"[info]Chapters finished: {finished}/{total_chapters}  Mastered: {mastered}/{total_chapters}[/info]")
     console.print(f"[info]Boss labs passed: {', '.join(map(str, labs)) if labs else 'none'}[/info]")
     console.print(f"[info]Weak-area questions due: {get_due_review_count()}[/info]")
+    console.print(f"[info]Weak-area questions recalled later: {get_later_recall_count()}[/info]")
+    first_try = get_first_try_summary()
+    if first_try["total"]:
+        console.print(f"[info]First-try accuracy: {first_try['correct']}/{first_try['total']} ({first_try['percentage']}%)[/info]")
 
 
 @app.command()

@@ -458,6 +458,7 @@ class QuizEngine:
             "wrong_attempts": sum(self.wrong_attempts.values()),
             "retried_questions": sum(bool(self.wrong_attempts.get(i)) for i, a in self.answers.items() if a.get("correct")),
             "skipped_questions": sum(bool(a.get("skipped") or a.get("answer") == "skipped") for a in self.answers.values()),
+            "static_clues_shown": sum(max(0, count - 1) for count in self.wrong_attempts.values()),
             "total": len(self.questions),
             "percentage": percentage,
             "passed": passed,

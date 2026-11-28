@@ -20,7 +20,7 @@ The first release of these improvements remains local and usable without a GitHu
 | Milestone | Priority | Outcome | Status |
 | --- | --- | --- | --- |
 | M0 | P0 | Repair Chapter 0 and invalid Boss Lab 3 requirements | [x] |
-| M1 | P0 | Make completion and mastery honest | In progress |
+| M1 | P0 | Make completion and mastery honest | [x] |
 | M2 | P1 | Preserve learner work and stable quiz sessions | [x] |
 | M3 | P1 | Make practice, scenario, and lab grading trustworthy | [x] |
 | M4 | P1 | Correct early course content and AI/help text | In progress |
@@ -60,7 +60,7 @@ Update a milestone only when its acceptance criteria pass. Record implementation
 - [x] Define progress states for each section: `not_started`, `in_progress`, `attempted`, `passed`, and `skipped` where applicable. Keep chapter navigation open even after a failed or skipped section.
 - [x] Define a chapter as **visited/finished** once the learner reaches the end, and **mastered** only when required practice/scenario checks pass and the quiz reaches its stated threshold. Make boss lab completion a separate achievement.
 - [x] Change quiz return values to include pass/fail and score, not only `completed`/`quit`. A failed quiz should show missed topics and offer a retake or return to the lesson. A skipped quiz should never count as passed.
-- [ ] Keep a record of first-try accuracy, retries, hints, and skips. Awarding points after a retry is a product choice, but do not label it first-try mastery.
+- [x] Keep a record of first-try accuracy, retries, hints, and skips. Awarding points after a retry is a product choice, but do not label it first-try mastery.
 - [x] Version the progress JSON format and migrate old progress without deleting scores or chapter history. Treat old `completed` records as historical completion with unknown mastery unless evidence of a passing result exists.
 - [x] Update the menu, `stats`, chapter completion screen, and module display to show finished, mastered, and boss lab status distinctly. Do not imply a certification from navigation alone.
 
@@ -112,7 +112,7 @@ Update a milestone only when its acceptance criteria pass. Record implementation
 - [x] Correct YAML wording: two spaces is this course's style convention, not a YAML requirement; `name:Build and Test` is not the mapping intended by the example, though a YAML parser can accept it as a scalar. Teach syntax and intended structure separately.
 - [ ] Review the first four chapters for unsupported absolutes, outdated examples, and mismatches between explanation, exercise, validator, and answer. Repeat the review module by module.
 - [x] Remove Kubernetes and `kubectl` from learner-facing practice hints, Gemini prompts, config instructions, and course-authoring documentation. Update `actionspath/data/schema.md` to describe actual ActionsPath fields and a complete working example.
-- [ ] Add explanations to the 13 quiz questions missing them. For a wrong answer, keep the answer hidden during retry, but give a targeted hint after repeated attempts; show the explanation after a correct answer or skip.
+- [x] Add explanations to the 13 quiz questions missing them. For a wrong answer, keep the answer hidden during retry, but give a targeted hint after repeated attempts; show the explanation after a correct answer or skip.
 
 **Acceptance:** A text search of learner-facing paths finds no accidental Kubepath/Kubernetes guidance. Chapter 0's claims match its examples and current GitHub behavior. Every quiz question has a usable explanation.
 
@@ -122,7 +122,7 @@ Update a milestone only when its acceptance criteria pass. Record implementation
 - [x] Add a small “Review weak areas” entry on the main menu and in `stats`, separate from starting a new chapter. Mix due review items into quizzes only when due, preserving quiz identity and the passing-score denominator.
 - [ ] Prefer a short progression: first retrieve the missing key or command; later diagnose a broken workflow without the full prompt; finally apply the concept in a boss lab. Maintain the established four-stage chapter order.
 - [x] Add an optional end-of-module reflection: explain why a fix works, what failure it prevents, and one alternative. This can be self-check with a model explanation; AI should remain optional.
-- [ ] Measure review quality through first-try accuracy and later recall rather than XP alone. Show the learner which topic needs another pass, with a direct link to the relevant concept or scenario.
+- [x] Measure review quality through first-try accuracy and later recall rather than XP alone. Show the learner which topic needs another pass, with a direct link to the relevant concept or scenario.
 
 **Acceptance:** A wrong answer followed by an immediate correct retry remains due for future review. A later correct recall can retire it. Review is available without advancing the chapter or requiring an AI key.
 
@@ -155,10 +155,14 @@ For each merged milestone, run targeted tests, the full suite, and the relevant 
 | 2026-11-28 | Scenario audit and progress follow-up | Tested all 61 starters against an unrelated comment; fixed CodeQL step order, SHA pinning, and rollback input exercises. Added passing and wrong repairs for those three. Section entry now records work in progress and retries retain earlier results and mastery. Added repeat-attempt clues to Chapters 0–3. | 506 tests passed; content lint and `git diff --check` passed |
 | 2026-11-28 | Scenario path and grading audit | Corrected 24 scenario assertions that named nonexistent starter jobs. Repaired another nested-expression path and YAML starter, artifact name matching, keyless role checks, secret handling, rollout ordering and rollback, duration, timeout, and recovery governance. Added known-good and wrong repairs through the scenario engine for 12 affected exercises. Content lint now catches missing starter job references. | 519 tests, content lint, and `git diff --check` passed |
 | 2026-11-28 | M3 fixture completion and M1 quiz outcome | Added known-good and plausible wrong repairs for the remaining scenario IDs, and tightened checks across Chapters 1–15, 20, 22–25. The six action metadata exercises now reject plausible wrong repairs. Quiz outcomes return status and score; quiz history records retries and skips. | 558 tests, content lint, and `git diff --check` passed |
+| 2026-11-28 | M1 scenario metrics | Validation attempts, first-try passes, hints, AI hints, and skips now persist per scenario. The section result aggregates those metrics alongside practice and quiz metrics. | 561 tests passed |
+| 2026-11-28 | M5 review feedback | Record successful later recall separately from due weak questions. Stats now show first-try accuracy and later recall counts. Due review questions suggest a matching lesson concept, and `lesson` opens the concept chooser without changing chapter progress. | 561 tests passed |
+| 2026-11-28 | M4 repeat hints | Chapters 0–3 have authored clues; other quiz questions suggest a related concept after the second wrong attempt. Clues do not reveal the correct option and are counted separately from AI hints. | 561 tests passed |
+| 2026-11-28 | M4 foundational fact check | Rechecked Chapters 0–3 against [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [jobs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs), and [reusable workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows). Corrected runner, queueing, local-action reference, exit-status, and duplicate-run wording. Later modules still need a full review. | 561 tests, content lint, and `git diff --check` passed |
 
 
 ## Remaining acceptance work
 
-- Finish the chapter-by-chapter factual review beyond the corrections already made.
-- Complete the remaining learner feedback details: targeted repeat-attempt hints beyond Chapters 0–3, full section outcome metrics, and a direct concept or scenario route from review.
+- Finish the chapter-by-chapter factual review for Chapters 4–30; Chapters 0–3 have been checked against current GitHub documentation.
+- The review concept suggestion uses word overlap and offers a chooser when the suggestion is off. Review the automatic suggestions during manual learner journeys.
 - Run full interactive Chapter 0 and Chapter 1 journeys and all lab repair journeys at both terminal widths. Current width checks confirm that the entry screens open cleanly.
