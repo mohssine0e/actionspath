@@ -199,7 +199,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.backend.if
+    - path: jobs.api-tests.if
       exists: true
       message: Job must declare an 'if' condition evaluating changed files.
   points: 25

@@ -176,7 +176,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.test.services.postgres.options
+    - path: jobs.db-test.services.postgres.options
       contains: health
       message: Postgres service must configure healthcheck options.
   points: 25

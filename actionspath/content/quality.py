@@ -13,7 +13,7 @@ ASSERTION_RULES = {
     "equals", "value", "contains", "not_contains", "exists", "absent",
     "matches_regex", "has_step_using", "has_step_with_run", "has_step_with_if",
     "paths_include_exclude", "same_step", "forbid_text_recursive", "step_using_with",
-    "forbid_run_text", "step_order",
+    "forbid_run_text", "step_order", "step_run_order", "text_order",
 }
 
 
@@ -42,7 +42,7 @@ def check_assertions(file: Path, owner: str, assertions: Any) -> list[str]:
                 re.compile(assertion[rule])
             except (re.error, TypeError):
                 issues.append(f"{label} has an invalid regular expression")
-        if rule in {"same_step", "step_using_with", "paths_include_exclude", "step_order"} and not isinstance(assertion[rule], dict):
+        if rule in {"same_step", "step_using_with", "paths_include_exclude", "step_order", "step_run_order", "text_order"} and not isinstance(assertion[rule], dict):
             issues.append(f"{label} needs a mapping for {rule}")
     return issues
 
@@ -92,6 +92,18 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
                         if not file_check.get("contains") and not file_check.get("not_contains"):
                             issues.append(f"{file.name}:{identifier}: empty file assertion")
                     issues.extend(check_assertions(file, str(identifier), spec.get("assertions")))
+                    try:
+                        starter = yaml.safe_load(item.get("manifest", ""))
+                    except yaml.YAMLError:
+                        starter = None  # Broken YAML may be the exercise itself.
+                    jobs = starter.get("jobs", {}) if isinstance(starter, dict) else None
+                    if isinstance(jobs, dict):
+                        for assertion in spec.get("assertions", []):
+                            parts = assertion.get("path", "").split(".")
+                            if len(parts) > 1 and parts[0] == "jobs" and parts[1] not in jobs:
+                                issues.append(
+                                    f"{file.name}:{identifier}: assertion refers to missing starter job {parts[1]!r}"
+                                )
         question_ids: set[str] = set()
         for question in data.get("quiz", {}).get("questions", []):
             identifier = question.get("id")

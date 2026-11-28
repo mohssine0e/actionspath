@@ -88,7 +88,7 @@ command_practice:
 
 scenarios:
 - id: "record-step-timing"
-  title: "Capture Step Duration to Environment"
+  title: "Measure and Print Step Duration"
   description: |
     Add a step timer that captures elapsed seconds and prints duration metrics in `.github/workflows/ci.yml`.
   manifest: |
@@ -102,17 +102,18 @@ scenarios:
             run: |
               START_TIME=$SECONDS
               echo "Running intensive build..."
-              ELAPSED=$(( SECONDS - START_TIME ))
-              echo "Task completed in ${ELAPSED}s"
   hints:
   - "Bash provides the built-in $SECONDS variable to measure elapsed seconds."
   solution_validation:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.steps
-      has_step_with_run: GITHUB_ENV
-      message: Must record start time timestamp to $GITHUB_ENV.
+    - path: jobs.build.steps.0.run
+      contains: 'ELAPSED=$(( SECONDS - START_TIME ))'
+      message: Calculate elapsed seconds from START_TIME.
+    - path: jobs.build.steps.0.run
+      contains: '${ELAPSED}'
+      message: Print the calculated duration.
   points: 25
 
 - id: "alert-on-slow-pipeline-duration"
@@ -133,9 +134,9 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.timeout-minutes
-      exists: true
-      message: Job must declare timeout-minutes to enforce SLA.
+    - path: jobs.test.timeout-minutes
+      equals: 10
+      message: Set the job timeout to 10 minutes.
   points: 25
 
 quiz:

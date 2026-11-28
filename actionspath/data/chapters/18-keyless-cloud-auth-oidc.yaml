@@ -206,10 +206,15 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.deploy.steps
-      has_step_using: configure-aws-credentials
-      message: Must use aws-actions/configure-aws-credentials with 
-        role-to-assume.
+    - path: jobs.sync.steps
+      step_using_with:
+        uses: aws-actions/configure-aws-credentials
+        with_key: role-to-assume
+        with_value_contains: arn:aws:iam::123456789012:role/ProductionRole
+      message: Configure AWS credentials with the specified role-to-assume.
+    - path: jobs.sync.steps
+      forbid_text_recursive: 'aws-(access-key-id|secret-access-key)'
+      message: Remove static AWS access key inputs.
   points: 25
 
 quiz:

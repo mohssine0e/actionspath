@@ -153,11 +153,12 @@ For each merged milestone, run targeted tests, the full suite, and the relevant 
 | 2026-11-27 | Plan created | Preserve the Kubepath-style sequence while separating navigation from mastery. | Review of `9f1c8b2` |
 | 2026-11-27 | M0–M6 implementation pass | Repaired Chapter 0 and Lab 3; separated mastery, preserved work, added delayed review, strengthened lab checks, content lint, docs, and reflection. Remaining unchecked criteria are still open. | Local test suite and UI smoke checks; see worktree diff |
 | 2026-11-28 | Scenario audit and progress follow-up | Tested all 61 starters against an unrelated comment; fixed CodeQL step order, SHA pinning, and rollback input exercises. Added passing and wrong repairs for those three. Section entry now records work in progress and retries retain earlier results and mastery. Added repeat-attempt clues to Chapters 0–3. | 506 tests passed; content lint and `git diff --check` passed |
+| 2026-11-28 | Scenario path and grading audit | Corrected 24 scenario assertions that named nonexistent starter jobs. Repaired another nested-expression path and YAML starter, artifact name matching, keyless role checks, secret handling, rollout ordering and rollback, duration, timeout, and recovery governance. Added known-good and wrong repairs through the scenario engine for 12 affected exercises. Content lint now catches missing starter job references. | 519 tests, content lint, and `git diff --check` passed |
 
 
 ## Remaining acceptance work
 
 - Add a passing repair and a plausible wrong repair through the scenario engine for every scenario; the current gate verifies that all 61 starters and unrelated comment edits fail, with passing fixtures for selected scenarios.
-- Audit all 61 scenario descriptions against their assertions, and finish the chapter-by-chapter factual review beyond the corrections already made.
+- Finish the semantic audit of all 61 scenario descriptions against their assertions. The path audit corrected 24 references to nonexistent jobs; the deeper prompt-versus-check audit has covered selected security, deployment, and governance exercises. Finish the chapter-by-chapter factual review beyond the corrections already made.
 - Complete the remaining learner feedback details: targeted repeat-attempt hints beyond Chapters 0–3, full section outcome metrics, and a direct concept or scenario route from review.
 - Run full interactive Chapter 0 and Chapter 1 journeys and all lab repair journeys at both terminal widths. Current width checks confirm that the entry screens open cleanly.

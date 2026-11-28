@@ -130,9 +130,9 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.deploy.environment.name
+    - path: jobs.deploy.environment
       equals: production
-      message: 'Deploy job must reference environment: name: production.'
+      message: 'Deploy job must reference the production environment.'
   points: 25
 
 - id: "add-dynamic-environment-url"
@@ -157,8 +157,11 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.deploy.environment.url
-      exists: true
-      message: Environment must specify a dynamic url.
+      contains: steps.deploy.outputs.site_url
+      message: Environment URL must use the deploy step output.
+    - path: jobs.deploy.environment.name
+      equals: staging
+      message: Environment name must remain staging.
   points: 25
 
 quiz:

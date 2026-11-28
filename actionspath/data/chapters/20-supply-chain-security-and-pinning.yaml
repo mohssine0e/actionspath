@@ -160,7 +160,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.steps
+    - path: jobs.secure.steps
       has_step_using: step-security/harden-runner
       message: Must install step-security/harden-runner step.
   points: 25

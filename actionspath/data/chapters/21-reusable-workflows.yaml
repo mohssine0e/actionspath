@@ -206,7 +206,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.call-workflow.secrets
+    - path: jobs.call-shared.secrets
       equals: inherit
       message: 'Caller workflow job must pass secrets: inherit.'
   points: 25

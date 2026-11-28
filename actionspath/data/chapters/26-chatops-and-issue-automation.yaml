@@ -147,9 +147,12 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.chatops.if
+    - path: jobs.test.if
       contains: issue.pull_request
       message: Must check github.event.issue.pull_request in if condition.
+    - path: jobs.test.if
+      contains: "startsWith(github.event.comment.body, '/test')"
+      message: Only run for the /test command.
   points: 25
 
 - id: "enforce-chatops-rbac"
@@ -180,6 +183,12 @@ scenarios:
       contains: author_association
       message: Must verify author_association (e.g. MEMBER, OWNER) before 
         deploy.
+    - path: jobs.deploy.if
+      contains: MEMBER
+      message: Allow repository members to run /deploy.
+    - path: jobs.deploy.if
+      contains: OWNER
+      message: Allow repository owners to run /deploy.
   points: 25
 
 quiz:

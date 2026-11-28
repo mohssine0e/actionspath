@@ -200,7 +200,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.test.steps
+    - path: jobs.build.steps
       has_step_with_run: matrix.
       message: Step must reference ${{ matrix.<var> }} context.
   points: 25

@@ -87,6 +87,54 @@ def test_scenario_repairs_reject_plausible_wrong_edits(tmp_path, chapter, scenar
     assert result.success, (chapter, scenario_id, result.message)
 
 
+@pytest.mark.parametrize("chapter,scenario_id,old,repair,wrong", [
+    (4, "fix-nested-expressions", "${{ github.sha }}", "github.sha", "github.ref"),
+    (11, "fix-artifact-name-mismatch", "name: frontend-bundle", "name: web-bundle", "name: other-bundle"),
+    (16, "fix-inline-secret-injection", "- run: ./deploy.sh --token ${{ secrets.DEPLOY_TOKEN }}",
+     "- env:\n          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}\n        run: ./deploy.sh --token \"$DEPLOY_TOKEN\"",
+     "- run: ./deploy.sh --token ${{ secrets.DEPLOY_TOKEN }} # unsafe"),
+    (16, "mask-dynamic-api-token", 'echo "TEMP_KEY=$TEMP_KEY" >> "$GITHUB_ENV"',
+     'echo "::add-mask::$TEMP_KEY"\n          echo "TEMP_KEY=$TEMP_KEY" >> "$GITHUB_ENV"',
+     'echo "TEMP_KEY=$TEMP_KEY" >> "$GITHUB_ENV"\n          echo "::add-mask::$TEMP_KEY"'),
+    (18, "migrate-to-keyless-role", "aws-access-key-id: ${{ secrets.AWS_KEY }}\n          aws-secret-access-key: ${{ secrets.AWS_SECRET }}",
+     "role-to-assume: arn:aws:iam::123456789012:role/ProductionRole",
+     "role-to-assume: arn:aws:iam::123456789012:role/OtherRole"),
+    (27, "enforce-smoke-test-before-switch", "- run: ./switch-traffic-to-green.sh\n      - run: ./run-smoke-tests.sh",
+     "- run: ./run-smoke-tests.sh\n      - run: ./switch-traffic-to-green.sh",
+     "- run: ./switch-traffic-to-green.sh\n      - run: ./run-smoke-tests.sh # smoke later"),
+    (27, "add-automated-rollback-on-failure", "- run: ./verify-production-health.sh",
+     "- run: ./verify-production-health.sh\n      - if: failure()\n        run: ./rollback-to-blue.sh",
+     "- run: ./verify-production-health.sh\n      - run: ./rollback-to-blue.sh"),
+    (28, "insert-metric-evaluation-gate", "- run: ./set-weight.sh 100",
+     "- run: ./check-error-rate.sh\n      - run: ./set-weight.sh 100",
+     "- run: ./set-weight.sh 100\n      - run: ./check-error-rate.sh"),
+    (28, "add-canary-zero-traffic-rollback", "- run: ./set-weight.sh 100",
+     "- run: ./set-weight.sh 100\n      - if: failure()\n        run: ./set-weight.sh 0",
+     "- run: ./set-weight.sh 100\n      - run: ./set-weight.sh 0"),
+    (29, "record-step-timing", 'echo "Running intensive build..."',
+     'echo "Running intensive build..."\n          ELAPSED=$(( SECONDS - START_TIME ))\n          echo "Task completed in ${ELAPSED}s"',
+     'echo "Running intensive build..."\n          echo "Task completed in ${ELAPSED}s"'),
+    (29, "alert-on-slow-pipeline-duration", "runs-on: ubuntu-latest",
+     "runs-on: ubuntu-latest\n    timeout-minutes: 10",
+     "runs-on: ubuntu-latest\n    timeout-minutes: 60"),
+    (30, "enforce-production-governance", "runs-on: ubuntu-latest",
+     "runs-on: ubuntu-latest\n    environment:\n      name: production\n    concurrency:\n      group: production-deploy\n      cancel-in-progress: false",
+     "runs-on: ubuntu-latest\n    environment:\n      name: production\n    concurrency:\n      group: production-deploy\n      cancel-in-progress: true"),
+])
+def test_later_scenario_repairs_match_their_prompts(tmp_path, chapter, scenario_id, old, repair, wrong):
+    scenario = next(s for s in load_chapter(chapter)["scenarios"] if s["id"] == scenario_id)
+    engine = ScenarioEngine(workspace_manager=WorkspaceManager(tmp_path))
+    assert engine.start_scenario({**scenario, "_chapter_num": chapter}).success
+    target = engine.current_context.workflow_path
+    starter = target.read_text()
+    assert old in starter
+    target.write_text(starter.replace(old, wrong))
+    assert not engine.validate_solution().success, (chapter, scenario_id, "wrong repair passed")
+    target.write_text(starter.replace(old, repair))
+    result = engine.validate_solution()
+    assert result.success, (chapter, scenario_id, result.message)
+
+
 def test_scenario_resume_preserves_file_and_git_diff(tmp_path):
     scenario = load_chapter(1)["scenarios"][0]
     manager = WorkspaceManager(tmp_path)

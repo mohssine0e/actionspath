@@ -152,10 +152,15 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.prod-deploy.environment.name
+    - path: jobs.restore.environment.name
       equals: production
-      message: 'Production deployment must use environment: production with approval
-        gate.'
+      message: Attach the production environment to the restore job.
+    - path: jobs.restore.concurrency.group
+      equals: production-deploy
+      message: Use the production-deploy concurrency group.
+    - path: jobs.restore.concurrency.cancel-in-progress
+      equals: false
+      message: Keep an in-progress recovery job running.
   points: 25
 
 quiz:

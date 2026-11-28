@@ -90,7 +90,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.steps
+    - path: jobs.test.steps
       has_step_with_run: test
       message: Step must have a valid 'run:' definition.
   points: 25

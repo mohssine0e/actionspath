@@ -140,7 +140,8 @@ scenarios:
         steps:
           - uses: actions/checkout@v4
           - name: Echo Commit
-            run: echo "${{ format('Commit: {0}', ${{ github.sha }}) }}"
+            run: |
+              echo "${{ format('Commit: {0}', ${{ github.sha }}) }}"
   hints:
   - "You must never nest ${{ }} inside another ${{ }} expression block."
   - "Change '${{ github.sha }}' to simply 'github.sha' inside the format() call."
@@ -148,9 +149,12 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.notify.steps.0.run
-      not_contains: ${{ ${{
-      message: Nested expression syntax ${{ ${{ is forbidden.
+    - path: jobs.build.steps.1.run
+      not_contains: '${{ github.sha }}'
+      message: Remove the inner expression wrapper around github.sha.
+    - path: jobs.build.steps.1.run
+      contains: github.sha
+      message: Keep the github.sha context inside the outer expression.
   points: 25
 
 - id: "enforce-main-branch-condition"

@@ -174,7 +174,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.generate.steps.0.id
+    - path: jobs.version.steps.0.id
       exists: true
       message: Step providing outputs must specify an 'id:' identifier.
   points: 25
@@ -205,7 +205,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.steps
+    - path: jobs.healthcheck.steps
       has_step_with_run: GITHUB_OUTPUT
       message: Must write outputs to $GITHUB_OUTPUT file descriptor.
   points: 25

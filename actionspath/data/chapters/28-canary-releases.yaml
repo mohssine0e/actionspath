@@ -149,9 +149,16 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.promote-100.needs
-      contains: evaluate-canary
-      message: '100% rollout must declare needs: [evaluate-canary].'
+    - path: jobs.canary.steps
+      step_run_order:
+        before: ./set-weight.sh 10
+        after: ./check-error-rate.sh
+      message: Check error rate after shifting 10 percent of traffic.
+    - path: jobs.canary.steps
+      step_run_order:
+        before: ./check-error-rate.sh
+        after: ./set-weight.sh 100
+      message: Promote to 100 percent only after checking error rate.
   points: 25
 
 - id: "add-canary-zero-traffic-rollback"
@@ -175,9 +182,11 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.canary-cleanup.if
-      contains: failure
-      message: 'Emergency traffic reset must check if: failure().'
+    - path: jobs.deploy.steps
+      same_step:
+        run_contains: ./set-weight.sh 0
+        if_contains: failure()
+      message: Reset canary traffic to zero in a failure() step.
   points: 25
 
 quiz:

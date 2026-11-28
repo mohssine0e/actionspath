@@ -151,9 +151,11 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.switch-traffic.needs
-      contains: smoke-test
-      message: 'switch-traffic job must declare needs: [smoke-test].'
+    - path: jobs.release.steps
+      step_run_order:
+        before: ./run-smoke-tests.sh
+        after: ./switch-traffic-to-green.sh
+      message: Run smoke tests before switching traffic to Green.
   points: 25
 
 - id: "add-automated-rollback-on-failure"
@@ -177,8 +179,10 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.deploy.steps
-      has_step_with_run: rollback
-      message: 'Must include rollback step with if: failure().'
+      same_step:
+        run_contains: rollback
+        if_contains: failure()
+      message: Put the rollback command and failure() condition on the same step.
   points: 25
 
 quiz:

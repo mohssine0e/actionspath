@@ -750,6 +750,27 @@ def check_yaml_assertion(
         if not first or not second or None in positions or positions[0] >= positions[1]:
             return False, f"At '{path}': {first} must appear before {second}."
 
+    if "step_run_order" in assertion:
+        rule = assertion["step_run_order"]
+        if not isinstance(val, list):
+            return False, f"At '{path}': expected a list of steps."
+        first = str(rule.get("before", "")).lower()
+        second = str(rule.get("after", "")).lower()
+        positions = [
+            next((index for index, step in enumerate(val)
+                  if isinstance(step, dict) and needle in str(step.get("run", "")).lower()), None)
+            for needle in (first, second)
+        ]
+        if not first or not second or None in positions or positions[0] >= positions[1]:
+            return False, f"At '{path}': a step running {first} must appear before a step running {second}."
+
+    if "text_order" in assertion:
+        rule = assertion["text_order"]
+        first = str(rule.get("before", ""))
+        second = str(rule.get("after", ""))
+        if not isinstance(val, str) or not first or not second or first not in val or second not in val or val.index(first) >= val.index(second):
+            return False, f"At '{path}': {first} must appear before {second}."
+
     if "forbid_text_recursive" in assertion:
         pattern = re.compile(assertion["forbid_text_recursive"], re.IGNORECASE)
         def contains_forbidden(item: Any) -> bool:

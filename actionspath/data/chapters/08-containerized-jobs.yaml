@@ -139,7 +139,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.runs-on
+    - path: jobs.test.runs-on
       contains: ubuntu
       message: Container jobs require a Linux runner (ubuntu-latest).
   points: 25
@@ -172,7 +172,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.container.credentials.username
+    - path: jobs.secure-build.container.credentials.username
       exists: true
       message: Container credentials must include username.
   points: 25

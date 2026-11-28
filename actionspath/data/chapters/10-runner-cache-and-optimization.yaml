@@ -175,7 +175,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.test.steps.1.with.cache
+    - path: jobs.lint.steps.1.with.cache
       equals: pip
       message: 'setup-python must declare cache: pip.'
   points: 25

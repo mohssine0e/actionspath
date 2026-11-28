@@ -144,7 +144,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.test.runs-on
+    - path: jobs.compile.runs-on
       contains: ubuntu
       message: Runner label must be valid (e.g. ubuntu-latest).
   points: 25
@@ -170,7 +170,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.build.runs-on
+    - path: jobs.cuda-test.runs-on
       contains: self-hosted
       message: runs-on array must include 'self-hosted'.
   points: 25

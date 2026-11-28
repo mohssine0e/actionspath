@@ -126,7 +126,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.test.runs-on
+    - path: jobs.verify.runs-on
       contains: ubuntu
       message: Workflows for local act execution must target ubuntu runners.
   points: 25
@@ -157,7 +157,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.test.steps
+    - path: jobs.auth-test.steps
       has_step_with_run: API_KEY
       message: Step must reference secret via environment variable.
   points: 25

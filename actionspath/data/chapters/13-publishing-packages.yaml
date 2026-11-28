@@ -191,7 +191,7 @@ scenarios:
     type: "workflow"
     file: ".github/workflows/ci.yml"
     assertions:
-    - path: jobs.publish.steps
+    - path: jobs.build.steps
       has_step_using: docker/login-action
       message: Must include docker/login-action step before build-push.
   points: 25
