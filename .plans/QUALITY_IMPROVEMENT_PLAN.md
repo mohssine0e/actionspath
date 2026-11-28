@@ -120,7 +120,7 @@ Update a milestone only when its acceptance criteria pass. Record implementation
 
 - [x] Keep wrong answers in a review queue after a same-session correct retry. Record first wrong answer, attempt count, last seen date, and next review date. Clear a weak item only after a later correct recall, not merely an immediate retry.
 - [x] Add a small “Review weak areas” entry on the main menu and in `stats`, separate from starting a new chapter. Mix due review items into quizzes only when due, preserving quiz identity and the passing-score denominator.
-- [ ] Prefer a short progression: first retrieve the missing key or command; later diagnose a broken workflow without the full prompt; finally apply the concept in a boss lab. Maintain the established four-stage chapter order.
+- [x] Pilot a short optional progression for Chapter 2's `needs` key: later recall, a compact broken-workflow diagnosis, then an invitation to Module 1's Boss Lab. The four-stage chapter order and IDs stay unchanged. Keep the path optional until tested with a learner.
 - [x] Add an optional end-of-module reflection: explain why a fix works, what failure it prevents, and one alternative. This can be self-check with a model explanation; AI should remain optional.
 - [x] Measure review quality through first-try accuracy and later recall rather than XP alone. Show the learner which topic needs another pass, with a direct link to the relevant concept or scenario.
 
@@ -165,6 +165,7 @@ For each merged milestone, run targeted tests, the full suite, and the relevant 
 | 2026-11-28 | M4 Chapters 10–14 fact check | Corrected cache behavior, artifact naming and retention, release claims, package publishing and metadata tags, and the required-check path-filter example. Repaired a GHCR scenario with no push step and a monorepo push filter missing checkout. Sources are linked in the V2 tracker. | 85 focused tests, content lint and `git diff --check` passed |
 | 2026-11-28 | M4 targeted pass Chapters 15–30 | Corrected high-impact factual errors in concurrency, secrets, environment protection, OIDC, CodeQL, action pinning, reusable workflows, Docker action inputs, local act, progressive delivery, telemetry and ARC. Related quizzes and scenarios were aligned; the complete item-by-item review remains open. Sources are linked in the V2 tracker. | 562 tests passed before the final validator fix; focused validator/quality tests and content lint passed after it |
 | 2026-11-28 | M6 CLI smoke | Exercised Chapter 0/1 concept navigation, wrong answers, skip and saved quiz resume; exercised lab diff, reset, verify and quit for all six labs at requested widths 80 and 120. | Isolated CliRunner runs exited 0; full PTY journeys and solved lab routes remain open |
+| 2026-11-28 | M5 retrieval pilot | Authored Chapter 2's `needs` recall → broken-workflow diagnosis → Module 1 Boss Lab invitation inside due review. Review still does not advance chapter progress, and transfer content has a schema check. | 58 focused CLI/content tests and content lint passed; learner feedback still pending |
 
 
 ## Remaining acceptance work

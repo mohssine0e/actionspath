@@ -121,6 +121,22 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
                 issues.append(f"{file.name}:{identifier}: missing fill_yaml expected value")
             if kind not in {"multiple_choice", "true_false", "fill_yaml", "command_challenge"}:
                 issues.append(f"{file.name}:{identifier}: unsupported question type {kind!r}")
+            transfer = question.get("review_transfer")
+            if transfer is not None:
+                if not isinstance(transfer, dict):
+                    issues.append(f"{file.name}:{identifier}: review_transfer must be a mapping")
+                else:
+                    choices = transfer.get("choices")
+                    correct = transfer.get("correct")
+                    if not all(isinstance(transfer.get(key), str) and transfer[key].strip()
+                               for key in ("workflow", "prompt", "hint", "explanation")):
+                        issues.append(f"{file.name}:{identifier}: incomplete review transfer text")
+                    if not isinstance(choices, list) or len(choices) < 2 or not all(isinstance(choice, str) and choice for choice in choices):
+                        issues.append(f"{file.name}:{identifier}: review transfer needs choices")
+                    elif type(correct) is not int or not 1 <= correct <= len(choices):
+                        issues.append(f"{file.name}:{identifier}: review transfer correct choice is invalid")
+                    if type(transfer.get("lab_module")) is not int or not 1 <= transfer["lab_module"] <= 6:
+                        issues.append(f"{file.name}:{identifier}: review transfer lab module is invalid")
     for file in sorted(labs_dir.glob("*.yaml")):
         try:
             data = yaml.safe_load(file.read_text(encoding="utf-8"))

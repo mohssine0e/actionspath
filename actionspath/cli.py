@@ -2017,6 +2017,41 @@ def show_review_concept(chapter: int, suggested: int, console) -> None:
     input("Press Enter to return to review...")
 
 
+def offer_review_transfer(question: dict, console) -> None:
+    """Offer an authored diagnosis and lab after a later recall."""
+    transfer = question.get("review_transfer")
+    if not transfer:
+        return
+    if input("Try a short workflow diagnosis? [y/N]: ").strip().lower() != "y":
+        return
+
+    console.print("[info]Broken workflow:[/info]")
+    console.print(transfer["workflow"])
+    console.print(f"[info]{transfer['prompt']}[/info]")
+    for index, choice in enumerate(transfer["choices"], 1):
+        console.print(f"  {index}. {choice}")
+    answer = input("Choice number (or q to stop): ").strip().lower()
+    if answer == "q":
+        return
+    if answer != str(transfer["correct"]):
+        console.print(f"[hint]{transfer['hint']}[/hint]")
+        answer = input("Try once more (or q to stop): ").strip().lower()
+        if answer == "q":
+            return
+    if answer == str(transfer["correct"]):
+        console.print("[success]Diagnosis correct.[/success]")
+    else:
+        console.print("[warning]Review the dependency key before the lab.[/warning]")
+    console.print(f"[hint]{transfer['explanation']}[/hint]")
+
+    module = transfer["lab_module"]
+    if input(f"Open Module {module} Boss Lab to apply this skill? [y/N]: ").strip().lower() == "y":
+        from actionspath.cicd.labs import run_boss_lab
+        run_boss_lab(module)
+    else:
+        console.print(f"[hint]When ready, run: actionspath lab {module}[/hint]")
+
+
 def interactive_review() -> None:
     """Practice due questions without changing chapter navigation."""
     from actionspath.utils.progress import save_to_error_bank
@@ -2058,6 +2093,8 @@ def interactive_review() -> None:
                 retired = record_review_success(question.get("_question_key") or question.get("question", ""))
                 console.print("[success]Correct. Weak item cleared.[/success]" if retired else "[success]Correct.[/success]")
                 console.print(f"[hint]{question.get('explanation', '')}[/hint]")
+                if retired:
+                    offer_review_transfer(question, console)
                 input("Press Enter to continue...")
                 break
             save_to_error_bank(-1, question, answer)

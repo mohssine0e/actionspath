@@ -592,3 +592,31 @@ def test_review_opens_suggested_concept_without_changing_progress():
                     show_review_concept(1, suggested, MagicMock())
     render.assert_called_once()
     assert render.call_args.args[0] == concepts[1]
+
+
+def test_due_dependency_review_offers_diagnosis_and_lab_without_advancing_chapter(tmp_path):
+    import json
+    from actionspath.cli import interactive_review
+    from actionspath.content.loader import load_chapter
+    from actionspath.utils.progress import save_to_error_bank, load_progress, get_due_review_count
+
+    question = next(q for q in load_chapter(2)["quiz"]["questions"] if q["id"] == "ch02-q04")
+    question = {**question, "_question_key": "2:ch02-q04"}
+    progress_file = tmp_path / "progress.json"
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path), patch(
+        "actionspath.utils.progress.get_progress_file", return_value=progress_file
+    ):
+        save_to_error_bank(2, question, "depends_on")
+        data = load_progress()
+        data["error_bank"][0]["next_review"] = "2000-01-01"
+        progress_file.write_text(json.dumps(data), encoding="utf-8")
+        console = MagicMock()
+        with patch("actionspath.cli.get_console", return_value=console), patch("actionspath.cli.clear_screen"), patch(
+            "actionspath.cli.render_quiz_question"
+        ), patch("builtins.input", side_effect=["needs", "y", "3", "1", "n", ""]):
+            interactive_review()
+        assert get_due_review_count() == 0
+        after = load_progress()
+        assert len(after["review_history"]) == 1
+        assert after.get("chapters", {}) == {}
+        assert any("Diagnosis correct" in str(call) for call in console.print.call_args_list)

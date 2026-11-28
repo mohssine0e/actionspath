@@ -245,3 +245,23 @@ quiz:
     explanation: "The 'needs:' directive specifies upstream prerequisite jobs that
       must succeed before this job can run."
     points: 10
+    review_transfer:
+      workflow: |
+        jobs:
+          test:
+            runs-on: ubuntu-latest
+            steps:
+              - run: npm test
+          deploy:
+            runs-on: ubuntu-latest
+            steps:
+              - run: ./deploy.sh
+      prompt: "Which job can start before test finishes, and what job-level key fixes that?"
+      choices:
+      - "deploy; add needs: test to deploy"
+      - "test; add needs: deploy to test"
+      - "Neither; YAML order already makes deploy wait"
+      correct: 1
+      hint: "YAML order does not create a job dependency. Look for the deploy job's prerequisite."
+      explanation: "deploy has no dependency, so it may start while test is running. Adding needs: test to deploy makes it wait for a successful test job."
+      lab_module: 1
