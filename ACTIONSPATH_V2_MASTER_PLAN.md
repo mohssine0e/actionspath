@@ -1,6 +1,6 @@
 # ActionsPath V2 — Master Development and Learning Plan
 
-**Status:** Active planning and V1 closure. V2 feature work begins after the V1 exit gate below is verified.
+**Status:** V1 exit gate and V2-00 audit verified; V2-01 reliability work started. Later V2 feature work follows the release gates below.
 
 **Canonical tracker:** This file is the single implementation tracker for V2. The older `.plans/plan2.md` and `.plans/plan2-.md` are idea drafts, not instructions to execute. In particular, do not migrate every existing exercise to `yaml_assert`, redo the already strengthened command checks, or require `act` to award existing lab badges. Carry forward useful ideas only when a pilot demonstrates a need.
 
@@ -53,8 +53,8 @@ The course is primarily a personal learning environment, not a certification pro
 
 | ID | Priority | Outcome | Status |
 |---|---|---|---|
-| V2-00 | P0 | Post-V1 audit, carryover fixes, baseline | In progress: inventory and regression baseline recorded; V1 carryovers open |
-| V2-01 | P0 | Regression protection, safety and state reliability | Not started |
+| V2-00 | P0 | Post-V1 audit, carryover fixes, baseline | Complete; evidence and open issues below |
+| V2-01 | P0 | Regression protection, safety and state reliability | In progress: atomic progress, backup recovery, path checks and doctor fixes landed |
 | V2-02 | P1 | Curriculum audit within the existing learning sequence | Not started |
 | V2-03 | P1 | Minimal exercise adapters proven by the pilot | Not started |
 | V2-04 | P1 | Task-specific grading and evidence for the pilot | Not started |
@@ -95,7 +95,7 @@ P0 = correctness, safety, data integrity or release blocker. P1 = core learning 
 | M5 | Delayed review works; immediate retry does not erase weakness; practical retrieval and direct review-to-lesson navigation available. |
 | M6 | Deterministic tests with/without actionlint; content lint; docs match behavior; interactive Chapter 0, Chapter 1 and all lab journeys tested at common terminal widths. |
 
-Current carryovers from the V1 tracker: factual review of Chapters 4–30; practical retrieval progression in M5; full interactive Chapter 0, Chapter 1, and six lab journeys at common terminal widths. Repeat-attempt clues, outcome metrics, and review navigation have already had implementation passes; verify their learner behavior during those journeys instead of reopening them as new features.
+The V1 carryovers are verified as of 2026-11-28: Chapters 4–30 received a factual and exercise-alignment pass, the optional Chapter 2 retrieval progression passed automated checks, and Chapter 0/1 plus six lab routes passed fixed-width terminal journeys. Human learning value, GitHub-hosted execution, and mid-session resize remain V2 follow-ups rather than V1 exit criteria.
 
 ### Baseline recorded 2026-11-28
 
@@ -107,23 +107,31 @@ Current carryovers from the V1 tracker: factual review of Chapters 4–30; pract
 
 ### Immediate work queue
 
-1. **V1-M4:** Review Chapters 15–30 against current GitHub documentation, correcting factual claims, examples, exercises and feedback together. Chapters 4–14 were reviewed on 2026-11-28. Record chapters and source dates as reviewed. This is a content review, not a count of automated checks.
-2. **V1-M5:** Add one short practical retrieval path that starts with a key/command recall, revisits the idea in a broken workflow, and applies it in a lab. Keep the existing stage order and make the path optional until tested by a learner.
-3. **V1-M6:** Run Chapter 0, Chapter 1 and each boss lab through the real CLI at 80 and 120 columns. Record hint, resume, skip, retry and feedback findings; fix confirmed defects.
-4. **V2-00:** Recheck progress migration, workspace path boundaries, badges/help, optional tool states and packaging after the V1 exit gate. Record reproducible issues; avoid expanding the exercise engine during this audit.
-5. **Gate B pilot:** After V1 closure, author one Chapter 2 dependency prediction and one Chapter 3 log diagnosis exercise. Each needs a learning objective, worked explanation, known-good answer, plausible wrong answer, valid alternative where applicable, and deterministic feedback. Use compatibility adapters only where the pilot needs them.
+1. **V2-01:** Complete state and path regression coverage, review command execution boundaries, and test a live terminal resize. Keep CLI routes and saved progress compatible.
+2. **V2-02:** Map learning objectives and weak practices to the existing content IDs before adding new exercise types.
+3. **Gate B pilot:** Author one Chapter 2 dependency prediction and one Chapter 3 log diagnosis exercise. Each needs a learning objective, worked explanation, known-good answer, plausible wrong answer, valid alternative where applicable, and deterministic feedback. Use compatibility adapters only where the pilot needs them.
 
 ### Repository audit checklist
 
-- [ ] Inventory actual modules, CLI commands, dependencies, exercise schemas, chapter IDs, tests, validation routes and workspace lifecycle.
-- [ ] Record baseline commit, working tree status, test output and content inventory; avoid overwriting unrelated maintainer changes.
-- [ ] Reproduce and prioritize defects; inspect error handling, state corruption, interruptions, invalid input, missing tools, path traversal and symlinks.
-- [ ] Check YAML parsing semantics, including boolean-like keys such as `on`, duplicate keys, malformed types and multi-file references.
-- [ ] Review dependency compatibility and supported Python/OS versions; verify upstream behavior rather than automatically upgrading everything.
-- [ ] Audit existing badges, help, README and doctor output for misleading claims.
-- [ ] Create a backlog with ID, severity, reproduction, expected behavior, affected files, test and status.
+- [x] Inventory actual modules, CLI commands, dependencies, exercise schemas, chapter IDs, tests, validation routes and workspace lifecycle.
+- [x] Record baseline commit, working tree status, test output and content inventory; avoid overwriting unrelated maintainer changes.
+- [x] Reproduce and prioritize defects; inspect error handling, state corruption, interruptions, invalid input, missing tools, path traversal and symlinks.
+- [x] Check YAML parsing semantics, including boolean-like keys such as `on`, duplicate keys, malformed types and multi-file references.
+- [x] Review declared Python/OS support and installed dependency behavior; record unverified platforms below.
+- [x] Audit existing badges, help, README and doctor output for misleading claims.
+- [x] Create a backlog with ID, severity, reproduction, expected behavior, affected files, test and status.
 
 **Acceptance:** Every old acceptance criterion has evidence or an explicit open issue. No unresolved P0 issues before feature expansion. Baseline results are recorded, not assumed.
+
+### V2-00 audit result (2026-11-29)
+
+- The current CLI exposes `start`, `practice`, `list`, `reset`, `doctor`, `config`, `scenarios`, `lab`, `stats` and `review`; the 31 chapter YAML files, six lab YAML files, command/scenario/quiz/lab graders and saved workspace lifecycle match the recorded baseline. README accurately distinguishes finished, mastered and a locally earned lab badge.
+- The progress writer previously replaced JSON directly. It now writes a temporary file and atomically replaces the main file, keeping a valid previous snapshot as `.json.bak`; a corrupt main loads the backup. Interrupted-write and recovery tests cover the route. Existing schema version 2 and legacy migration remain unchanged.
+- Workspace names, workflow paths, cleanup targets and lab reset now reject escapes and symlinks. Workspace setup rejects symlinks in starter-file paths before writing. Adversarial concurrent symlink replacement remains outside the current local threat model; a future execution isolation review must revisit it.
+- The workflow parser retains `on` as a string key, rejects duplicate keys and malformed `jobs` shapes, and resolves multi-file lab references in their workspace. Doctor now reports failed tool/version checks as warnings, including Git readiness; an installed but broken Git no longer yields a ready summary.
+- `uv build` produced a 331,580-byte sdist and 239,519-byte wheel containing 31 chapters and six labs after excluding an unrelated, enormous `core.910664` file. That file remains untouched. The package metadata URLs now match `origin`; the optional AI setup no longer asserts fixed quotas or pricing. Linux/Python 3.12 was exercised; Windows, macOS and declared Python 3.13 are open verification items.
+
+Concrete next changes: V2-01 should cover live PTY resize and any remaining progress/workspace failure routes in `actionspath/utils/progress.py` and `actionspath/cicd/workspace.py`, then document the limits of `execute_command` in `actionspath/cicd/validator.py`. V2-02 should map each chapter objective to its concept, practice, scenario and quiz IDs, starting with the low-value Chapter 6–9 practices. V2-03/04 should add only the adapter and grading evidence needed by a Chapter 2 `needs` prediction and Chapter 3 log diagnosis, preserving existing progress IDs. V2-05 should author those two exercises with wrong-answer feedback, equivalent answers where appropriate, and a human learner trial before expansion.
 
 ## 5. V2-01 — Reliability, regression protection and safe workspaces
 
@@ -510,6 +518,8 @@ The maintainer is the primary learner. Development must not crowd out studying K
 | 2026-11-28 | V1-M5/M6 | Completed the optional retrieval pilot and learner-journey gate. Actual PTY runs at 80/120 completed Chapters 0/1 and reached badge screens for all six solved labs; editor launch on Lab 1 returned to objective feedback. | All PTY runs exited 0; 564 full tests passed | Human feedback on retrieval value and mid-session terminal resize remain useful V2 follow-ups |
 | 2026-11-28 | V1-M4 deployment/governance | Removed unsupported zero-downtime and instant-rollback labels in Chapter 27, marked deployment scripts as illustrative, clarified that the Chapter 17 branch gate is configured, and corrected Chapter 30 ruleset-workflow and push-protection behavior. Chapter 26 now treats author association as a basic filter rather than full authorization. | [GitHub ruleset workflow requirements](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets), [ruleset workflow triggers](https://docs.github.com/en/actions/how-tos/troubleshoot-workflows), [environment rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments), [push protection](https://docs.github.com/en/code-security/concepts/secret-security/command-line-push-protection); 44 focused tests and content lint passed | Remaining detailed Chapters 15–30 item review still open |
 | 2026-11-28 | V1-M4 quiz/key-point audit | Chapter 25 now asks for the `.secrets` filename that actually fills its blank. Chapter 29 no longer calls queue time one of the Four Golden Signals. Chapters 17, 18 and 24 now state conditions for approval gates, OIDC trust matching and Docker build duration. | [Google SRE Four Golden Signals](https://sre.google/sre-book/monitoring-distributed-systems/), [GitHub environment behavior](https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments), [GitHub OIDC](https://docs.github.com/en/actions/reference/security/oidc); 44 focused tests and content lint passed | Remaining detailed Chapters 15–30 item review still open |
+| 2026-11-28 | V1-M4 final pass | Reviewed Chapters 15–30 concepts, key points, practice, scenarios, assertions and quiz answers together. Corrected a false SHA pass, mismatch between rollback task and grader, `jobs` versus `needs` caller output context, misleading local masking and environment-gate tasks, and other wording. Retained content IDs. | [GitHub concurrency](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [workflow commands](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands), [environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments), [OIDC in AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws), [reusable outputs](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows), [checkout commit](https://github.com/actions/checkout/commit/b4ffde65f46336ab88eb53be808477a3936bae11); `git ls-remote` confirmed tag v4.1.1, 566 tests and content lint passed | Static grading does not prove GitHub-hosted execution; no live deployment or secret was used |
+| 2026-11-29 | V2-00 audit | Reproduced unsafe workspace/symlink paths, non-atomic progress saves, misleading doctor status, and package inclusion of an unrelated core dump. Fixed these, aligned project URLs with Git `origin`, and removed fixed AI quota/pricing claims. | Path, recovery and doctor regressions; CLI help/doctor smoke; built sdist and wheel with all 31 chapters and six labs; full-suite result in verification log | Cross-platform runs and hosted workflow execution remain open |
 
 ### Verification log
 
@@ -529,12 +539,16 @@ The maintainer is the primary learner. Development must not crowd out studying K
 | 2026-11-28 | Lab 2/5/6 final regression | `.venv/bin/python -m pytest -q`; `.venv/bin/python -m actionspath.content.quality`; direct `bash scan.sh` against synthetic ALLOW/BLOCK fixture | 564 passed; content lint passed; fixture returned 0/1 as expected | No GitHub-hosted workflow or live service was executed |
 | 2026-11-28 | Full PTY learner routes | Actual CLI under PTY at 80/120: Chapters 0/1 practice, scenario hint and skip, quiz retry and completion; six pre-solved lab badge routes; Lab 1 editor launch with a no-op editor. | Four chapter routes, 12 solved lab routes and two editor routes exited 0 | No GitHub-hosted workflow was run; mid-session resize remains V2-01 work |
 | 2026-11-28 | Deployment/governance wording | `.venv/bin/python -m actionspath.content.quality`; `.venv/bin/python -m pytest -q`; `git diff --check` | Content lint and whitespace passed; 564 tests passed in 27.86 seconds | Item-by-item factual review remains open |
+| 2026-11-28 | V1 exit gate closure | `.venv/bin/python -m actionspath.content.quality`; `.venv/bin/python -m pytest -q`; `git diff --check`; direct Chapter 24 practice check; `git ls-remote` for pinned checkout tag | Content lint and whitespace passed; 566 tests passed in 28.89 seconds; practice accepted the taught inspection and rejected the old local-kernel answer | No GitHub-hosted workflow run; V2-00 state/safety audit begins next |
+| 2026-11-29 | V2-00 first full regression | `.venv/bin/python -m actionspath.content.quality && .venv/bin/python -m pytest -q && git diff --check` | Content lint, whitespace and 574 tests passed in 35.51 seconds | Followed by the final regression below |
+| 2026-11-29 | V2-00 CLI and focused regressions | `.venv/bin/actionspath --help`; `.venv/bin/actionspath doctor`; `.venv/bin/python -m pytest -q tests/unit/cicd/test_workspace.py tests/unit/cicd/test_doctor.py` | CLI routes and current installed tools rendered correctly; 14 focused tests passed | Doctor output reflects this Linux machine, not other supported platforms |
+| 2026-11-29 | V2-00 final regression and build | `.venv/bin/python -m actionspath.content.quality && .venv/bin/python -m pytest -q && git diff --check && uv build --out-dir /tmp/actionspath-v2-audit-build`; package inventory; extra workspace-reset focused test | Content lint and whitespace passed; 576 tests passed in 36.16 seconds; sdist/wheel built with 31 chapters, six labs and no core dump; nine workspace tests passed after the final added case | No Windows/macOS/Python 3.13 or hosted workflow run |
 
 ### Open issues and decisions
 
 | ID | Priority | Finding and evidence | Next action | Status |
 |---|---|---|---|---|
-| V1-M4-CONTENT | P1 | Chapters 4–14 reviewed; targeted corrections made across 15–30, but a complete explanation, exercise, validator and answer pass for those chapters is still missing. | Finish the detailed chapter-by-chapter review against current primary docs. | Open |
+| V1-M4-CONTENT | P1 | Chapters 0–30 reviewed at the concept, exercise, assertion and answer level. Final pass corrected Chapters 15–30 and retained stable IDs. | Revisit claims when GitHub behavior changes; no V1 work remains. | Closed; 566 tests and content lint passed |
 | V2-ACTIONLINT-QUEUE | P2 | Installed `actionlint` rejects GitHub's documented `concurrency.queue: max` as an unexpected key. The Chapter 15 graded scenario therefore uses the older supported `cancel-in-progress: false` pattern and explicitly explains that older pending runs may be replaced. | Recheck installed actionlint support before grading queue syntax; keep the lesson and checker aligned. | Open |
 | V2-PRACTICE-EXIT | P0 | A nonzero command with `expected_contains` used to pass. Reproduced with a mocked exit 127 and matching text. | Reject nonzero exit before checking output. | Fixed; focused regression passed |
 | V2-LOW-VALUE-PRACTICE | P1 | Chapters 6–9 still contain practices such as `uname -sm`, `python3 --version`, `pwd`, and an `echo` of a service address. They pass mechanically but barely test the chapter objective. | Replace with objective-aligned prediction or fixture tasks during the V2 pilot and chapter upgrade; preserve existing IDs or migrate progress. | Open |
@@ -543,6 +557,12 @@ The maintainer is the primary learner. Development must not crowd out studying K
 | V2-TERMINAL-RESIZE | P2 | PTY launch and full routes passed at fixed widths, but a width change during a running session has not been checked. | Add a live resize check in V2-01. | Open |
 | V2-EXECUTION-ISOLATION | P1 | `execute_command` uses `shell=True` with the learner's permissions; workspace cwd is not isolation. | Review the execution threat model before adding `act` or new shell-driven tasks. | Open; gates V2-07 |
 | V2-AI-ANSWER-TRUNCATION | P2 | `GeminiClient.answer_question` returns at most 500 characters, even when the model supplies more. | Remove the fixed cut and test display/persistence in the optional AI milestone. | Open |
+| V2-PROGRESS-RECOVERY | P0 | Direct JSON writes could leave `progress.json` truncated after interruption. A corrupt main previously lost visible progress. | Atomic replace and last-known-good backup in `actionspath/utils/progress.py`; test interrupted write, backup recovery and reset. | Fixed; regression tests pass |
+| V2-WORKSPACE-PATHS | P0 | A chapter identifier, workflow path or symlinked workspace component could escape the designated practice directory. Cleanup could accept a foreign directory. | Reject unsafe identifiers, nested starter-file symlinks and external cleanup targets; test that outside sentinel files stay intact. | Fixed for normal local operations; concurrent symlink swaps remain outside current threat model |
+| V2-DOCTOR-READINESS | P1 | Failed `git`, `gh`, `actionlint` or `act` checks could still appear ready; the Git failure summary told a user to install an already installed binary. | Check return codes and report failed diagnostics as warnings. | Fixed; focused doctor tests pass |
+| V2-PACKAGE-CORE | P0 | `uv build` attempted to include unrelated sparse `core.910664`, stalling sdist creation. | Ignore and exclude `/core.*`; verify sdist/wheel contain course data. Do not alter the core file. | Fixed; packages built locally |
+| V2-PLATFORM-MATRIX | P1 | `pyproject.toml` declares Python 3.12/3.13 and OS independence; only Linux/Python 3.12 was run in this audit. | Run install, CLI, state and workspace smoke on Python 3.13, macOS and Windows before claiming verified support. | Open; release verification |
+| V2-HOSTED-EVIDENCE | P1 | Static fixtures and `actionlint` do not establish GitHub-hosted workflow behavior. | Use disposable repositories and synthetic inputs for representative hosted runs when available; retain current badge wording until then. | Open; no hosted run claimed |
 
 ## 21. First instruction to Codex
 
