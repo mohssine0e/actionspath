@@ -2,6 +2,7 @@
 
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from actionspath.cicd.workspace import WorkspaceManager
 from actionspath.scenarios.engine import ScenarioEngine, ScenarioState
@@ -36,6 +37,10 @@ def test_scenario_engine_lifecycle():
         # 2. Execute command in workspace
         cmd_res = engine.execute_learner_command("git status")
         assert cmd_res.success is True
+        with patch("actionspath.scenarios.engine.execute_command") as execute:
+            blocked = engine.execute_learner_command("git status; touch marker")
+        assert not blocked.success
+        execute.assert_not_called()
 
         # 3. Validation before fix (missing 'on' trigger)
         val_res = engine.validate_solution()

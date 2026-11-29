@@ -53,6 +53,8 @@ Chapter 0 is optional. Run `actionspath start 1` to begin the core course.
 
 Scenario and lab checks parse YAML, inspect workflow structure and job dependencies, evaluate task assertions, and use `actionlint` when it is installed. These checks do **not** execute a workflow on GitHub or prove a deployment is safe. Practice commands run locally with your user permissions; their working directory is not a sandbox.
 
+The built-in practice prompt accepts the shown command or supported simple alternatives. The scenario prompt accepts local inspection commands; edit workflow files through the editor control. These restrictions reduce accidental command execution but do not isolate processes from your account.
+
 Progress is stored in `~/.actionspath/progress.json`. See the [course content schema](actionspath/data/schema.md), [quality improvement plan](.plans/QUALITY_IMPROVEMENT_PLAN.md), and [V2 master plan](ACTIONSPATH_V2_MASTER_PLAN.md). Course authors can run `python -m actionspath.content.quality`.
 
 ## License

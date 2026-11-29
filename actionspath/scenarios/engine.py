@@ -14,6 +14,7 @@ from actionspath.ai.gemini import GeminiClient, GeminiHint, get_gemini_client
 from actionspath.cicd.validator import (
     ValidationResult,
     execute_command,
+    is_reviewed_scenario_command,
     validate_from_spec,
     validate_workflow,
 )
@@ -218,6 +219,12 @@ class ScenarioEngine:
 
         start = time.time()
         cwd = self.current_context.workspace_path or Path.cwd()
+        if not is_reviewed_scenario_command(command, cwd):
+            return ValidationResult(
+                success=False,
+                message="The scenario prompt supports local inspection commands only (pwd, git status/diff/log, ls, cat, actionlint).",
+                errors=["Command outside the scenario inspection set"],
+            )
         result = execute_command(command, cwd=cwd)
         duration_ms = int((time.time() - start) * 1000)
 

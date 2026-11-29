@@ -9,6 +9,8 @@ from actionspath.cicd.validator import (
     validate_job_dependencies,
     validate_workflow,
     execute_command,
+    is_reviewed_practice_command,
+    is_reviewed_scenario_command,
     validate_output,
     validate_command_output,
 )
@@ -115,6 +117,30 @@ def test_execute_command_and_validate_output():
     assert "Hello ActionsPath" in res.output
     assert validate_output(res.output, "Hello") is True
     assert validate_output(res.output, "NotInOutput") is False
+
+
+def test_practice_command_gate_rejects_shell_injection_and_allows_taught_alternatives():
+    assert is_reviewed_practice_command("git status", {"command": "git status"}, "git status")
+    assert is_reviewed_practice_command("echo hello", {"command": "echo test"}, "echo test")
+    assert is_reviewed_practice_command(
+        "git diff -- .github/workflows/ci.yml",
+        {"command_regex": r"git diff(?: -- .github/workflows/ci\.yml)?"},
+        "git diff",
+    )
+    assert not is_reviewed_practice_command("git status; touch /tmp/marker", {"command": "git status"}, "git status")
+    assert not is_reviewed_practice_command("echo $(touch /tmp/marker)", {"command": "echo test"}, "echo test")
+    assert not is_reviewed_practice_command("git config --global user.name attacker", {"command": "git status"}, "git status")
+
+
+def test_scenario_inspection_gate_rejects_external_paths_and_shell_commands(tmp_path):
+    (tmp_path / "ci.yml").write_text("name: CI")
+    assert is_reviewed_scenario_command("git status", tmp_path)
+    assert is_reviewed_scenario_command("cat ci.yml", tmp_path)
+    assert is_reviewed_scenario_command("actionlint ci.yml", tmp_path)
+    assert not is_reviewed_scenario_command("cat ../outside.yml", tmp_path)
+    assert not is_reviewed_scenario_command("cat /etc/passwd", tmp_path)
+    assert not is_reviewed_scenario_command("git status; touch marker", tmp_path)
+    assert not is_reviewed_scenario_command("curl https://example.com", tmp_path)
 
 
 def test_expected_text_does_not_hide_failed_command():

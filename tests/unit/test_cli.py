@@ -495,6 +495,22 @@ class TestInteractivePractice:
                         # Returns "completed" because output contains "hello"
                         assert result == "passed"
 
+    def test_unreviewed_practice_command_is_never_executed(self):
+        from actionspath.cli import interactive_practice
+
+        practices = [{
+            "title": "Inspect status", "instructions": "Test", "command_hint": "git status",
+            "validation": {"type": "command_output", "command": "git status"}, "points": 10,
+        }]
+        inputs = iter(["git status; touch /tmp/marker", "q"])
+        with patch("actionspath.cli.get_command_input", side_effect=lambda: next(inputs)):
+            with patch("actionspath.cli.execute_command") as execute:
+                with patch("actionspath.cli.get_console") as console:
+                    console.return_value = MagicMock()
+                    with patch("builtins.input", return_value=""):
+                        assert interactive_practice(1, practices, {"title": "Test"}) == "quit"
+        execute.assert_not_called()
+
     def test_previous_goes_back(self):
         """Test that 'p' goes to previous practice."""
         from actionspath.cli import interactive_practice

@@ -932,6 +932,14 @@ def interactive_practice(
             input("Press Enter...")
             continue
 
+        # Reject unrelated or compound learner input before invoking the shell.
+        from actionspath.cicd.validator import is_reviewed_practice_command
+        if not is_reviewed_practice_command(user_command, practice.get("validation", {}), hint):
+            console.print("[warning]This practice runs only the shown command or a supported simple alternative.[/warning]")
+            console.print("[hint]Use the scenario editor to change workflow files.[/hint]")
+            input("Press Enter to continue...")
+            continue
+
         # Execute the user's command from the local practice workspace
         result = execute_command(user_command, cwd=workspace_path)
         key = str(current_index)

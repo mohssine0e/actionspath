@@ -523,6 +523,66 @@ def validate_practice_attempt(command: str, result: ValidationResult, spec: Dict
     return True
 
 
+def is_reviewed_practice_command(command: str, spec: Dict[str, Any], hint: str) -> bool:
+    """Gate a practice command before it reaches the local shell.
+
+    Authored compound examples are allowed exactly as shown. Alternative answers
+    are limited to simple, non-shell commands that match the task's contract.
+    This is a narrow guard for the practice UI, not a host sandbox.
+    """
+    candidate = command.strip()
+    if not candidate or "\n" in candidate or "\r" in candidate:
+        return False
+    if hint and candidate == hint.strip():
+        return True
+    if any(character in candidate for character in ";&|><`$\\"):
+        return False
+    try:
+        parts = shlex.split(candidate)
+        expected = shlex.split(hint or spec.get("command", ""))
+    except ValueError:
+        return False
+    if not parts or not expected or Path(parts[0]).name != Path(expected[0]).name:
+        return False
+    command_regex = spec.get("command_regex")
+    if command_regex:
+        return re.fullmatch(command_regex, candidate, flags=re.IGNORECASE) is not None
+    # Echo is used for synthetic strings in the existing course. Its arguments
+    # may differ, but shell operators and substitutions are already rejected.
+    if Path(parts[0]).name == "echo":
+        return True
+    return parts == expected
+
+
+def is_reviewed_scenario_command(command: str, workspace: Path) -> bool:
+    """Allow only local inspection commands in the built-in scenario prompt."""
+    if not command.strip() or any(character in command for character in "\r\n;&|><`$\\"):
+        return False
+    try:
+        parts = shlex.split(command)
+    except ValueError:
+        return False
+    if parts in (["pwd"], ["git", "status"], ["git", "status", "-s"],
+                 ["git", "status", "--short"], ["git", "diff"], ["git", "log", "-n", "1", "--oneline"]):
+        return True
+    if not parts or parts[0] not in ("cat", "ls", "actionlint"):
+        return False
+    if parts[0] == "cat" and len(parts) != 2:
+        return False
+    if parts[0] == "actionlint" and len(parts) != 2:
+        return False
+    paths = parts[1:]
+    if parts[0] == "ls" and paths and paths[0] in ("-l", "-la", "-a"):
+        paths = paths[1:]
+    if len(paths) > 1:
+        return False
+    if not paths:
+        return parts[0] == "ls"
+    path = Path(paths[0])
+    return (not path.is_absolute() and not paths[0].startswith("-")
+            and (workspace / path).resolve().is_relative_to(workspace.resolve()))
+
+
 # ---------------------------------------------------------------------------
 # Command and Generic Spec Validation Helpers (CLI & Scenario runner support)
 # ---------------------------------------------------------------------------

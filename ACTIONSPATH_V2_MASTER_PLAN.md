@@ -140,7 +140,7 @@ Concrete next changes: V2-01 should cover live PTY resize and any remaining prog
 - [ ] Ensure a missing optional tool produces an actionable unavailable status, not a pass. Keep navigation available when a task cannot run.
 - [ ] Preserve old CLI behavior for `start`, `practice`, `scenarios`, `lab`, `review`, `stats`, `list`, `doctor`, `config` and `reset`.
 - [ ] Test missing executables, nonzero exit codes, timeouts, cancellation, corrupted state, terminal resize and unsupported platforms.
-- [ ] Keep ordinary command exercises limited to reviewed, harmless sample tasks. Do not treat cwd as isolation or a command allowlist as a complete sandbox.
+- [x] Keep ordinary command exercises limited to reviewed, harmless sample tasks. The practice prompt gates commands before running them, and the scenario prompt allows local inspection commands. These checks reduce accidental execution; cwd and allowlists are not a sandbox.
 - [ ] Make execution features fail closed when required isolation is unavailable; keep actual execution separate from static validation.
 - [ ] Use synthetic secrets, no host credentials, no production resources, no destructive host cleanup. Avoid logging sensitive data.
 
@@ -546,6 +546,8 @@ The maintainer is the primary learner. Development must not crowd out studying K
 | 2026-11-29 | V2-01 isolated test home | Added `tests/conftest.py` autouse HOME/USERPROFILE fixture, then ran CLI integration and unit tests while hashing real `~/.actionspath/progress.json` and backup before/after. | 66 tests passed; both real-file hashes remained identical | Earlier unisolated full runs did touch the real progress files; no pre-run copy is available |
 | 2026-11-29 | V2-01 full isolated regression | Hashed real progress and backup, then ran content lint, `.venv/bin/python -m pytest -q`, `git diff --check`, and hashed them again. | Content lint and whitespace passed; 577 tests passed in 33.89 seconds; real progress and backup hashes stayed identical | Standalone mock-learner runner remains stale and was not used |
 | 2026-11-29 | V2-01 live terminal resize | Isolated `pexpect` sessions launched `actionspath.cli start 1 --reset` at 80 and 120 columns, called `setwinsize` between concept prompts, advanced to the next prompt and quit. | Both 80→120 and 120→80 sessions redrew and exited 0 | Chapter 1 concept route only; no mid-session lab editor resize |
+| 2026-11-29 | V2-01 command prompt guard | Added pre-execution checks for the authored practice command and simple task alternatives; scenario prompt now accepts local inspection commands only. | 85 focused tests passed, including blocked shell operators and no-execution assertions | This is a UI command gate, not process isolation. `execute_command` still uses the learner's account for approved commands; V2-07 remains gated |
+| 2026-11-29 | V2-01 command guard full regression | `.venv/bin/python -m pytest -q && .venv/bin/python -m actionspath.content.quality && git diff --check` | 580 tests, content lint and whitespace passed | No safe container isolation is claimed |
 
 ### Open issues and decisions
 
@@ -568,6 +570,7 @@ The maintainer is the primary learner. Development must not crowd out studying K
 | V2-HOSTED-EVIDENCE | P1 | Static fixtures and `actionlint` do not establish GitHub-hosted workflow behavior. | Use disposable repositories and synthetic inputs for representative hosted runs when available; retain current badge wording until then. | Open; no hosted run claimed |
 | V2-TEST-HOME-ISOLATION | P0 | `tests/integration/test_cli_commands.py` and `tests/unit/test_cli.py` ran reset and start routes under the real user home. This audit's earlier test run changed the real progress file; current file and backup were both written during that run. | Autouse per-test HOME/USERPROFILE fixture in `tests/conftest.py`; verify before/after real-file hashes during CLI tests and full suite. | Fix added; 66 CLI tests pass and real-file hashes remain unchanged; prior learner state cannot be reconstructed from the current backup |
 | V2-MOCK-LEARNER-RUNNER | P1 | The standalone `tests/mock_learner/runner.py` still invokes `kubepath` and carries Kubernetes-specific commands; it is outside pytest's isolated-home fixture. | Rework it for ActionsPath and an isolated home before using it for V2 human-like journeys. | Open; do not use the current standalone runner as ActionsPath release evidence |
+| V2-UNREVIEWED-COMMAND | P0 | Practice and scenario prompts previously executed arbitrary learner text with `shell=True` before grading. A command could change host files even if it later failed the exercise. | Gate practice input to authored examples or simple task alternatives; gate scenario input to read-only local inspection commands before calling the runner. Keep actual shell isolation a separate V2-07 decision. | Fixed at built-in prompts; regression tests confirm rejected commands are not executed |
 
 ## 21. First instruction to Codex
 
