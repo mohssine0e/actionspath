@@ -367,7 +367,7 @@ class TestRenderCommandPractice:
 
         render_command_practice(practice, 1, 1, console)
 
-        result = output.getvalue()
+        result = strip_ansi(output.getvalue())
         assert "kubectl get pods" not in result
         assert "'hint' for a clue" in result
 
@@ -573,7 +573,7 @@ class TestRenderCommandPrompt:
 
         render_command_prompt("kubectl cluster-info", console)
 
-        result = output.getvalue()
+        result = strip_ansi(output.getvalue())
         assert "'hint' for a clue" in result
         assert "'solution' for an example" in result
         assert "kubectl cluster-info" not in result
