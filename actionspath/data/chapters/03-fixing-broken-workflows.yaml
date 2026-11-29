@@ -128,6 +128,7 @@ quiz:
   questions:
   - type: "true_false"
     id: "ch03-q01"
+    difficulty: foundation
     hint: "Compare tab indentation with the spaces used in each YAML example."
     question: "YAML workflow files allow the use of tab characters for indentation."
     correct: false
@@ -136,6 +137,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch03-q02"
+    difficulty: foundation
     hint: "A version tag can move; a commit digest identifies one revision."
     question: "Which of the following is the most secure method for pinning an external
       action version?"
@@ -150,6 +152,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch03-q03"
+    difficulty: application
     hint: "The tool name ends in lint."
     question: "Which open-source tool provides static analysis and linting for GitHub
       Actions workflow files?"
@@ -164,6 +167,7 @@ quiz:
 
   - type: "fill_yaml"
     id: "ch03-q04"
+    difficulty: application
     hint: "A shell command belongs under the step key that executes it."
     question: "Fill in the missing keyword to execute a shell command inside a step:"
     yaml_template: |
@@ -177,6 +181,7 @@ quiz:
 
   - type: log_diagnosis
     id: ch03-diagnose-test-command
+    difficulty: application
     question: |
       Read the synthetic CI log. Select the root cause and the smallest direct repair.
     log: |
@@ -201,4 +206,143 @@ quiz:
       npm ran but could not find a test script. Add an actual test script to
       package.json and keep CI running it. A version print or runner change
       does not fix the failed command. This log is a synthetic fixture.
+    points: 10
+
+  - type: log_diagnosis
+    id: ch03-diagnose-runner-key-level
+    difficulty: application
+    question: |
+      Read this synthetic workflow validation report. Choose the root cause
+      and the smallest structural repair.
+    log: |
+      Validating .github/workflows/ci.yml
+      jobs.test.steps[0].runs-on: key is not allowed in a step
+      jobs.test.runs-on: required runner value is missing
+      Workflow validation stopped before any step ran.
+    cause_options:
+      - The test command failed on the runner.
+      - The runner key was placed inside a step instead of on the job.
+      - The workflow needs a second checkout step.
+    fix_options:
+      - Move `runs-on` to `jobs.test`, keeping the step under `steps`.
+      - Replace `run` with `uses` in every step.
+      - Retry the same workflow because the runner was busy.
+    correct_cause: B
+    correct_fix: A
+    evidence_tier: synthetic_log
+    hint: "The report says validation stopped before execution. Compare the two key paths."
+    explanation: |
+      runs-on belongs on a job. The report identifies the unsupported step
+      path and the missing job path, so moving that key fixes the structure.
+      This report is a synthetic teaching fixture.
+    points: 10
+
+  - type: multiple_choice
+    id: ch03-follow-first-failure
+    difficulty: application
+    question: |
+      Install passed, tests failed with an assertion, and artifact upload was
+      then skipped. Which evidence should guide your first repair?
+    options:
+      - "The failed assertion in the test step."
+      - "The skipped artifact upload."
+      - "The successful install step."
+      - "The workflow file's name."
+    correct: "The failed assertion in the test step."
+    hint: "Find the first step that actually failed, not a later effect."
+    explanation: |
+      The test assertion is the first failing evidence. The skipped upload is
+      downstream of that failure, so changing upload does not repair the test.
+    points: 10
+
+  - type: log_diagnosis
+    id: ch03-diagnose-working-directory
+    difficulty: transfer
+    question: |
+      This repository keeps its Node project under `app/`. The synthetic log
+      includes the checkout and package location. Diagnose the failed install.
+    log: |
+      Checkout completed.
+      Repository files: README.md  app/package.json  app/package-lock.json
+      Run npm ci
+      npm error ENOENT: no such file or directory, open './package.json'
+      Error: Process completed with exit code 1.
+    cause_options:
+      - npm ci ran from the repository root, where package.json is absent.
+      - The checkout action did not fetch any files.
+      - The lockfile has an invalid dependency version.
+    evidence_options:
+      - The command returned exit code 1.
+      - The file list shows app/package.json, while npm tried ./package.json.
+      - The checkout step completed.
+    fix_options:
+      - Disable the install step and continue to tests.
+      - Change the job runner to Windows.
+      - Set the install step's working-directory to `app`.
+    correct_cause: A
+    correct_evidence: B
+    correct_fix: C
+    required_for_mastery: true
+    evidence_tier: synthetic_log
+    hint: "Compare the package path in the file list with the path npm tried to open."
+    explanation: |
+      Checkout succeeded and app/package.json exists, but npm looked for
+      ./package.json at the repository root. Run the install step from app.
+      The log is synthetic; it does not prove a hosted run.
+    points: 10
+
+  - type: multiple_choice
+    id: ch03-preserve-failing-test
+    difficulty: transfer
+    question: |
+      A synthetic run shows `npm ci` passed and `npm test` failed because an
+      assertion expected 3 but received 2. Which repair preserves the test gate?
+    options:
+      - "Investigate the application or test expectation, correct the mismatch, then rerun tests."
+      - "Add `continue-on-error: true` to the test step."
+      - "Remove the test step from CI."
+      - "Change the workflow trigger so this branch never runs."
+    correct: "Investigate the application or test expectation, correct the mismatch, then rerun tests."
+    hint: "Keep the failing check meaningful while you find why the values differ."
+    explanation: |
+      The assertion is evidence that the code and expectation disagree.
+      Investigate and fix that mismatch, then rerun. Bypassing the check
+      hides the failure rather than repairing it.
+    points: 10
+
+  - type: log_diagnosis
+    id: ch03-diagnose-artifact-path
+    difficulty: transfer
+    question: |
+      Build passed, but a later job cannot download the expected artifact.
+      Use this synthetic cross-step log to find the earliest useful repair.
+    log: |
+      build: Run npm run build
+      build: Created app/dist/bundle.js
+      build: upload-artifact path: dist/
+      build: Warning: No files were found with the provided path: dist/
+      deploy: download-artifact name: web-build
+      deploy: Error: Artifact not found for name: web-build
+    cause_options:
+      - The upload path did not point to the build output under app/dist/.
+      - The build command failed before creating any file.
+      - The deploy job ran before the upload step.
+    evidence_options:
+      - The deploy step reports that the artifact is missing.
+      - The build step completed.
+      - Build created app/dist/bundle.js, but upload searched dist/.
+    fix_options:
+      - Retry download-artifact without changing the producer job.
+      - Point upload-artifact at `app/dist/`, then verify the uploaded name.
+      - Remove the build step so upload runs earlier.
+    correct_cause: A
+    correct_evidence: C
+    correct_fix: B
+    required_for_mastery: true
+    evidence_tier: synthetic_log
+    hint: "Read the build output path and the upload input path side by side."
+    explanation: |
+      The build created app/dist/bundle.js, while upload searched dist/ at the
+      repository root. Correct the producer path first; then the named artifact
+      can exist for the deploy job. This is a synthetic teaching log.
     points: 10

@@ -20,7 +20,21 @@ from actionspath.content.renderer import (
     render_command_output,
     render_hint,
     render_command_prompt,
+    render_quiz_question,
 )
+
+
+def test_transfer_diagnosis_shows_evidence_choices_and_level():
+    from actionspath.content.loader import load_chapter
+
+    console, output = make_test_console()
+    question = next(q for q in load_chapter(3)["quiz"]["questions"]
+                    if q["id"] == "ch03-diagnose-artifact-path")
+    render_quiz_question(question, 10, 10, console)
+    rendered = strip_ansi(output.getvalue())
+    assert "Transfer" in rendered
+    assert "Supporting evidence" in rendered
+    assert "app/dist" in rendered
 
 
 def strip_ansi(text: str) -> str:

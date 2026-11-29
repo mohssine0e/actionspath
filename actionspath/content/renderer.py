@@ -1185,6 +1185,9 @@ def render_quiz_question(
 
     # Question header
     panel_title = f"[chapter]Question {index}/{total}[/chapter]"
+    difficulty = question.get("difficulty")
+    if difficulty:
+        panel_title += f"  [hint]{difficulty.title()}[/hint]"
     if points > 0:
         panel_title += f"  [points]+{points} pts[/points]"
 
@@ -1220,9 +1223,12 @@ def render_quiz_question(
 
     elif q_type == "log_diagnosis":
         causes = "\n".join(f"  {chr(65 + i)}. {choice}" for i, choice in enumerate(question.get("cause_options", [])))
+        evidence = "\n".join(f"  {chr(65 + i)}. {choice}" for i, choice in enumerate(question.get("evidence_options", [])))
         fixes = "\n".join(f"  {chr(65 + i)}. {choice}" for i, choice in enumerate(question.get("fix_options", [])))
         content = (f"{q_text}\n\n```text\n{question.get('log', '').strip()}\n```\n\n"
-                   f"**Root cause**\n{causes}\n\n**Repair**\n{fixes}\n\n"
+                   f"**Root cause**\n{causes}\n\n"
+                   + (f"**Supporting evidence**\n{evidence}\n\n" if evidence else "")
+                   + f"**Repair**\n{fixes}\n\n"
                    "Evidence: synthetic log; no workflow ran.")
 
     else:

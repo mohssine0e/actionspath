@@ -285,6 +285,10 @@ def _validate_quiz(quiz: Any, filepath: Path, schema_version: int = 1) -> None:
                 )
 
         q_type = question["type"]
+        if "difficulty" in question and (not isinstance(question["difficulty"], str) or question["difficulty"] not in {"foundation", "application", "transfer"}):
+            raise ChapterValidationError(
+                f"Chapter file {filepath}: quiz.questions[{i}].difficulty must be foundation, application or transfer"
+            )
         if q_type not in valid_types:
             raise ChapterValidationError(
                 f"Chapter file {filepath}: quiz.questions[{i}].type must be one of {valid_types}"
@@ -315,6 +319,12 @@ def _validate_quiz(quiz: Any, filepath: Path, schema_version: int = 1) -> None:
                 if not isinstance(options, list) or len(options) < 2 or question.get(answer_key) not in [chr(65 + j) for j in range(len(options))]:
                     raise ChapterValidationError(
                         f"Chapter file {filepath}: quiz.questions[{i}] invalid {options_key}/{answer_key}"
+                    )
+            if "evidence_options" in question:
+                options = question["evidence_options"]
+                if not isinstance(options, list) or len(options) < 2 or question.get("correct_evidence") not in [chr(65 + j) for j in range(len(options))]:
+                    raise ChapterValidationError(
+                        f"Chapter file {filepath}: quiz.questions[{i}] invalid evidence_options/correct_evidence"
                     )
 
         # Type-specific validation

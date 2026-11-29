@@ -58,7 +58,7 @@ The course is primarily a personal learning environment, not a certification pro
 | V2-02 | P1 | Curriculum audit within the existing learning sequence | In progress: Chapters 0–30 mapped in `docs/V2_CURRICULUM_AUDIT.md`; quiz/lab objective audit and practice replacements open |
 | V2-03 | P1 | Minimal exercise adapters proven by the pilot | Pilot types coexist in quiz route; broader schema/handler work open |
 | V2-04 | P1 | Task-specific grading and evidence for the pilot | Pilot graders and evidence labels added; broader evidence model open |
-| V2-05 | P1 | Two new exercise types in a pilot | Chapter 2/3 tasks implemented; human learner trial pending |
+| V2-05 | P1 | Two new exercise types in a pilot | Initial learner feedback: too easy and too few questions; Chapters 2/3 expanded to ten questions with Foundation → Application → Transfer progression; revised learner trial pending |
 | V2-06 | P2 | Small dependency simulator, only if the pilot needs it | Initial unconditional DAG model implemented for Chapter 2; later slices gated |
 | V2-07 | P2 | Controlled local execution and optional act | Gated by isolation review |
 | V2-08 | P1 | Full curriculum and DevSecOps enhancement | Not started |
@@ -107,7 +107,7 @@ The V1 carryovers are verified as of 2026-11-28: Chapters 4–30 received a fact
 
 ### Immediate work queue
 
-1. **Gate B learner trial:** Run Chapters 2 and 3 through the normal CLI, including one wrong answer on each new pilot question. Record whether the explanation, answer format and feedback make sense without reading the source. Automated learner-route tests pass, but a human learning trial has not happened.
+1. **Gate B learner trial:** The maintainer found the initial five-question Chapters 2/3 quizzes too easy. The expanded ten-question quizzes now need a learner rerun with wrong answers on transfer items. Record whether the new difficulty, evidence selection and feedback make sense without reading the source.
 2. **V2-02:** Use [the curriculum audit](docs/V2_CURRICULUM_AUDIT.md) to replace the unrelated Chapter 2 practice first, preserving its `cmd-01` ID and normal section order. Expand to other chapters after trial feedback and objective/quiz/lab mapping.
 3. **V2-01:** Review opt-in AI data sent to the provider and the remaining execution isolation decision. Run macOS/Windows and broader terminal-resize checks when those environments are available. Linux Python 3.12/3.13 regressions pass.
 
@@ -232,7 +232,7 @@ explanation: explanations/dependencies.md
 - [ ] Validate schemas and relative paths before loading content; unknown types/versions produce helpful errors.
 - [ ] Add compatibility adapters only for the new pilot task types. Keep old practice, scenarios and quizzes on their existing graders until a demonstrated need justifies migration.
 - [ ] Keep UI separate from grading so tests exercise the same validation as CLI users.
-- [ ] Document content-authoring examples and a migration strategy.
+- [x] Document pilot content-authoring examples and compatibility strategy in `docs/QUIZ_AUTHORING.md`.
 
 **Acceptance:** Old and pilot exercise types coexist; the pilot adds a new task without rewriting chapter navigation or progress; new tasks support appropriate resume, skip and feedback behavior.
 
@@ -283,6 +283,12 @@ Proposed outcome fields: status (`passed`, `failed`, `unavailable`, `skipped`, `
 Start with Chapter 2 dependency prediction and Chapter 3 log diagnosis inside the existing learning sequence. Test those with the maintainer as a learner. Add Chapter 1 greenfield CI, Chapter 4 expression reasoning, and Chapter 5 output data flow only after the first two demonstrate value. Include one independent transfer task per pilot chapter.
 
 **Acceptance:** Learner can complete pilot without AI; tasks have useful feedback and deterministic grading; existing chapters still work. Collect actual learner feedback before adding every listed mechanic.
+
+### Pilot difficulty revision (2026-11-29)
+
+- The maintainer's first trial found the five-question Chapters 2 and 3 quizzes too easy and too short. Each now has ten questions ordered Foundation → Application → Transfer. Chapter 2 adds branched dependency predictions and repair decisions; Chapter 3 adds synthetic multi-step logs and later cause/evidence/repair choices.
+- Stable old question IDs remain. New question IDs are appended; an in-progress five-question attempt restarts with the CLI's existing course-change message instead of silently omitting new items. Three pilot/transfer items per chapter are required for mastery.
+- Content quality and all 616 tests pass on Linux/Python 3.12. Focused content, rendering, quiz and learner-route tests (133) pass on Linux/Python 3.13. The revised difficulty has not yet been judged by the maintainer as a learner.
 
 ## 10. V2-06 — Deterministic CI/CD simulator
 

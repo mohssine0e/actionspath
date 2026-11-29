@@ -14,6 +14,7 @@ def test_prediction_pilot_accepts_equivalent_order_and_rejects_independent_job()
     assert engine._validate_answer(question, "deploy package")
     assert not engine._validate_answer(question, "package, lint")
     assert "independent" in engine._pilot_feedback(question, "package, lint").lower()
+    assert "missed" in engine._pilot_feedback(question, "package").lower()
 
 
 def test_log_diagnosis_pilot_requires_cause_and_direct_repair():
@@ -24,6 +25,27 @@ def test_log_diagnosis_pilot_requires_cause_and_direct_repair():
     assert not engine._validate_answer(question, "B,B")
     assert not engine._validate_answer(question, "A,C")
     assert "root cause fits" in engine._pilot_feedback(question, "B,B").lower()
+
+
+@pytest.mark.parametrize("chapter,question_id,right,wrong", [
+    (2, "ch02-predict-independent-branch", "compile,integration,report", "compile,unit,report"),
+    (2, "ch02-choose-minimal-edge", "A", "D"),
+    (2, "ch02-predict-two-failures", "release,preview,package", "release,preview,package,archive"),
+    (2, "ch02-recover-dependent-notification", "A", "B"),
+    (2, "ch02-predict-release-path", "compile,unit,docs,site,artifact,site_index", "compile,unit,docs,site"),
+    (3, "ch03-diagnose-runner-key-level", "B,A", "A,A"),
+    (3, "ch03-follow-first-failure", "A", "B"),
+    (3, "ch03-diagnose-working-directory", "A,B,C", "A,A,C"),
+    (3, "ch03-preserve-failing-test", "A", "B"),
+    (3, "ch03-diagnose-artifact-path", "A,C,B", "A,A,B"),
+])
+def test_new_quiz_cases_accept_intended_reasoning_and_reject_plausible_error(
+    chapter, question_id, right, wrong
+):
+    question = next(q for q in load_chapter(chapter)["quiz"]["questions"] if q["id"] == question_id)
+    engine = QuizEngine(chapter, {"questions": [question]})
+    assert engine._validate_answer(question, right)
+    assert not engine._validate_answer(question, wrong)
 
 
 def test_required_pilot_question_cannot_be_replaced_or_skipped_for_mastery():
@@ -49,6 +71,22 @@ def test_recalled_question_from_other_chapter_does_not_become_required_for_maste
         engine.prepare_questions(error_bank_percent=100)
     assert engine.questions[0]["id"] == "recalled"
     assert engine.questions[0]["required_for_mastery"] is False
+
+
+def test_old_five_question_pilot_attempt_restarts_after_quiz_expansion():
+    content = load_chapter(2)
+    engine = QuizEngine(2, content["quiz"])
+    old_keys = [f"2:{question['id']}" for question in content["quiz"]["questions"][:5]]
+    assert not engine.prepare_questions(question_keys=old_keys)
+
+
+def test_transfer_log_feedback_distinguishes_evidence_from_repair():
+    question = next(q for q in load_chapter(3)["quiz"]["questions"]
+                    if q["id"] == "ch03-diagnose-artifact-path")
+    engine = QuizEngine(3, {"questions": [question]})
+    assert "evidence" in engine._pilot_feedback(question, "A,A,B").lower()
+    assert "repair" in engine._pilot_feedback(question, "A,C,A").lower()
+    assert "cause, evidence, repair" in engine._pilot_feedback(question, "A,B").lower()
 
 
 @pytest.fixture

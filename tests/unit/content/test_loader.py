@@ -13,7 +13,21 @@ from actionspath.content.loader import (
     ChapterValidationError,
     get_content_dir,
     _validate_chapter,
+    _validate_quiz,
 )
+
+
+def test_quiz_rejects_invalid_difficulty_and_missing_evidence_key():
+    question = {"type": "log_diagnosis", "id": "diagnose", "question": "Why?", "points": 10,
+                "log": "synthetic failure", "cause_options": ["cause A", "cause B"],
+                "correct_cause": "A", "fix_options": ["fix A", "fix B"],
+                "correct_fix": "B", "evidence_options": ["evidence A", "evidence B"]}
+    with pytest.raises(ChapterValidationError, match="evidence_options/correct_evidence"):
+        _validate_quiz({"questions": [question]}, Path("chapter.yaml"), schema_version=2)
+    question["correct_evidence"] = "A"
+    question["difficulty"] = ["transfer"]
+    with pytest.raises(ChapterValidationError, match="difficulty"):
+        _validate_quiz({"questions": [question]}, Path("chapter.yaml"), schema_version=2)
 
 
 class TestGetContentDir:

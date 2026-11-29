@@ -12,7 +12,7 @@ Each chapter follows **concepts → command practice → scenarios → quiz**. Y
 - **Mastered** means you passed its practice, scenarios, and quiz.
 - **Boss lab badge** means the lab's local checks passed. It is a learning badge, not a professional certification.
 
-Missed quiz questions enter a review queue for later recall. Quizzes include multiple-choice, true/false, and fill-YAML questions with explanations. The progress screen distinguishes chapter completion, mastery, lab badges, and review due.
+Missed quiz questions enter a review queue for later recall. Quizzes include multiple-choice, true/false, fill-YAML, dependency prediction, and synthetic-log diagnosis questions with explanations. Chapters 2 and 3 now have ten questions each, progressing from Foundation to Application to Transfer; the later diagnosis items ask for a cause, supporting evidence, and repair. The progress screen distinguishes chapter completion, mastery, lab badges, and review due.
 
 ## Install and start
 

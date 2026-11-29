@@ -200,6 +200,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch02-q01"
+    difficulty: foundation
     hint: "Look for the job key that names another job ID."
     question: "Which keyword creates an execution dependency between GitHub Actions
       jobs?"
@@ -214,6 +215,7 @@ quiz:
 
   - type: "true_false"
     id: "ch02-q02"
+    difficulty: foundation
     hint: "The dependency key can hold one job ID or several."
     question: "A job can depend on multiple jobs using a list, e.g., 'needs: [test,
       lint]'."
@@ -223,6 +225,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch02-q03"
+    difficulty: application
     hint: "The condition should inspect a failed upstream result."
     question: "Which status check condition allows a notification job to execute only
       when an earlier job failed?"
@@ -237,6 +240,7 @@ quiz:
 
   - type: "fill_yaml"
     id: "ch02-q04"
+    difficulty: application
     hint: "The missing key names the job that must finish first."
     question: "Fill in the missing dependency keyword so 'deploy' waits for 'build':"
     yaml_template: |
@@ -273,6 +277,7 @@ quiz:
 
   - type: predict_execution
     id: ch02-predict-dependency-outcome
+    difficulty: application
     question: |
       A build fails in this simplified pipeline. Predict the jobs that end as skipped.
       Assume every other runnable job succeeds and there are no `if` overrides.
@@ -292,4 +297,136 @@ quiz:
       package is skipped because build failed. deploy is then skipped because its
       prerequisite package did not succeed. lint is independent and succeeds.
       This is a simplified dependency model, not a GitHub-hosted run.
+    points: 10
+
+  - type: predict_execution
+    id: ch02-predict-independent-branch
+    difficulty: application
+    question: |
+      A unit test fails after compilation. Which jobs still finish successfully?
+      Include jobs that are independent of the failed branch. Do not treat YAML
+      order as a dependency.
+    jobs:
+      compile: {}
+      unit:
+        needs: compile
+      integration:
+        needs: compile
+      bundle:
+        needs: [unit, integration]
+      report:
+        needs: integration
+      publish:
+        needs: bundle
+    failed_jobs: [unit]
+    target_status: success
+    evidence_tier: simulated
+    hint: "Trace both branches after compile. Only bundle needs the failed unit job."
+    explanation: |
+      compile, integration and report succeed. unit fails; bundle waits for
+      unit and integration, so it is skipped, and publish is skipped too.
+      This simplified model does not execute a GitHub workflow.
+    points: 10
+
+  - type: multiple_choice
+    id: ch02-choose-minimal-edge
+    difficulty: application
+    question: |
+      A workflow has independent `test`, `scan` and `deploy` jobs. Deployment
+      must wait for both checks to succeed. Which single change meets that rule?
+    options:
+      - "Add `needs: [test, scan]` to deploy."
+      - "Move deploy below scan in the YAML file."
+      - "Add `needs: deploy` to both check jobs."
+      - "Add `needs: test` to deploy; scan can stay independent."
+    correct: "Add `needs: [test, scan]` to deploy."
+    hint: "The deploy job must name every prerequisite that gates it."
+    explanation: |
+      deploy must name both test and scan in its needs list. YAML order does
+      not create a dependency, and depending on only test leaves scan ungated.
+    points: 10
+
+  - type: predict_execution
+    id: ch02-predict-two-failures
+    difficulty: transfer
+    question: |
+      In this new pipeline, `lint` and `smoke` fail. List every skipped job.
+      Check each branch before deciding which failures propagate.
+    jobs:
+      lint: {}
+      build: {}
+      unit:
+        needs: build
+      package:
+        needs: [lint, unit]
+      smoke:
+        needs: build
+      docs: {}
+      preview:
+        needs: [smoke, docs]
+      release:
+        needs: [package, preview]
+      archive:
+        needs: docs
+    failed_jobs: [lint, smoke]
+    target_status: skipped
+    required_for_mastery: true
+    evidence_tier: simulated
+    hint: "Mark the two failures first, then follow only their descendants."
+    explanation: |
+      package is skipped because lint failed. preview is skipped because smoke
+      failed. release needs both and is skipped. build, unit, docs and archive
+      succeed. This is a simplified unconditional dependency model.
+    points: 10
+
+  - type: multiple_choice
+    id: ch02-recover-dependent-notification
+    difficulty: transfer
+    question: |
+      A notification job must wait for `build` and still run when build fails.
+      Which job configuration expresses that intent?
+    options:
+      - "`needs: build` plus `if: ${{ always() }}` on notification."
+      - "Only `needs: build` on notification."
+      - "Only `if: ${{ always() }}` on notification."
+      - "Place notification after build in the YAML file."
+    correct: "`needs: build` plus `if: ${{ always() }}` on notification."
+    hint: "One part sets order; a separate condition overrides skip-after-failure."
+    explanation: |
+      needs makes notification wait for build. A job-level always() condition
+      lets it run after a failed dependency. The prediction exercises above
+      deliberately model only unconditional jobs, so this is a transfer case.
+    points: 10
+
+  - type: predict_execution
+    id: ch02-predict-release-path
+    difficulty: transfer
+    question: |
+      A security check fails. Which jobs still succeed? Include independent
+      work and descendants whose own prerequisites all succeed.
+    jobs:
+      compile: {}
+      security: {}
+      unit:
+        needs: compile
+      docs: {}
+      site:
+        needs: docs
+      artifact:
+        needs: [compile, unit]
+      release:
+        needs: [artifact, security]
+      announce:
+        needs: release
+      site_index:
+        needs: site
+    failed_jobs: [security]
+    target_status: success
+    required_for_mastery: true
+    evidence_tier: simulated
+    hint: "A failure reaches only jobs whose needs chain includes security."
+    explanation: |
+      compile, unit, docs, site, artifact and site_index succeed. security
+      fails; release is skipped because it needs security, and announce is
+      skipped because it needs release. This is simulated, not a hosted run.
     points: 10

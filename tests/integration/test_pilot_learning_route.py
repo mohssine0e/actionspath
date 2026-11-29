@@ -29,3 +29,24 @@ def test_skipping_required_prediction_does_not_pass_quiz(monkeypatch):
     outcome = interactive_quiz(2, {"passing_score": 0, "questions": [question]},
                                {"number": 2, "title": "Pilot"})
     assert outcome.status == "failed"
+
+
+@pytest.mark.parametrize("chapter,answers", [
+    (2, ["A", "A", "A", "needs", "package,deploy",
+         "compile,integration,report", "A", "package,preview,release", "A",
+         "compile,unit,docs,site,artifact,site_index"]),
+    (3, ["B", "A", "A", "run", "B,C", "B,A", "A", "A,B,C", "A", "A,C,B"]),
+])
+def test_full_pilot_quiz_progresses_to_transfer_and_passes(chapter, answers, monkeypatch):
+    content = load_chapter(chapter)
+    questions = content["quiz"]["questions"]
+    assert len(questions) == len(answers) == 10
+    assert [q["difficulty"] for q in questions[:2]] == ["foundation", "foundation"]
+    assert all(q["difficulty"] == "transfer" for q in questions[-3:])
+    responses = iter(part for answer in answers for part in (answer, ""))
+    responses = iter([*responses, ""])
+    monkeypatch.setattr("builtins.input", lambda _prompt="": next(responses))
+    with patch("actionspath.cli.update_gamification_data", return_value={}):
+        outcome = interactive_quiz(chapter, content["quiz"], content["chapter"])
+    assert outcome.status == "passed"
+    assert outcome.score == outcome.max_score == 100

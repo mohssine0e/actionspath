@@ -89,6 +89,10 @@ class QuizEngine:
             error_bank_percent: Percentage of questions to take from error bank.
         """
         if question_keys:
+            # A saved attempt from an older chapter version must not omit newly
+            # authored questions. Normal review mixing keeps the same length.
+            if len(question_keys) != len(self.original_questions):
+                return False
             pool = {q["_question_key"]: q for q in self.original_questions}
             for item in get_error_bank_questions(count=100, exclude_chapter=self.chapter, due_only=False):
                 key = item.get("_question_key")
@@ -242,7 +246,11 @@ class QuizEngine:
 
     def _validate_log_diagnosis(self, question: dict[str, Any], answer: str) -> bool:
         parts = self._log_answer_parts(answer)
-        return len(parts) == 2 and parts == [question["correct_cause"], question["correct_fix"]]
+        expected = [question["correct_cause"]]
+        if question.get("evidence_options"):
+            expected.append(question["correct_evidence"])
+        expected.append(question["correct_fix"])
+        return parts == expected
 
     def _pilot_feedback(self, question: dict[str, Any], answer: str) -> str:
         if question.get("type") == "predict_execution":
@@ -250,13 +258,26 @@ class QuizEngine:
             unknown = selected - set(question["jobs"])
             if unknown:
                 return f"Unknown job ID: {', '.join(sorted(unknown))}. Use IDs from the graph."
-            return "Trace each job's `needs` links. Independent jobs can still succeed when another job fails."
+            statuses = predict_job_statuses(question["jobs"], question.get("failed_jobs", []))
+            expected = self._prediction_answer(question)
+            extra = selected - expected
+            if extra:
+                job = sorted(extra)[0]
+                status = statuses[job]
+                if status == "success":
+                    return f"{job} succeeds; an independent or successful branch is not skipped. Trace its own needs."
+                return f"{job} ends as {status}, not {question['target_status']}. Trace its own needs."
+            return f"You missed at least one {question['target_status']} job. Follow the needs chain one level further."
         if question.get("type") == "log_diagnosis":
             parts = self._log_answer_parts(answer)
-            if len(parts) != 2:
-                return "Choose one cause letter and one repair letter, such as A,C."
+            has_evidence = bool(question.get("evidence_options"))
+            if len(parts) != (3 if has_evidence else 2):
+                return ("Choose cause, evidence, repair letters, such as A,B,C."
+                        if has_evidence else "Choose one cause letter and one repair letter, such as A,C.")
             if parts[0] != question["correct_cause"]:
                 return "Recheck which command exited nonzero before choosing the root cause."
+            if has_evidence and parts[1] != question["correct_evidence"]:
+                return "The cause fits. Select the log evidence that directly supports it."
             return "The root cause fits. Choose a repair that directly addresses that failed command."
         return ""
 

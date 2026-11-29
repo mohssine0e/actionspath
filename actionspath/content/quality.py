@@ -118,6 +118,8 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
             question_ids.add(identifier)
             if not question.get("explanation"):
                 issues.append(f"{file.name}:{identifier}: missing explanation")
+            if "difficulty" in question and (not isinstance(question["difficulty"], str) or question["difficulty"] not in {"foundation", "application", "transfer"}):
+                issues.append(f"{file.name}:{identifier}: unsupported difficulty")
             if "required_for_mastery" in question and not isinstance(question["required_for_mastery"], bool):
                 issues.append(f"{file.name}:{identifier}: required_for_mastery must be boolean")
             kind = question.get("type")
@@ -147,6 +149,12 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
                         issues.append(f"{file.name}:{identifier}: invalid {field}")
                     elif question.get(answer) not in [chr(65 + i) for i in range(len(options))]:
                         issues.append(f"{file.name}:{identifier}: {answer} is not an option")
+                if "evidence_options" in question:
+                    options = question["evidence_options"]
+                    if not isinstance(options, list) or len(options) < 2 or not all(isinstance(choice, str) and choice for choice in options):
+                        issues.append(f"{file.name}:{identifier}: invalid evidence_options")
+                    elif question.get("correct_evidence") not in [chr(65 + i) for i in range(len(options))]:
+                        issues.append(f"{file.name}:{identifier}: correct_evidence is not an option")
             if kind not in {"multiple_choice", "true_false", "fill_yaml", "command_challenge", "predict_execution", "log_diagnosis"}:
                 issues.append(f"{file.name}:{identifier}: unsupported question type {kind!r}")
             transfer = question.get("review_transfer")

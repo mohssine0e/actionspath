@@ -1534,7 +1534,10 @@ def interactive_quiz(
         elif q_type == "predict_execution":
             console.print("[info]Enter job IDs separated by commas, or 'none':[/info]")
         elif q_type == "log_diagnosis":
-            console.print("[info]Enter cause letter, repair letter (for example A,C):[/info]")
+            if question.get("evidence_options"):
+                console.print("[info]Enter cause, evidence, repair letters (for example A,B,C):[/info]")
+            else:
+                console.print("[info]Enter cause letter, repair letter (for example A,C):[/info]")
 
         answer = input("> ").strip()
 
