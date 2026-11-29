@@ -17,9 +17,37 @@ This is the working map from chapter skills to the existing learner routes. It r
 | 8 Containers | Distinguish host, job container and Docker action; choose compatible runner | `fix-container-os-compatibility`, `add-container-registry-credentials`, `ch08-q01`–`q-fill-container-image` | `cmd-01` only prints local cwd. Replace with an environment-comparison task using recorded evidence unless controlled execution is available. |
 | 9 Service containers | Diagnose service reachability and readiness | `fix-missing-service-port`, `add-postgres-healthcheck`, `ch09-q01`–`q-fill-services-keyword` | `cmd-01` echoes a connection string. Replace with sanitized log/healthcheck diagnosis. |
 
-## Acceptance before changing the remaining chapters
+## Chapters 10–30
+
+These are target skills and current task IDs. A title-level audit identifies weak practice; each replacement still needs a full content and grader review.
+
+| Chapter | Main skill to demonstrate | Current scenario evidence | Practice assessment gap |
+|---|---|---|---|
+| 10 Cache | Design a useful key and cache dependency strategy | `fix-cache-key-syntax`, `enable-setup-python-cache` | `cmd-01` computes a hash but does not choose a key or restore policy. |
+| 11 Artifacts | Move the right artifact between jobs | `fix-missing-needs-on-download`, `fix-artifact-name-mismatch` | `cmd-01` lists local files; use producer/consumer reasoning. |
+| 12 Releases | Gate releases and grant minimum required permission | `fix-release-permissions`, `restrict-trigger-to-version-tags` | `cmd-01` lists tags; compare valid and invalid release triggers. |
+| 13 Publishing | Authenticate and grant scoped package permission | `fix-ghcr-packages-permission`, `add-docker-login-step` | `cmd-01` reads package metadata; connect metadata to a publish plan. |
+| 14 Monorepos | Predict changed-path behavior and conditional jobs | `ignore-documentation-paths`, `add-conditional-job-filter` | `cmd-01` reads git status; use changed-file fixtures to predict runs. |
+| 15 Concurrency | Choose cancellation and serialization policy | `enable-pr-cancel-in-progress`, `serialize-production-deploy` | `cmd-01` checks a branch name; reason about two queued runs. |
+| 16 Secrets | Keep synthetic secrets out of unsafe command forms and logs | `fix-inline-secret-injection`, `mask-dynamic-api-token` | `cmd-01` prints a masking command; diagnose a sanitized leak fixture. |
+| 17 Environments | Select a protected deployment environment and URL | `attach-production-environment`, `add-dynamic-environment-url` | `cmd-01` echoes a target; reason about an approval gate. |
+| 18 OIDC | Identify token permission and role configuration for keyless auth | `fix-missing-id-token-permission`, `migrate-to-keyless-role` | `cmd-01` checks local AWS CLI presence; compare credential flows. |
+| 19 CodeQL | Put analysis steps and permissions in the right order | `fix-codeql-permissions`, `fix-codeql-step-sequence` | `cmd-01` lists source files; diagnose a scanning failure. |
+| 20 Pinning | Distinguish mutable tags from verified immutable references | `pin-action-to-sha`, `add-harden-runner-step` | `cmd-01` prints local HEAD; assess action reference provenance. |
+| 21 Reuse | Define and call a reusable workflow with needed inputs/secrets | `fix-missing-workflow-call-trigger`, `add-secrets-inherit-to-caller` | `cmd-01` lists a directory; trace caller/callee data. |
+| 22 Composite actions | Define required metadata and invoke a local action | `fix-missing-composite-shell`, `invoke-local-composite-action` | `cmd-01` echoes a filename; inspect actual metadata. |
+| 23 JavaScript actions | Match runtime metadata and failure signaling | `fix-deprecated-node-runtime`, `add-core-set-failed-handling` | `cmd-01` prints local Node version; diagnose action runtime evidence. |
+| 24 Docker actions | Match Docker metadata, image and runner choice | `fix-docker-action-metadata`, `switch-to-prebuilt-docker-image` | `cmd-01` reads a workflow file; compare metadata and execution context. |
+| 25 act | State what local `act` can and cannot prove | `fix-act-runner-image-compatibility`, `mock-environment-secrets` | `cmd-01` checks tool availability; use recorded local results when unavailable. |
+| 26 ChatOps | Filter event payloads and authorize a command | `filter-pr-only-comments`, `enforce-chatops-rbac` | `cmd-01` echoes JSON; classify accepted/rejected payloads. |
+| 27 Blue-green | Gate switch on smoke tests and select rollback | `enforce-smoke-test-before-switch`, `add-automated-rollback-on-failure` | `cmd-01` echoes a health probe; decide from health evidence. |
+| 28 Canary | Adjust traffic according to metrics and rollback conditions | `insert-metric-evaluation-gate`, `add-canary-zero-traffic-rollback` | `cmd-01` echoes weights; choose actions from synthetic metrics. |
+| 29 Telemetry | Interpret duration and alert thresholds | `record-step-timing`, `alert-on-slow-pipeline-duration` | `cmd-01` times a local echo; analyze a sample run timeline. |
+| 30 Recovery | Plan safe dispatch, rollback and governance | `configure-workflow-dispatch-runbook`, `enforce-production-governance` | `cmd-01` shows CLI help; evaluate a fictional incident plan. |
+
+## Acceptance before replacing content at scale
 
 1. Run Chapters 2 and 3 as a learner; record whether the prediction and diagnosis tasks are clear, too easy, or too hard, including wrong-answer feedback.
 2. Replace the weak practice in one pilot chapter without adding a new mandatory section or changing its exercise ID. Verify pass, plausible wrong answer, skip, resume and mastery behavior through the CLI.
 3. Use that result to choose the smallest exercise adapter for Chapters 4–9. Keep scenarios and quizzes that already assess their skill.
-4. Map Chapters 10–30 with the same evidence standard before calling the full curriculum audit complete.
+4. Review each existing quiz item against the target skill, then document objective IDs and plausible wrong answers before calling the full curriculum audit complete. This map does not yet verify every quiz or boss lab.

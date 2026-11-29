@@ -55,7 +55,7 @@ The course is primarily a personal learning environment, not a certification pro
 |---|---|---|---|
 | V2-00 | P0 | Post-V1 audit, carryover fixes, baseline | Complete; evidence and open issues below |
 | V2-01 | P0 | Regression protection, safety and state reliability | In progress: state/workspace/command failure tests pass on Linux; other platforms and execution isolation open |
-| V2-02 | P1 | Curriculum audit within the existing learning sequence | In progress: Chapters 0–9 mapped in `docs/V2_CURRICULUM_AUDIT.md`; Chapters 10–30 and practice replacements open |
+| V2-02 | P1 | Curriculum audit within the existing learning sequence | In progress: Chapters 0–30 mapped in `docs/V2_CURRICULUM_AUDIT.md`; quiz/lab objective audit and practice replacements open |
 | V2-03 | P1 | Minimal exercise adapters proven by the pilot | Pilot types coexist in quiz route; broader schema/handler work open |
 | V2-04 | P1 | Task-specific grading and evidence for the pilot | Pilot graders and evidence labels added; broader evidence model open |
 | V2-05 | P1 | Two new exercise types in a pilot | Chapter 2/3 tasks implemented; human learner trial pending |
