@@ -106,6 +106,7 @@ from actionspath.cicd import (
 )
 from actionspath.scenarios import create_scenario_engine
 from actionspath.quiz import QuizEngine
+from actionspath.utils.progress import UnsupportedProgressVersion
 from actionspath.config import (
     get_config_status,
     set_gemini_api_key,
@@ -2458,6 +2459,12 @@ def main(ctx: typer.Context):
 
     Run without arguments to see the main menu.
     """
+    if ctx.invoked_subcommand not in ("reset", "doctor", "config"):
+        try:
+            load_progress()
+        except UnsupportedProgressVersion as error:
+            typer.echo(f"Cannot read learner progress: {error}. Upgrade ActionsPath or back up the file before resetting.", err=True)
+            raise typer.Exit(2) from error
     if ctx.invoked_subcommand is not None:
         return  # Subcommand specified, let it run
 

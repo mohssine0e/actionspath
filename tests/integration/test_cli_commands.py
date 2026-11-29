@@ -17,6 +17,25 @@ class TestCLICommands:
         assert result.returncode == 0
         assert "actionspath" in result.stdout.lower()
 
+    def test_future_progress_version_reports_error_without_overwrite(self, tmp_path):
+        import json
+        import os
+
+        home = tmp_path / "future-home"
+        data_dir = home / ".actionspath"
+        data_dir.mkdir(parents=True)
+        progress_file = data_dir / "progress.json"
+        original = json.dumps({"schema_version": 99, "chapters": {}})
+        progress_file.write_text(original)
+        env = {**os.environ, "HOME": str(home), "USERPROFILE": str(home)}
+        result = subprocess.run(
+            [sys.executable, "-m", "actionspath.cli", "stats"],
+            capture_output=True, text=True, env=env,
+        )
+        assert result.returncode == 2
+        assert "newer than supported" in result.stderr
+        assert progress_file.read_text() == original
+
     def test_kubepath_start_chapter_1_quit(self):
         """Test that actionspath start 1 runs and accepts quit command."""
         # Ensure clean state for chapter 1
