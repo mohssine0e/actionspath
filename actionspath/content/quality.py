@@ -8,6 +8,8 @@ import re
 
 import yaml
 
+from actionspath.learning.dependencies import predict_job_statuses
+
 
 ASSERTION_RULES = {
     "equals", "value", "contains", "not_contains", "exists", "absent",
@@ -112,6 +114,8 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
             question_ids.add(identifier)
             if not question.get("explanation"):
                 issues.append(f"{file.name}:{identifier}: missing explanation")
+            if "required_for_mastery" in question and not isinstance(question["required_for_mastery"], bool):
+                issues.append(f"{file.name}:{identifier}: required_for_mastery must be boolean")
             kind = question.get("type")
             if kind == "multiple_choice" and question.get("correct") not in question.get("options", []):
                 issues.append(f"{file.name}:{identifier}: answer not in options")
@@ -119,7 +123,25 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
                 issues.append(f"{file.name}:{identifier}: true_false answer must be boolean")
             if kind == "fill_yaml" and not isinstance(question.get("expected"), str):
                 issues.append(f"{file.name}:{identifier}: missing fill_yaml expected value")
-            if kind not in {"multiple_choice", "true_false", "fill_yaml", "command_challenge"}:
+            if kind == "predict_execution":
+                try:
+                    statuses = predict_job_statuses(question.get("jobs"), question.get("failed_jobs", []))
+                    if question.get("target_status") not in {"success", "failed", "skipped"}:
+                        issues.append(f"{file.name}:{identifier}: invalid prediction target status")
+                    if not any(status == question.get("target_status") for status in statuses.values()):
+                        issues.append(f"{file.name}:{identifier}: prediction has no matching job")
+                except (ValueError, TypeError) as error:
+                    issues.append(f"{file.name}:{identifier}: invalid prediction graph: {error}")
+            if kind == "log_diagnosis":
+                if not isinstance(question.get("log"), str) or not question["log"].strip():
+                    issues.append(f"{file.name}:{identifier}: missing diagnostic log")
+                for field, answer in (("cause_options", "correct_cause"), ("fix_options", "correct_fix")):
+                    options = question.get(field)
+                    if not isinstance(options, list) or len(options) < 2 or not all(isinstance(choice, str) and choice for choice in options):
+                        issues.append(f"{file.name}:{identifier}: invalid {field}")
+                    elif question.get(answer) not in [chr(65 + i) for i in range(len(options))]:
+                        issues.append(f"{file.name}:{identifier}: {answer} is not an option")
+            if kind not in {"multiple_choice", "true_false", "fill_yaml", "command_challenge", "predict_execution", "log_diagnosis"}:
                 issues.append(f"{file.name}:{identifier}: unsupported question type {kind!r}")
             transfer = question.get("review_transfer")
             if transfer is not None:

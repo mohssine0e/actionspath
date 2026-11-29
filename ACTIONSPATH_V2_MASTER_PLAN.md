@@ -55,11 +55,11 @@ The course is primarily a personal learning environment, not a certification pro
 |---|---|---|---|
 | V2-00 | P0 | Post-V1 audit, carryover fixes, baseline | Complete; evidence and open issues below |
 | V2-01 | P0 | Regression protection, safety and state reliability | In progress: atomic progress, backup recovery, path checks and doctor fixes landed |
-| V2-02 | P1 | Curriculum audit within the existing learning sequence | Not started |
-| V2-03 | P1 | Minimal exercise adapters proven by the pilot | Not started |
-| V2-04 | P1 | Task-specific grading and evidence for the pilot | Not started |
-| V2-05 | P1 | Two new exercise types in a pilot | Not started |
-| V2-06 | P2 | Small dependency simulator, only if the pilot needs it | Gated by pilot |
+| V2-02 | P1 | Curriculum audit within the existing learning sequence | In progress: Chapter 2/3 objectives mapped; rest of course open |
+| V2-03 | P1 | Minimal exercise adapters proven by the pilot | Pilot types coexist in quiz route; broader schema/handler work open |
+| V2-04 | P1 | Task-specific grading and evidence for the pilot | Pilot graders and evidence labels added; broader evidence model open |
+| V2-05 | P1 | Two new exercise types in a pilot | Chapter 2/3 tasks implemented; human learner trial pending |
+| V2-06 | P2 | Small dependency simulator, only if the pilot needs it | Initial unconditional DAG model implemented for Chapter 2; later slices gated |
 | V2-07 | P2 | Controlled local execution and optional act | Gated by isolation review |
 | V2-08 | P1 | Full curriculum and DevSecOps enhancement | Not started |
 | V2-09 | P1/P2 | Improve six boss labs (P1); optional campaign and capstone (P2) | Not started |
@@ -548,6 +548,7 @@ The maintainer is the primary learner. Development must not crowd out studying K
 | 2026-11-29 | V2-01 live terminal resize | Isolated `pexpect` sessions launched `actionspath.cli start 1 --reset` at 80 and 120 columns, called `setwinsize` between concept prompts, advanced to the next prompt and quit. | Both 80→120 and 120→80 sessions redrew and exited 0 | Chapter 1 concept route only; no mid-session lab editor resize |
 | 2026-11-29 | V2-01 command prompt guard | Added pre-execution checks for the authored practice command and simple task alternatives; scenario prompt now accepts local inspection commands only. | 85 focused tests passed, including blocked shell operators and no-execution assertions | This is a UI command gate, not process isolation. `execute_command` still uses the learner's account for approved commands; V2-07 remains gated |
 | 2026-11-29 | V2-01 command guard full regression | `.venv/bin/python -m pytest -q && .venv/bin/python -m actionspath.content.quality && git diff --check` | 580 tests, content lint and whitespace passed | No safe container isolation is claimed |
+| 2026-11-29 | V2-02–06 pilot | Added Chapter 2 dependency prediction and Chapter 3 synthetic-log diagnosis in the existing quiz stage. Added a limited unconditional DAG model, targeted wrong-answer clues, chapter objectives, evidence labels and required-for-mastery status. | Content lint and whitespace passed; 590 tests passed in 27.50 seconds; three learner-facing quiz-route cases cover both successes and a required-task skip | Human learner trial, objective map for Chapters 0–1/4–30, and broader evidence model remain open |
 
 ### Open issues and decisions
 

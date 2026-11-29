@@ -1530,6 +1530,10 @@ def interactive_quiz(
             console.print("[info]Enter your command:[/info]")
         elif q_type == "fill_yaml":
             console.print("[info]Enter the value to fill in:[/info]")
+        elif q_type == "predict_execution":
+            console.print("[info]Enter job IDs separated by commas, or 'none':[/info]")
+        elif q_type == "log_diagnosis":
+            console.print("[info]Enter cause letter, repair letter (for example A,C):[/info]")
 
         answer = input("> ").strip()
 

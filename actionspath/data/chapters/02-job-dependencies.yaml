@@ -3,6 +3,10 @@ chapter:
   title: "Job Dependencies & Execution Flow"
   description: "Control execution order using the 'needs' keyword, parallel vs sequential
     jobs, and condition checks."
+  prerequisites: ["Chapter 1: workflow jobs and steps"]
+  objectives:
+    - "Predict which jobs succeed, fail, or skip after a prerequisite fails."
+    - "Repair invalid or missing `needs` relationships in a workflow."
 
 concepts:
 - title: "Parallel vs. Sequential Execution"
@@ -265,3 +269,26 @@ quiz:
       hint: "YAML order does not create a job dependency. Look for the deploy job's prerequisite."
       explanation: "deploy has no dependency, so it may start while test is running. Adding needs: test to deploy makes it wait for a successful test job."
       lab_module: 1
+
+  - type: predict_execution
+    id: ch02-predict-dependency-outcome
+    question: |
+      A build fails in this simplified pipeline. Predict the jobs that end as skipped.
+      Assume every other runnable job succeeds and there are no `if` overrides.
+    jobs:
+      build: {}
+      lint: {}
+      package:
+        needs: [build, lint]
+      deploy:
+        needs: package
+    failed_jobs: [build]
+    target_status: skipped
+    required_for_mastery: true
+    evidence_tier: simulated
+    hint: "Follow `needs` from build; lint has no dependency on build."
+    explanation: |
+      package is skipped because build failed. deploy is then skipped because its
+      prerequisite package did not succeed. lint is independent and succeeds.
+      This is a simplified dependency model, not a GitHub-hosted run.
+    points: 10

@@ -259,7 +259,8 @@ def _validate_quiz(quiz: Any, filepath: Path) -> None:
             f"Chapter file {filepath}: quiz.questions must be a non-empty list"
         )
 
-    valid_types = ["multiple_choice", "command_challenge", "fill_yaml", "true_false"]
+    valid_types = ["multiple_choice", "command_challenge", "fill_yaml", "true_false",
+                   "predict_execution", "log_diagnosis"]
 
     for i, question in enumerate(questions):
         if not isinstance(question, dict):
@@ -279,6 +280,29 @@ def _validate_quiz(quiz: Any, filepath: Path) -> None:
             raise ChapterValidationError(
                 f"Chapter file {filepath}: quiz.questions[{i}].type must be one of {valid_types}"
             )
+        if q_type == "predict_execution":
+            from actionspath.learning.dependencies import predict_job_statuses
+            try:
+                predict_job_statuses(question.get("jobs"), question.get("failed_jobs", []))
+            except (ValueError, TypeError) as error:
+                raise ChapterValidationError(
+                    f"Chapter file {filepath}: quiz.questions[{i}] invalid prediction: {error}"
+                ) from error
+            if question.get("target_status") not in {"success", "failed", "skipped"}:
+                raise ChapterValidationError(
+                    f"Chapter file {filepath}: quiz.questions[{i}] needs a supported target_status"
+                )
+        if q_type == "log_diagnosis":
+            if not isinstance(question.get("log"), str) or not question["log"].strip():
+                raise ChapterValidationError(
+                    f"Chapter file {filepath}: quiz.questions[{i}] needs a diagnostic log"
+                )
+            for options_key, answer_key in (("cause_options", "correct_cause"), ("fix_options", "correct_fix")):
+                options = question.get(options_key)
+                if not isinstance(options, list) or len(options) < 2 or question.get(answer_key) not in [chr(65 + j) for j in range(len(options))]:
+                    raise ChapterValidationError(
+                        f"Chapter file {filepath}: quiz.questions[{i}] invalid {options_key}/{answer_key}"
+                    )
 
         # Type-specific validation
         if q_type == "multiple_choice":

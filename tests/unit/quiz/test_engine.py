@@ -4,6 +4,51 @@ import pytest
 from unittest.mock import patch, MagicMock
 
 from actionspath.quiz.engine import QuizEngine, QuizResult
+from actionspath.content.loader import load_chapter
+
+
+def test_prediction_pilot_accepts_equivalent_order_and_rejects_independent_job():
+    question = next(q for q in load_chapter(2)["quiz"]["questions"] if q["type"] == "predict_execution")
+    engine = QuizEngine(2, {"questions": [question]})
+    assert engine._validate_answer(question, "package, deploy")
+    assert engine._validate_answer(question, "deploy package")
+    assert not engine._validate_answer(question, "package, lint")
+    assert "independent" in engine._pilot_feedback(question, "package, lint").lower()
+
+
+def test_log_diagnosis_pilot_requires_cause_and_direct_repair():
+    question = next(q for q in load_chapter(3)["quiz"]["questions"] if q["type"] == "log_diagnosis")
+    engine = QuizEngine(3, {"questions": [question]})
+    assert engine._validate_answer(question, "b,c")
+    assert engine._validate_answer(question, "B C")
+    assert not engine._validate_answer(question, "B,B")
+    assert not engine._validate_answer(question, "A,C")
+    assert "root cause fits" in engine._pilot_feedback(question, "B,B").lower()
+
+
+def test_required_pilot_question_cannot_be_replaced_or_skipped_for_mastery():
+    question = next(q for q in load_chapter(2)["quiz"]["questions"] if q["type"] == "predict_execution")
+    engine = QuizEngine(2, {"passing_score": 70, "questions": [question]})
+    with patch("actionspath.quiz.engine.get_error_bank_questions", return_value=[
+        {"id": "old-error", "question": "Old mistake", "type": "true_false", "correct": True, "points": 10}
+    ]):
+        engine.prepare_questions(error_bank_percent=100)
+    assert engine.questions[0]["id"] == question["id"]
+    engine.total_points = 10
+    engine.skip_question()
+    assert engine.get_summary()["passed"] is False
+    assert engine.get_summary()["required_passed"] is False
+
+
+def test_recalled_question_from_other_chapter_does_not_become_required_for_mastery():
+    current = {"id": "current", "question": "Current", "type": "true_false", "correct": True, "points": 10}
+    recalled = {"id": "recalled", "question": "Recalled", "type": "true_false", "correct": True,
+                "points": 10, "required_for_mastery": True, "_question_key": "2:recalled"}
+    engine = QuizEngine(3, {"questions": [current]})
+    with patch("actionspath.quiz.engine.get_error_bank_questions", return_value=[recalled]):
+        engine.prepare_questions(error_bank_percent=100)
+    assert engine.questions[0]["id"] == "recalled"
+    assert engine.questions[0]["required_for_mastery"] is False
 
 
 @pytest.fixture

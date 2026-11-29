@@ -446,6 +446,11 @@ def render_chapter_header(
     console.print(f"[chapter]Chapter {number}: {title}[/chapter]")
     if description:
         console.print(f"[hint]{description}[/hint]")
+    objectives = chapter.get("objectives", [])
+    if objectives:
+        console.print("[info]You will be able to:[/info]")
+        for objective in objectives:
+            console.print(f"  • {objective}")
     console.print()
 
 
@@ -1204,11 +1209,27 @@ def render_quiz_question(
         template = question.get("yaml_template", "")
         content = f"{q_text}\n\n```yaml\n{template}\n```"
 
+    elif q_type == "predict_execution":
+        from yaml import safe_dump
+        graph = safe_dump({"jobs": question.get("jobs", {})}, sort_keys=False).strip()
+        failed = ", ".join(question.get("failed_jobs", [])) or "none"
+        content = (f"{q_text}\n\n```yaml\n{graph}\n```\n\n"
+                   f"Assume these jobs fail: {failed}. All other runnable jobs succeed.\n"
+                   f"List the job IDs with final status **{question.get('target_status')}**.\n\n"
+                   "Evidence: simulated dependency model; no workflow ran.")
+
+    elif q_type == "log_diagnosis":
+        causes = "\n".join(f"  {chr(65 + i)}. {choice}" for i, choice in enumerate(question.get("cause_options", [])))
+        fixes = "\n".join(f"  {chr(65 + i)}. {choice}" for i, choice in enumerate(question.get("fix_options", [])))
+        content = (f"{q_text}\n\n```text\n{question.get('log', '').strip()}\n```\n\n"
+                   f"**Root cause**\n{causes}\n\n**Repair**\n{fixes}\n\n"
+                   "Evidence: synthetic log; no workflow ran.")
+
     else:
         content = q_text
 
     panel = Panel(
-        Markdown(content) if q_type in ["command_challenge", "fill_yaml"] else content,
+        Markdown(content) if q_type in ["command_challenge", "fill_yaml", "predict_execution", "log_diagnosis"] else content,
         title=panel_title,
         title_align="left",
         border_style="magenta",

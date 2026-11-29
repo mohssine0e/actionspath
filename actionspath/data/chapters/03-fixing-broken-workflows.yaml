@@ -3,6 +3,10 @@ chapter:
   title: "Fixing Broken Workflows"
   description: "Hands-on debugging: resolve invalid YAML syntax, missing action versions,
     indentation errors, and bad environment variables."
+  prerequisites: ["Chapter 1: workflow structure", "Chapter 2: job dependencies"]
+  objectives:
+    - "Use a failed step's log to identify the root cause and direct repair."
+    - "Repair invalid workflow structure and verify the result locally."
 
 concepts:
 - title: "Common Workflow Syntax Pitfalls"
@@ -168,4 +172,32 @@ quiz:
     expected: "run"
     explanation: "The 'run' keyword executes command-line programs using the runner's
       operating system shell."
+    points: 10
+
+  - type: log_diagnosis
+    id: ch03-diagnose-test-command
+    question: |
+      Read the synthetic CI log. Select the root cause and the smallest direct repair.
+    log: |
+      Run npm test
+      npm error Missing script: "test"
+      npm error To see available scripts, run: npm run
+      Error: Process completed with exit code 1.
+    cause_options:
+      - The runner could not find Node.js.
+      - package.json has no test script for the command being run.
+      - The checkout action did not fetch the repository.
+    fix_options:
+      - Change the runner label to windows-latest.
+      - Add a step that prints npm --version.
+      - Add a real test script to package.json, then run it in CI.
+    correct_cause: B
+    correct_fix: C
+    required_for_mastery: true
+    evidence_tier: synthetic_log
+    hint: "The command started. Focus on the line after `Run npm test`."
+    explanation: |
+      npm ran but could not find a test script. Add an actual test script to
+      package.json and keep CI running it. A version print or runner change
+      does not fix the failed command. This log is a synthetic fixture.
     points: 10

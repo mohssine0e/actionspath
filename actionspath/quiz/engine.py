@@ -1,5 +1,6 @@
 """Quiz engine for kubepath."""
 
+import re
 from dataclasses import dataclass, field
 from hashlib import sha256
 from typing import Any, Optional
@@ -9,6 +10,7 @@ from actionspath.utils.progress import (
     save_to_error_bank,
     record_review_success,
 )
+from actionspath.learning.dependencies import predict_job_statuses
 
 
 @dataclass
@@ -28,7 +30,7 @@ class QuizEngine:
 
     Handles:
     - Question management with error bank mixing
-    - Answer validation for 4 question types
+    - Answer validation for authored quiz and pilot exercise types
     - AI hints (without revealing answers)
     - Score tracking
     - Progress persistence
@@ -91,7 +93,7 @@ class QuizEngine:
             for item in get_error_bank_questions(count=100, exclude_chapter=self.chapter, due_only=False):
                 key = item.get("_question_key")
                 if key:
-                    pool[key] = {**item, "_from_error_bank": True}
+                    pool[key] = {**item, "_from_error_bank": True, "required_for_mastery": False}
             if all(key in pool for key in question_keys):
                 self.questions = [pool[key] for key in question_keys]
                 self._error_bank_indices = {i for i, q in enumerate(self.questions) if q.get("_from_error_bank")}
@@ -116,16 +118,16 @@ class QuizEngine:
             import random
 
             # Replace random questions with error bank questions
-            indices_to_replace = random.sample(
-                range(total),
-                min(len(error_questions), total),
-            )
+            replaceable = [index for index, question in enumerate(self.questions)
+                           if not question.get("required_for_mastery")]
+            indices_to_replace = random.sample(replaceable, min(len(error_questions), len(replaceable)))
 
             for i, idx in enumerate(indices_to_replace):
                 if i < len(error_questions):
                     # Mark as from error bank
                     error_q = error_questions[i].copy()
                     error_q["_from_error_bank"] = True
+                    error_q["required_for_mastery"] = False
                     self.questions[idx] = error_q
                     self._error_bank_indices.add(idx)
 
@@ -192,7 +194,7 @@ class QuizEngine:
             points_earned=earned,
             max_points=points,
             user_answer=answer,
-            explanation=explanation if correct else "",
+            explanation=explanation if correct else self._pilot_feedback(question, answer),
         )
 
     def _validate_answer(self, question: dict[str, Any], answer: str) -> bool:
@@ -216,8 +218,47 @@ class QuizEngine:
             return self._validate_command_challenge(question, answer)
         elif q_type == "fill_yaml":
             return self._validate_fill_yaml(question, answer)
+        elif q_type == "predict_execution":
+            return self._validate_prediction(question, answer)
+        elif q_type == "log_diagnosis":
+            return self._validate_log_diagnosis(question, answer)
 
         return False
+
+    @staticmethod
+    def _prediction_answer(question: dict[str, Any]) -> set[str]:
+        statuses = predict_job_statuses(question["jobs"], question.get("failed_jobs", []))
+        return {job for job, status in statuses.items() if status == question["target_status"]}
+
+    def _validate_prediction(self, question: dict[str, Any], answer: str) -> bool:
+        selected = set(re.split(r"[\s,]+", answer.strip())) - {""}
+        if selected == {"none"}:
+            selected = set()
+        return selected == self._prediction_answer(question)
+
+    @staticmethod
+    def _log_answer_parts(answer: str) -> list[str]:
+        return [part.upper() for part in re.split(r"[\s,;/]+", answer.strip()) if part]
+
+    def _validate_log_diagnosis(self, question: dict[str, Any], answer: str) -> bool:
+        parts = self._log_answer_parts(answer)
+        return len(parts) == 2 and parts == [question["correct_cause"], question["correct_fix"]]
+
+    def _pilot_feedback(self, question: dict[str, Any], answer: str) -> str:
+        if question.get("type") == "predict_execution":
+            selected = set(re.split(r"[\s,]+", answer.strip())) - {"", "none"}
+            unknown = selected - set(question["jobs"])
+            if unknown:
+                return f"Unknown job ID: {', '.join(sorted(unknown))}. Use IDs from the graph."
+            return "Trace each job's `needs` links. Independent jobs can still succeed when another job fails."
+        if question.get("type") == "log_diagnosis":
+            parts = self._log_answer_parts(answer)
+            if len(parts) != 2:
+                return "Choose one cause letter and one repair letter, such as A,C."
+            if parts[0] != question["correct_cause"]:
+                return "Recheck which command exited nonzero before choosing the root cause."
+            return "The root cause fits. Choose a repair that directly addresses that failed command."
+        return ""
 
     def _validate_multiple_choice(self, question: dict[str, Any], answer: str) -> bool:
         """Validate multiple choice answer.
@@ -448,7 +489,12 @@ class QuizEngine:
         """
         correct_count = sum(1 for a in self.answers.values() if a.get("correct", False))
         percentage = int((self.total_points / self.max_points) * 100) if self.max_points > 0 else 0
-        passed = percentage >= self.passing_score
+        required_passed = all(
+            self.answers.get(index, {}).get("correct", False)
+            for index, question in enumerate(self.questions)
+            if question.get("required_for_mastery")
+        )
+        passed = percentage >= self.passing_score and required_passed
 
         return {
             "score": self.total_points,
@@ -462,6 +508,7 @@ class QuizEngine:
             "total": len(self.questions),
             "percentage": percentage,
             "passed": passed,
+            "required_passed": required_passed,
             "hints_used": self.hints_used,
             "question_keys": [q.get("_question_key", "") for q in self.questions],
             "hint_penalty_total": self.hints_used * self.ai_hint_penalty,
