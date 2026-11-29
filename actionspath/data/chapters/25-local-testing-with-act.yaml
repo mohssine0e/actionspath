@@ -49,8 +49,8 @@ concepts:
     act -j test-backend
     ```
 
-    **4. Dry-Run / Syntax Validation (`-n`):**
-    Parses your workflow files, validates steps and dependencies, but does not execute commands:
+    **4. Dry Run (`-n`):**
+    Preview what `act` would attempt without running workflow commands. Use `actionlint` for dedicated syntax and workflow checks:
     ```bash
     act -n
     ```

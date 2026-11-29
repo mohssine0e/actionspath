@@ -62,7 +62,7 @@ concepts:
     A **flaky test** is a test that passes or fails non-deterministically without any code changes. Flaky tests destroy developer confidence in CI.
 
     **Telemetry Strategies for Flakiness:**
-    - **Automatic Retry with Telemetry:** Running tests with tools like `pytest --reruns 2` and logging retry counts to metrics dashboards.
+    - **Automatic Retry with Telemetry:** With a retry plugin such as `pytest-rerunfailures` installed, run `pytest --reruns 2` and log retry counts to a dashboard. Keep the original failure visible so retries do not hide flakiness.
     - **JUnit XML Test Ingestion:** Parsing test reports and graphing failure rates per individual test function over time.
     - **Pipeline SLA Alerts:** Firing a webhook alert if workflow duration exceeds a 10-minute Service Level Agreement (SLA).
 
@@ -117,9 +117,9 @@ scenarios:
   points: 25
 
 - id: "alert-on-slow-pipeline-duration"
-  title: "Configure Pipeline SLA Duration Guard"
+  title: "Set a Job Duration Limit"
   description: |
-    Update `.github/workflows/ci.yml` to specify a job-level `timeout-minutes: 10` so rogue processes cannot run indefinitely and burn runner credits.
+    Update `.github/workflows/ci.yml` to specify a job-level `timeout-minutes: 10` so a hung job is canceled. This limit does not measure a percentile SLA or send an alert by itself.
   manifest: |
     name: Guarded CI
     on: [push]

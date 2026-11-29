@@ -109,10 +109,10 @@ command_practice:
 
 scenarios:
 - id: "attach-production-environment"
-  title: "Attach Environment Gate to Deploy Job"
+  title: "Link Deploy Job to Production Environment"
   description: |
-    The deployment job is currently running without any governance gate.
-    Edit `.github/workflows/ci.yml` and add `environment: production` directly under the `deploy` job header.
+    The deployment job does not reference the `production` environment.
+    Edit `.github/workflows/ci.yml` and add `environment: production` directly under the `deploy` job header. GitHub applies protection rules only if an administrator configured them on that environment.
   manifest: |
     name: Production CD
     on:

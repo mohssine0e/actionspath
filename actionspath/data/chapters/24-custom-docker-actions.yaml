@@ -31,7 +31,7 @@ concepts:
     └────────────────────────────────────────────────────────┘
     ```
 
-    **Key insight:** Docker container actions run inside their own isolated filesystem and environment, with the repository mounted at `/github/workspace`.
+    **Key insight:** Docker container actions package tool dependencies in an image and receive a mounted workspace at `/github/workspace`. A container is not a complete security boundary for untrusted code.
   key_points:
   - "Write custom actions in any programming language or shell"
   - "Defined using 'runs.using: docker' in action.yml"
@@ -90,16 +90,17 @@ concepts:
 
 command_practice:
 - id: "cmd-01"
-  title: "Inspect Docker Container Environment"
+  title: "Inspect Workflow Runner Choice"
   instructions: |
-    Inspect the runner kernel to verify Linux container support.
+    Inspect the sample workflow in your practice workspace and find its runner label.
 
-    This is useful because Docker container actions require a Linux host kernel to execute.
-  command_hint: "uname -s"
+    Docker container actions require a Linux GitHub Actions runner. Your laptop's operating system does not determine which runner a GitHub-hosted job uses.
+  command_hint: "cat .github/workflows/ci.yml"
   validation:
     type: "command_output"
-    command: "uname -s"
-    expected_contains: "Linux"
+    command: "cat .github/workflows/ci.yml"
+    command_regex: 'cat\s+\.github/workflows/ci\.yml'
+    expected_contains: "runs-on: ubuntu-latest"
   points: 10
 
 scenarios:

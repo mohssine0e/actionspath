@@ -51,7 +51,7 @@ concepts:
       from: Caller Workflow
       to: Central Org Repo
       action: Reference Reusable Workflow
-      desc: "uses: org/templates/build.yml@v1 with inputs & secrets: inherit"
+      desc: "uses: org/templates/.github/workflows/build.yml@v1 with inputs and secrets"
     - step: 2
       from: Central Org Repo
       to: Actions Engine
@@ -61,7 +61,7 @@ concepts:
       from: Actions Engine
       to: Reusable Job
       action: Execute Standardized Jobs
-      desc: Runs compliance, build, and test steps inside isolated environment
+      desc: Runs the called workflow's configured jobs on their selected runners
     - step: 4
       from: Reusable Job
       to: Caller Workflow
@@ -139,14 +139,14 @@ concepts:
             run: echo "version=2.1.0" >> "$GITHUB_OUTPUT"
     ```
 
-    **Consuming in Caller:**
-    `${{ jobs.run-pipeline.outputs.build_version }}`
+    **Consuming in a downstream caller job:**
+    Set `needs: run-pipeline` on that job, then read `${{ needs.run-pipeline.outputs.build_version }}` in its steps.
 
     **Key insight:** Top-level outputs bridge step outputs inside the reusable workflow out to subsequent jobs in the caller repository.
   key_points:
   - "Called workflows declare top-level outputs under workflow_call.outputs"
   - "The output value maps to a job output from one of its internal jobs"
-  - "Callers access returned values with ${{ jobs.<job_id>.outputs.<key> }}"
+  - "Downstream caller jobs access returned values with ${{ needs.<caller_job_id>.outputs.<key> }}"
 
 command_practice:
 - id: "cmd-01"

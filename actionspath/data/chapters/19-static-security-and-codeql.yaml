@@ -41,7 +41,7 @@ concepts:
 
 - title: "The CodeQL Workflow Sequence"
   content: |
-    Running CodeQL requires a standard three-step workflow structure:
+    This Python example checks out the repository, initializes CodeQL, then analyzes it. A compiled-language project may also need a supported build mode:
 
     ```yaml
     name: CodeQL Security Analysis

@@ -23,7 +23,7 @@ The first release of these improvements remains local and usable without a GitHu
 | M1 | P0 | Make completion and mastery honest | [x] |
 | M2 | P1 | Preserve learner work and stable quiz sessions | [x] |
 | M3 | P1 | Make practice, scenario, and lab grading trustworthy | [x] |
-| M4 | P1 | Correct early course content and AI/help text | In progress |
+| M4 | P1 | Correct early course content and AI/help text | [x] |
 | M5 | P2 | Add delayed review and better feedback | [x] |
 | M6 | P2 | Align UI, documentation, and test coverage | [x] |
 
@@ -110,7 +110,7 @@ Update a milestone only when its acceptance criteria pass. Record implementation
 - [x] Rewrite Chapter 0's PR/CI explanation: a PR event triggers a workflow only when configured; runners may be GitHub-hosted or self-hosted; `actions/checkout` normally checks out the PR merge ref; a failed check blocks merging only when required by branch protection or a ruleset. Use [events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows) and [status checks](https://docs.github.com/en/pull-requests/reference/status-checks) as source references.
 - [x] Clarify exit-code scope: a failing step normally stops that job's later default steps, while independent jobs and explicit status conditions can continue. See [GitHub job dependencies](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs).
 - [x] Correct YAML wording: two spaces is this course's style convention, not a YAML requirement; `name:Build and Test` is not the mapping intended by the example, though a YAML parser can accept it as a scalar. Teach syntax and intended structure separately.
-- [ ] Review the first four chapters for unsupported absolutes, outdated examples, and mismatches between explanation, exercise, validator, and answer. Repeat the review module by module.
+- [x] Review the first four chapters for unsupported absolutes, outdated examples, and mismatches between explanation, exercise, validator, and answer. Repeat the review module by module.
 - [x] Remove Kubernetes and `kubectl` from learner-facing practice hints, Gemini prompts, config instructions, and course-authoring documentation. Update `actionspath/data/schema.md` to describe actual ActionsPath fields and a complete working example.
 - [x] Add explanations to the 13 quiz questions missing them. For a wrong answer, keep the answer hidden during retry, but give a targeted hint after repeated attempts; show the explanation after a correct answer or skip.
 
@@ -172,10 +172,10 @@ For each merged milestone, run targeted tests, the full suite, and the relevant 
 | 2026-11-28 | M5/M6 verification closure | M5's delayed recall and optional dependency transfer pass automated checks without advancing chapter progress. Actual PTY journeys at 80/120 completed Chapters 0/1 with practice, hint, skip, wrong-answer retry and completion; all six solved labs reached badges; Lab 1 editor launch rechecked the starter. Earlier isolated routes covered quiz resume and lab diff/reset/verify. | 564 full tests passed; PTY routes exited 0; static and execution limits remain explained in UI |
 | 2026-11-28 | M4 deployment/governance wording | Removed zero-downtime and instant-rollback labels from Chapter 27, clarified illustrative deployment scripts and configured environment branch gates, and described ruleset workflows without claiming workflow files are copied into every repository. Chapter 26 now labels author association as a basic filter rather than full authorization; Chapter 30 push-protection wording includes configuration and bypass limits. | 44 focused content and scenario tests passed; content lint and whitespace check passed. GitHub ruleset, secret scanning and workflow docs linked in V2 tracker |
 | 2026-11-28 | M4 quiz and key-point alignment | Fixed Chapter 25's fill-blank question asking for a flag when the blank was a filename, Chapter 29's incorrect use of the Four Golden Signals, and conditional claims in Chapters 17, 18 and 24. | 44 focused content and scenario tests, content lint and whitespace check passed; Google SRE source linked in V2 tracker |
+| 2026-11-28 | M4 detailed Chapters 15–30 closure | Reviewed concepts, key points, practice tasks, scenario assertions, quiz answers and explanations across Chapters 15–30. Corrected cancel-in-progress wording, local masking claims, environment-gate claims, OIDC diagram, CodeQL sequence, SHA grader, Harden-Runner audit mode, reusable-workflow outputs, Docker practice, ChatOps association filter, rollback grader, and timeout/telemetry wording. Stable IDs retained. | 566 tests passed; content lint and whitespace check passed; direct Chapter 24 practice route passed, old local-kernel answer failed; official sources and limits linked in V2 tracker |
 
 
 ## Remaining acceptance work
 
-- Finish the chapter-by-chapter factual review for Chapters 15–30; Chapters 0–14 have been checked against current GitHub documentation.
 - The review concept suggestion uses word overlap and offers a chooser when the suggestion is off. Review the automatic suggestions during manual learner journeys.
 - Collect learner feedback on the optional Chapter 2 retrieval path. The automated, fixed-width PTY chapter and solved-lab journeys have passed; a live terminal resize remains V2-01 work.

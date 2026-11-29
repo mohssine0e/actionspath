@@ -46,6 +46,7 @@ from actionspath.scenarios.engine import ScenarioEngine
     (25, "mock-environment-secrets", "- name: Verify Secret Presence", "- name: Verify Secret Presence\n        env:\n          CI_TOKEN: ${{ secrets.CI_TOKEN }}", "- name: Verify Secret Presence\n        env:\n          API_KEY: ${{ secrets.CI_TOKEN }}"),
     (26, "filter-pr-only-comments", "  test:\n    runs-on", "  test:\n    if: github.event.issue.pull_request && startsWith(github.event.comment.body, '/test')\n    runs-on", "  test:\n    if: github.event.issue.pull_request\n    runs-on"),
     (26, "enforce-chatops-rbac", "startsWith(github.event.comment.body, '/deploy')", "startsWith(github.event.comment.body, '/deploy') && (github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'OWNER')", "startsWith(github.event.comment.body, '/deploy') && github.event.comment.author_association == 'MEMBER'"),
+    (26, "enforce-chatops-rbac", "startsWith(github.event.comment.body, '/deploy')", "startsWith(github.event.comment.body, '/deploy') && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER')", "startsWith(github.event.comment.body, '/deploy') && (github.event.comment.author_association == 'OWNER' && github.event.comment.author_association == 'MEMBER')"),
 ])
 def test_repair_and_wrong_alternative(tmp_path, chapter, scenario_id, old, good, bad):
     scenario = next(item for item in load_chapter(chapter)["scenarios"] if item["id"] == scenario_id)

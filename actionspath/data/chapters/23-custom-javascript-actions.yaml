@@ -55,6 +55,7 @@ concepts:
 
     **2. `@actions/github` (API Interaction):**
     ```javascript
+    import * as core from '@actions/core';
     import * as github from '@actions/github';
 
     const token = core.getInput('github-token');
@@ -88,7 +89,7 @@ concepts:
     npx @vercel/ncc build src/index.ts -o dist --minify
     ```
 
-    Your repository commits `action.yml` and `dist/index.js`. The runner executes `dist/index.js` directly with zero external dependency lookups.
+    Your repository commits `action.yml` and `dist/index.js`. The runner executes the bundle without a separate npm install step. Code inside the action can still make network requests at runtime.
 
     **Key insight:** Bundling reduces external package lookups at action runtime, but the bundle and runner runtime still need testing and updates.
   key_points:

@@ -12,7 +12,7 @@ concepts:
     **The Twin Stage Theaters Analogy**
 
     Imagine a Broadway production company with two identical adjacent theaters: Theater Blue and Theater Green.
-    While the audience enjoys the show in Theater Blue, stagehands quietly construct and rehearse the new set in Theater Green. Once verified, the audience is guided through the lobby into Theater Green. If a stage light malfunctions, the audience is guided back into Theater Blue in seconds.
+    While the audience enjoys the show in Theater Blue, stagehands quietly construct and rehearse the new set in Theater Green. Once verified, the audience is guided through the lobby into Theater Green. If a stage light malfunctions, the audience can be guided back to Theater Blue if that theater is still ready.
 
     ```
     BEFORE SWITCH:
@@ -180,9 +180,9 @@ scenarios:
     assertions:
     - path: jobs.deploy.steps
       same_step:
-        run_contains: rollback
+        run_contains: ./switch-traffic.sh --active blue
         if_contains: failure()
-      message: Put the rollback command and failure() condition on the same step.
+      message: Put the taught traffic-switch command and failure() condition on the same rollback step.
   points: 25
 
 quiz:

@@ -180,14 +180,20 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.deploy.if
-      contains: author_association
-      message: Add an author_association filter for MEMBER or OWNER.
+      contains: github.event.issue.pull_request
+      message: Keep the pull-request-only filter on the deploy job.
     - path: jobs.deploy.if
-      contains: MEMBER
-      message: Allow repository members to run /deploy.
+      contains: "startsWith(github.event.comment.body, '/deploy')"
+      message: Keep the /deploy command filter on the deploy job.
+    - path: jobs.deploy.if
+      matches_regex: '(?s)\(\s*github\.event\.comment\.author_association\s*==\s*[''\"](?:OWNER|MEMBER)[''\"]\s*\|\|\s*github\.event\.comment\.author_association\s*==\s*[''\"](?:OWNER|MEMBER)[''\"]\s*\)'
+      message: Compare author_association to OWNER or MEMBER on both sides of an OR expression.
     - path: jobs.deploy.if
       contains: OWNER
-      message: Allow repository owners to run /deploy.
+      message: Include OWNER in the association filter.
+    - path: jobs.deploy.if
+      contains: MEMBER
+      message: Include MEMBER in the association filter.
   points: 25
 
 quiz:

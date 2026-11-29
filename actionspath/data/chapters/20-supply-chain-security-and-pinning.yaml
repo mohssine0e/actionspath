@@ -86,7 +86,7 @@ concepts:
     **Key insight:** A failing dependency review check can block a merge only if branch rules require that check.
   key_points:
   - "dependency-review-action can fail a pull request check for newly introduced known vulnerabilities"
-  - "fail-on-severity flags prevent merging critical vulnerabilities"
+  - "fail-on-severity can fail the dependency review check; branch rules must require that check to block merging"
   - "SBOM generation records detected software components for review"
 
 command_practice:
@@ -129,20 +129,21 @@ scenarios:
     file: ".github/workflows/ci.yml"
     assertions:
     - path: jobs.build.steps.0.uses
-      matches_regex: '^actions/checkout@[a-f0-9]{40}$'
-      message: Action must be pinned to full 40-character commit SHA.
+      equals: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
+      message: Pin checkout to the reviewed commit SHA specified in the task; an arbitrary 40-character string is not evidence of a real action commit.
   points: 25
 
 - id: "add-harden-runner-step"
-  title: "Install Harden-Runner Egress Guard"
+  title: "Install Harden-Runner in Audit Mode"
   description: |
     Add `step-security/harden-runner@v2` as the very first step before `actions/checkout` with:
     ```yaml
     - name: Harden Runner
       uses: step-security/harden-runner@v2
       with:
-        egress-policy: audit
+      egress-policy: audit
     ```
+    Audit mode observes traffic; it does not block unlisted destinations. Blocking requires a supported environment and an explicit block policy.
   manifest: |
     name: Egress Guarded
     on: [push]

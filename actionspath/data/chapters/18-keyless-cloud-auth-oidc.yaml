@@ -58,9 +58,8 @@ concepts:
     - step: 3
       from: GitHub Runner
       to: Cloud STS (AWS/GCP)
-      action: AssumeRoleWithWebIdentity(RoleArn, JWT)
-      desc: Presents JWT directly to cloud provider via aws-actions or 
-        google-github-actions
+      action: Exchange OIDC Token
+      desc: Provider-specific authentication action exchanges the GitHub token for cloud credentials
     - step: 4
       from: Cloud STS (AWS/GCP)
       to: GitHub Runner
@@ -149,7 +148,7 @@ scenarios:
 - id: "fix-missing-id-token-permission"
   title: "Add Required id-token Permission for OIDC"
   description: |
-    The AWS credential configuration step fails with `Error: Credentials could not be retrieved: OpenIDConnect provider not found` because the workflow token lacks `id-token: write`.
+    The AWS credential configuration step cannot request an OIDC identity token because the job lacks `id-token: write`.
     Edit `.github/workflows/ci.yml` and add `id-token: write` to the job's `permissions:` block.
   manifest: |
     name: Cloud Deploy

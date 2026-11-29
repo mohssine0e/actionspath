@@ -21,9 +21,9 @@ concepts:
     Commit A (v1) ──► [=== Deploying v1 (5m) =================►] OVERWRITES v2!
     Commit B (v2) ──►    [== Deploying v2 (2m) ==►] (Finished first!)
 
-    WITH CONCURRENCY (cancel-in-progress: true for PRs):
-    Commit A (v1) ──► [== CANCELED (Saved 3m runner time) ==X]
-    Commit B (v2) ──►    [== Deploying v2 (2m) ==►] (Wins!)
+    WITH CONCURRENCY (cancel-in-progress: true for disposable PR checks):
+    Commit A (v1) ──► [== PR checks canceled ==X]
+    Commit B (v2) ──►    [== PR checks for v2 ==►]
     ```
 
     **Key insight:** Concurrency groups serialize or cancel overlapping jobs that target the same environment or Git branch.
@@ -222,10 +222,8 @@ quiz:
     points: 10
   - id: q-fill-cancel-in-progress
     type: fill_yaml
-    question: Fill in the boolean setting that aborts previously queued builds 
-      when a new commit is pushed to the same branch.
+    question: Fill in the boolean setting that cancels an already running build in the same group when a newer run arrives.
     yaml_template: "concurrency:\n  group: ${{ github.ref }}\n  __________: true\n"
     expected: cancel-in-progress
-    explanation: "'cancel-in-progress: true' prevents wasted runner minutes by cancelling
-      superseded pull request builds."
+    explanation: "'cancel-in-progress: true' cancels an active run in the group. The default single pending slot replaces older pending runs even when this setting is false."
     points: 10
