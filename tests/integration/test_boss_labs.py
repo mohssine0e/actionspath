@@ -61,6 +61,22 @@ class TestBossLabs:
         assert not result.success
         assert any("not been edited yet" in o.message for o in result.objectives)
 
+    def test_lab_setup_rejects_symlinked_workspace(self, tmp_path, monkeypatch):
+        lab = load_boss_lab(1)
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        sentinel = outside / "sentinel"
+        sentinel.write_text("keep")
+        labs_root = tmp_path / "labs"
+        labs_root.mkdir()
+        linked_workspace = labs_root / "lab-01"
+        linked_workspace.symlink_to(outside, target_is_directory=True)
+        monkeypatch.setattr("actionspath.cicd.labs.get_lab_workspace_dir", lambda _module: linked_workspace)
+
+        with pytest.raises(ValueError, match="Lab workspace"):
+            setup_lab_workspace(lab, reset=True)
+        assert sentinel.read_text() == "keep"
+
     def test_lab_1_solution_passes(self, tmp_path):
         """Applying the correct solution for Lab 1 passes all objectives."""
         lab = load_boss_lab(1)

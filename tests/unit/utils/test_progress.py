@@ -68,6 +68,49 @@ def test_first_try_summary_uses_latest_measured_section_result(tmp_path):
             assert get_first_try_summary() == {"correct": 3, "total": 4, "percentage": 75}
 
 
+def test_interrupted_progress_write_preserves_previous_file(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    original = '{"chapters": {"1": {"current_concept": 2}}}'
+    progress_file.write_text(original)
+
+    def fail_after_partial_write(_data, stream, indent):
+        stream.write('{"chapters":')
+        raise OSError("simulated interrupted write")
+
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path):
+        with patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+            with patch("actionspath.utils.progress.json.dump", side_effect=fail_after_partial_write):
+                with pytest.raises(OSError, match="simulated interrupted write"):
+                    save_progress(1, 3)
+
+    assert progress_file.read_text() == original
+    assert list(tmp_path.glob(".progress-*.tmp")) == []
+
+
+def test_corrupt_progress_recovers_backup_and_reset_clears_it(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path):
+        with patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+            save_progress(1, 2)
+            save_progress(1, 3)
+            backup = progress_file.with_suffix(".json.bak")
+            assert backup.is_file()
+            progress_file.write_text('{"chapters":')
+            assert get_current_concept(1) == 2
+            save_progress(1, 4)
+            assert get_current_concept(1) == 4
+            assert json.loads(backup.read_text())["chapters"]["1"]["current_concept"] == 2
+            clear_progress()
+            assert not progress_file.exists()
+            assert not backup.exists()
+            assert load_progress() == {"chapters": {}}
+            save_progress(1, 1)
+            save_progress(1, 2)
+            progress_file.unlink()
+            clear_progress()
+            assert not backup.exists()
+
+
 class TestGetProgressDir:
     """Tests for get_progress_dir function."""
 

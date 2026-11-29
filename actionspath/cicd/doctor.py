@@ -133,6 +133,9 @@ def check_git() -> ToolStatus:
 
     try:
         res = subprocess.run(["git", "--version"], capture_output=True, text=True, check=False)
+        if res.returncode != 0:
+            return ToolStatus(name="git", display_name="Git VCS", installed=True, required=True,
+                              status="warning", message="Git is installed but its version check failed")
         match = re.search(r"(\d+\.\d+(\.\d+)?)", res.stdout)
         version = match.group(1) if match else res.stdout.strip()
         return ToolStatus(
@@ -179,10 +182,13 @@ def check_gh() -> ToolStatus:
         )
 
     version: Optional[str] = None
+    version_ok = False
     try:
         res = subprocess.run(["gh", "--version"], capture_output=True, text=True, check=False)
-        match = re.search(r"(\d+\.\d+(\.\d+)?)", res.stdout)
-        version = match.group(1) if match else res.stdout.strip()
+        version_ok = res.returncode == 0
+        if version_ok:
+            match = re.search(r"(\d+\.\d+(\.\d+)?)", res.stdout)
+            version = match.group(1) if match else res.stdout.strip()
     except Exception:
         pass
 
@@ -190,12 +196,12 @@ def check_gh() -> ToolStatus:
     auth_ok = False
     try:
         auth_res = subprocess.run(["gh", "auth", "status"], capture_output=True, text=True, check=False)
-        if auth_res.returncode == 0 or "Logged in to" in (auth_res.stdout + auth_res.stderr):
+        if auth_res.returncode == 0:
             auth_ok = True
     except Exception:
         pass
 
-    if auth_ok:
+    if auth_ok and version_ok:
         return ToolStatus(
             name="gh",
             display_name="GitHub CLI (gh)",
@@ -214,9 +220,10 @@ def check_gh() -> ToolStatus:
         version=version,
         required=False,
         status="warning",
-        message="Installed, but not authenticated with GitHub",
-        install_command="gh auth login",
-        details={"authenticated": False},
+        message=("Installed, but its version check failed" if not version_ok
+                 else "Installed, but not authenticated with GitHub"),
+        install_command="" if not version_ok else "gh auth login",
+        details={"authenticated": auth_ok},
     )
 
 
@@ -245,6 +252,9 @@ def check_actionlint() -> ToolStatus:
 
     try:
         res = subprocess.run(["actionlint", "-version"], capture_output=True, text=True, check=False)
+        if res.returncode != 0:
+            return ToolStatus(name="actionlint", display_name="actionlint", installed=True,
+                              required=False, status="warning", message="actionlint is installed but cannot run")
         match = re.search(r"(\d+\.\d+(\.\d+)?)", res.stdout)
         version = match.group(1) if match else res.stdout.strip()
         return ToolStatus(
@@ -291,10 +301,13 @@ def check_act() -> ToolStatus:
         )
 
     version: Optional[str] = None
+    cli_works = False
     try:
         res = subprocess.run(["act", "--version"], capture_output=True, text=True, check=False)
-        match = re.search(r"(\d+\.\d+(\.\d+)?)", res.stdout)
-        version = match.group(1) if match else res.stdout.strip()
+        cli_works = res.returncode == 0
+        if cli_works:
+            match = re.search(r"(\d+\.\d+(\.\d+)?)", res.stdout)
+            version = match.group(1) if match else res.stdout.strip()
     except Exception:
         pass
 
@@ -307,7 +320,7 @@ def check_act() -> ToolStatus:
         except Exception:
             pass
 
-    if docker_running:
+    if docker_running and cli_works:
         return ToolStatus(
             name="act",
             display_name="act (Local Runner)",
@@ -326,9 +339,10 @@ def check_act() -> ToolStatus:
         version=version,
         required=False,
         status="warning",
-        message="Installed, but Docker daemon is not active (required to run act)",
-        install_command="sudo systemctl start docker (or start Docker Desktop)",
-        details={"docker_ready": False},
+        message=("Installed, but its version check failed" if not cli_works
+                 else "Installed, but Docker daemon is not active (required to run act)"),
+        install_command=("" if not cli_works else "sudo systemctl start docker (or start Docker Desktop)"),
+        details={"docker_ready": docker_running},
     )
 
 
@@ -342,7 +356,7 @@ def run_doctor() -> DoctorReport:
     }
 
     # Git is strictly required
-    is_ready = tools["git"].installed
+    is_ready = tools["git"].status == "ok"
 
     recommendations: List[str] = []
     for tool in tools.values():
@@ -351,8 +365,10 @@ def run_doctor() -> DoctorReport:
 
     if is_ready:
         summary = "Your environment is ready for ActionsPath hands-on practice!"
+    elif tools["git"].installed:
+        summary = "Git is installed, but its version check failed. Check Git before hands-on practice."
     else:
-        summary = "Missing required dependencies (Git). Please install Git to continue."
+        summary = "Git is required for hands-on practice. Install Git to continue."
 
     return DoctorReport(
         is_ready=is_ready,

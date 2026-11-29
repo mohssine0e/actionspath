@@ -1,5 +1,9 @@
 """Unit tests for environment doctor."""
 
+from types import SimpleNamespace
+
+import actionspath.cicd.doctor as doctor
+
 from actionspath.cicd.doctor import (
     check_git,
     check_gh,
@@ -32,3 +36,42 @@ def test_run_doctor():
     assert "actionlint" in report.tools
     assert "act" in report.tools
     assert report.is_ready is True
+
+
+def test_failed_optional_tool_checks_do_not_appear_ready(monkeypatch):
+    monkeypatch.setattr(doctor.shutil, "which", lambda _tool: "/usr/bin/tool")
+
+    def failed_version_or_auth(command, **_kwargs):
+        if command == ["docker", "info"]:
+            return SimpleNamespace(returncode=0, stdout="", stderr="")
+        return SimpleNamespace(returncode=1, stdout="Logged in to github.com\nversion 1.0", stderr="")
+
+    monkeypatch.setattr(doctor.subprocess, "run", failed_version_or_auth)
+    assert doctor.check_gh().status == "warning"
+    assert doctor.check_actionlint().status == "warning"
+    act = doctor.check_act()
+    assert act.status == "warning" and act.details["docker_ready"] is True
+
+
+def test_failed_git_check_blocks_doctor_readiness(monkeypatch):
+    monkeypatch.setattr(doctor.shutil, "which", lambda _tool: "/usr/bin/tool")
+    monkeypatch.setattr(doctor.subprocess, "run", lambda _command, **_kwargs: SimpleNamespace(returncode=1, stdout="", stderr=""))
+    assert doctor.check_git().status == "warning"
+    report = doctor.run_doctor()
+    assert report.is_ready is False
+    assert "installed" in report.summary_message
+    assert "Install Git" not in report.summary_message
+
+
+def test_gh_version_failure_stays_warning_even_when_authenticated(monkeypatch):
+    monkeypatch.setattr(doctor.shutil, "which", lambda _tool: "/usr/bin/tool")
+
+    def command_result(command, **_kwargs):
+        code = 0 if command == ["gh", "auth", "status"] else 1
+        return SimpleNamespace(returncode=code, stdout="", stderr="")
+
+    monkeypatch.setattr(doctor.subprocess, "run", command_result)
+    status = doctor.check_gh()
+    assert status.status == "warning"
+    assert status.details["authenticated"] is True
+    assert "version check failed" in status.message

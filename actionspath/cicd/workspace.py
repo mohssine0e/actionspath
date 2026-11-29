@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass, field
@@ -84,7 +85,12 @@ class WorkspaceManager:
         """Get the deterministic path for a chapter workspace."""
         clean_ch = str(chapter_id).strip().replace(" ", "_").lower()
         clean_name = str(name).strip().replace(" ", "_").lower()
-        return self.base_dir / f"chapter_{clean_ch}_{clean_name}"
+        if not all(re.fullmatch(r"[a-z0-9_-]+", part) for part in (clean_ch, clean_name)):
+            raise ValueError("Workspace identifiers may contain only letters, digits, spaces, _ and -")
+        path = self.base_dir / f"chapter_{clean_ch}_{clean_name}"
+        if not path.resolve().is_relative_to(self.base_dir.resolve()):
+            raise ValueError("Workspace path must stay inside the workspace root")
+        return path
 
     def create_workspace(
         self,
@@ -107,10 +113,25 @@ class WorkspaceManager:
         self.ensure_base_dir()
         workspace_path = self.get_workspace_path(chapter_id, name)
 
-        if force_clean and workspace_path.exists():
-            self.clean_workspace(workspace_path)
+        if force_clean and workspace_path.exists() and not self.clean_workspace(workspace_path):
+            raise OSError("Could not reset the practice workspace")
 
         workspace_path.mkdir(parents=True, exist_ok=True)
+
+        def safe_fixture(relative: str) -> Path:
+            target = workspace_path / relative
+            for candidate in (target, *target.parents):
+                if candidate == workspace_path.parent:
+                    break
+                if candidate.is_symlink():
+                    raise ValueError("Starter files cannot pass through symlinks")
+            if not target.resolve().is_relative_to(workspace_path.resolve()):
+                raise ValueError("Starter file must stay inside the workspace")
+            return target
+
+        for relative in (".github", ".github/workflows", "README.md", "pyproject.toml",
+                         "actionspath", "actionspath/__init__.py", ".github/workflows/ci.yml", ".git"):
+            safe_fixture(relative)
 
         # Create standard GitHub Actions directory structure
         workflows_dir = workspace_path / ".github" / "workflows"
@@ -228,10 +249,17 @@ class WorkspaceManager:
         if not (filename.endswith(".yml") or filename.endswith(".yaml")):
             filename = f"{filename}.yml"
 
+        if Path(filename).name != filename or filename in (".yml", ".yaml"):
+            raise ValueError("Workflow filename must be a single YAML file name")
+
         workflows_dir = workspace_path / ".github" / "workflows"
+        if not workflows_dir.resolve().is_relative_to(workspace_path.resolve()):
+            raise ValueError("Workflow directory must stay inside the workspace")
         workflows_dir.mkdir(parents=True, exist_ok=True)
 
         workflow_path = workflows_dir / filename
+        if not workflow_path.resolve().is_relative_to(workflows_dir.resolve()):
+            raise ValueError("Workflow file must stay inside the workflow directory")
         workflow_path.write_text(content, encoding="utf-8")
         return workflow_path
 
@@ -248,7 +276,14 @@ class WorkspaceManager:
         if not (filename.endswith(".yml") or filename.endswith(".yaml")):
             filename = f"{filename}.yml"
 
-        workflow_path = workspace_path / ".github" / "workflows" / filename
+        if Path(filename).name != filename:
+            raise ValueError("Workflow filename must be a single YAML file name")
+
+        workflows_dir = workspace_path / ".github" / "workflows"
+        workflow_path = workflows_dir / filename
+        if (not workflows_dir.resolve().is_relative_to(workspace_path.resolve())
+                or not workflow_path.resolve().is_relative_to(workflows_dir.resolve())):
+            raise ValueError("Workflow file must stay inside the workspace")
         if workflow_path.is_file():
             return workflow_path.read_text(encoding="utf-8")
         return None
@@ -256,12 +291,15 @@ class WorkspaceManager:
     def list_workflows(self, workspace_path: Path) -> List[Path]:
         """List all workflow files in .github/workflows/."""
         workflows_dir = workspace_path / ".github" / "workflows"
+        if not workflows_dir.resolve().is_relative_to(workspace_path.resolve()):
+            raise ValueError("Workflow directory must stay inside the workspace")
         if not workflows_dir.is_dir():
             return []
 
         files: List[Path] = []
         for ext in ("*.yml", "*.yaml"):
-            files.extend(workflows_dir.glob(ext))
+            files.extend(path for path in workflows_dir.glob(ext)
+                         if path.resolve().is_relative_to(workflows_dir.resolve()))
         return sorted(files)
 
     def write_file(
@@ -308,9 +346,14 @@ class WorkspaceManager:
 
     def clean_workspace(self, workspace_path: Path) -> bool:
         """Delete an ephemeral workspace directory."""
+        base = self.base_dir.resolve()
+        path = Path(workspace_path)
+        if (path.parent.resolve() != base or not path.name.startswith("chapter_")
+                or not path.resolve().is_relative_to(base) or path.is_symlink()):
+            raise ValueError("Can only clean a direct ActionsPath workspace")
         if workspace_path.exists() and workspace_path.is_dir():
             shutil.rmtree(workspace_path, ignore_errors=True)
-            return True
+            return not workspace_path.exists()
         return False
 
     def clean_all_workspaces(self) -> int:
@@ -320,7 +363,7 @@ class WorkspaceManager:
 
         count = 0
         for item in self.base_dir.iterdir():
-            if item.is_dir():
-                shutil.rmtree(item, ignore_errors=True)
-                count += 1
+            if item.is_dir() and item.name.startswith("chapter_") and not item.is_symlink():
+                if self.clean_workspace(item):
+                    count += 1
         return count

@@ -168,6 +168,8 @@ def setup_lab_workspace(lab: BossLab, reset: bool = False) -> Path:
     If files already exist and reset is False, existing edits are preserved.
     """
     workspace = get_lab_workspace_dir(lab.module)
+    if workspace.is_symlink() or workspace.resolve().parent != workspace.parent.resolve():
+        raise ValueError("Lab workspace must be a direct directory inside the labs root")
     if reset and workspace.exists():
         shutil.rmtree(workspace)
 

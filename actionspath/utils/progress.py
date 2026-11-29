@@ -1,12 +1,16 @@
 """Progress tracking for ActionsPath."""
 
 import json
+import logging
+import os
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
 
 SCHEMA_VERSION = 2
+logger = logging.getLogger(__name__)
 
 
 def _upgrade_progress(data: dict[str, Any]) -> dict[str, Any]:
@@ -34,6 +38,37 @@ def get_progress_file() -> Path:
     return get_progress_dir() / "progress.json"
 
 
+def _write_progress(data: dict[str, Any]) -> None:
+    """Replace the progress file only after a complete JSON document is on disk."""
+    progress_file = get_progress_file()
+    progress_file.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary_name = tempfile.mkstemp(prefix=".progress-", suffix=".tmp", dir=progress_file.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump(data, stream, indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
+        if progress_file.is_file():
+            try:
+                previous = json.loads(progress_file.read_text(encoding="utf-8"))
+            except (json.JSONDecodeError, OSError, UnicodeError):
+                previous = None
+            if isinstance(previous, dict):
+                backup_fd, backup_temp = tempfile.mkstemp(prefix=".progress-backup-", suffix=".tmp", dir=progress_file.parent)
+                try:
+                    with os.fdopen(backup_fd, "wb") as stream:
+                        stream.write(progress_file.read_bytes())
+                        stream.flush()
+                        os.fsync(stream.fileno())
+                    os.replace(backup_temp, progress_file.with_suffix(".json.bak"))
+                finally:
+                    Path(backup_temp).unlink(missing_ok=True)
+        os.replace(temporary_name, progress_file)
+    except BaseException:
+        Path(temporary_name).unlink(missing_ok=True)
+        raise
+
+
 def load_progress() -> dict[str, Any]:
     """Load progress data from file.
 
@@ -55,15 +90,17 @@ def load_progress() -> dict[str, Any]:
     """
     progress_file = get_progress_file()
 
-    if not progress_file.exists():
-        return {"chapters": {}}
-
-    try:
-        with open(progress_file, "r") as f:
-            data = json.load(f)
-            return _upgrade_progress(data) if isinstance(data, dict) else {"chapters": {}}
-    except (json.JSONDecodeError, IOError):
-        return {"chapters": {}}
+    for candidate in (progress_file, progress_file.with_suffix(".json.bak")):
+        try:
+            with open(candidate, "r", encoding="utf-8") as stream:
+                data = json.load(stream)
+            if isinstance(data, dict):
+                if candidate != progress_file:
+                    logger.warning("Progress file unavailable or invalid; loaded last-known-good backup")
+                return _upgrade_progress(data)
+        except (json.JSONDecodeError, OSError, UnicodeError):
+            continue
+    return {"chapters": {}}
 
 
 def save_progress(chapter: int, concept_index: int) -> None:
@@ -88,8 +125,7 @@ def save_progress(chapter: int, concept_index: int) -> None:
     progress["chapters"][chapter_key]["current_concept"] = concept_index
 
     progress_file = get_progress_file()
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def get_current_concept(chapter: int) -> int:
@@ -121,12 +157,13 @@ def clear_progress(chapter: int | None = None) -> None:
     """
     progress_file = get_progress_file()
 
-    if not progress_file.exists():
-        return
-
     if chapter is None:
         # Clear all progress
-        progress_file.unlink()
+        progress_file.unlink(missing_ok=True)
+        progress_file.with_suffix(".json.bak").unlink(missing_ok=True)
+        return
+
+    if not progress_file.exists() and not progress_file.with_suffix(".json.bak").exists():
         return
 
     # Clear specific chapter
@@ -141,8 +178,7 @@ def clear_progress(chapter: int | None = None) -> None:
         progress.pop("active_chapter", None)
         progress.pop("active_section", None)
 
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def get_active_session() -> dict[str, Any] | None:
@@ -181,8 +217,7 @@ def set_active_session(chapter: int, section: str) -> None:
     progress["active_section"] = section
 
     progress_file = get_progress_file()
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def clear_active_session() -> None:
@@ -195,8 +230,7 @@ def clear_active_session() -> None:
     progress_dir = get_progress_dir()
     progress_dir.mkdir(parents=True, exist_ok=True)
 
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def save_lab_completed(module_num: int) -> None:
@@ -208,8 +242,7 @@ def save_lab_completed(module_num: int) -> None:
         progress["labs"] = {}
     progress["labs"][str(module_num)] = {"completed": True}
     progress_file = get_progress_file()
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def is_lab_completed(module_num: int) -> bool:
@@ -267,7 +300,7 @@ def save_section_result(chapter: int, section: str, status: str, **metrics: Any)
     }
     data["schema_version"] = SCHEMA_VERSION
     get_progress_dir().mkdir(parents=True, exist_ok=True)
-    get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+    _write_progress(data)
 
 
 def get_chapter_learning_status(chapter: int) -> dict[str, Any]:
@@ -305,7 +338,7 @@ def record_scenario_attempt(chapter: int, scenario_id: str, passed: bool = False
     metric["hints_used"] = max(metric["hints_used"], hints_used)
     metric["ai_hints_used"] = max(metric["ai_hints_used"], ai_hints_used)
     get_progress_dir().mkdir(parents=True, exist_ok=True)
-    get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+    _write_progress(data)
 
 
 def save_practice_state(chapter: int, current_index: int, completed: set[int], total_points: int,
@@ -317,7 +350,7 @@ def save_practice_state(chapter: int, current_index: int, completed: set[int], t
         "attempts": attempts or {}, "hints": hints or {}, "skipped": sorted(skipped or set()),
     }
     get_progress_dir().mkdir(parents=True, exist_ok=True)
-    get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+    _write_progress(data)
 
 
 def load_practice_state(chapter: int) -> dict[str, Any] | None:
@@ -330,7 +363,7 @@ def clear_practice_state(chapter: int) -> None:
     state = ch.pop("practice_state", None)
     if state is not None:
         ch["practice_history"] = state
-        get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+        _write_progress(data)
 
 
 def mark_section_completed(chapter: int, section: str) -> None:
@@ -389,8 +422,7 @@ def mark_section_completed(chapter: int, section: str) -> None:
             progress.pop("active_section", None)
 
     progress_file = get_progress_file()
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def is_section_completed(chapter: int, section: str) -> bool:
@@ -467,8 +499,7 @@ def save_scenario_state(
     }
 
     progress_file = get_progress_file()
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def load_scenario_state(chapter: int) -> dict[str, Any] | None:
@@ -514,8 +545,7 @@ def clear_scenario_state(chapter: int) -> None:
         del progress["chapters"][chapter_key]["scenario_state"]
 
         progress_file = get_progress_file()
-        with open(progress_file, "w") as f:
-            json.dump(progress, f, indent=2)
+        _write_progress(progress)
 
 
 # Quiz state and error bank functions
@@ -564,8 +594,7 @@ def save_quiz_state(
     }
 
     progress_file = get_progress_file()
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def load_quiz_state(chapter: int) -> dict[str, Any] | None:
@@ -617,8 +646,7 @@ def clear_quiz_state(chapter: int) -> None:
         del progress["chapters"][chapter_key]["quiz_state"]
 
         progress_file = get_progress_file()
-        with open(progress_file, "w") as f:
-            json.dump(progress, f, indent=2)
+        _write_progress(progress)
 
 
 def save_to_error_bank(
@@ -653,8 +681,7 @@ def save_to_error_bank(
             existing["next_review"] = (datetime.now(timezone.utc).date() + timedelta(days=1)).isoformat()
             existing["attempt_count"] = existing.get("attempt_count", 1) + 1
             progress_file = get_progress_file()
-            with open(progress_file, "w") as f:
-                json.dump(progress, f, indent=2)
+            _write_progress(progress)
             return
 
     # Add new entry
@@ -674,8 +701,7 @@ def save_to_error_bank(
         progress["error_bank"] = progress["error_bank"][-100:]
 
     progress_file = get_progress_file()
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def load_error_bank() -> list[dict[str, Any]]:
@@ -745,8 +771,7 @@ def remove_from_error_bank(question_text: str) -> None:
     ]
 
     progress_file = get_progress_file()
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def record_review_success(question_key: str) -> bool:
@@ -770,7 +795,7 @@ def record_review_success(question_key: str) -> bool:
             remaining.append(entry)
     if retired:
         data["error_bank"] = remaining
-        get_progress_file().write_text(json.dumps(data, indent=2), encoding="utf-8")
+        _write_progress(data)
     return retired
 
 
@@ -1062,8 +1087,7 @@ def _save_gamification_data(gamification: dict[str, Any]) -> None:
     progress["gamification"] = gamification
 
     progress_file = get_progress_file()
-    with open(progress_file, "w") as f:
-        json.dump(progress, f, indent=2)
+    _write_progress(progress)
 
 
 def get_total_score() -> int:
