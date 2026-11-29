@@ -13,8 +13,28 @@ SCHEMA_VERSION = 2
 logger = logging.getLogger(__name__)
 
 
+class UnsupportedProgressVersion(ValueError):
+    """A newer progress format must not be silently overwritten."""
+
+
+def _valid_progress_shape(data: Any) -> bool:
+    if not isinstance(data, dict):
+        return False
+    version = data.get("schema_version", 1)
+    if type(version) is not int or version < 1:
+        return False
+    if version > SCHEMA_VERSION:
+        raise UnsupportedProgressVersion(
+            f"Progress schema version {version} is newer than supported version {SCHEMA_VERSION}"
+        )
+    chapters = data.get("chapters", {})
+    return isinstance(chapters, dict) and all(isinstance(key, str) and isinstance(value, dict)
+                                             for key, value in chapters.items())
+
+
 def _upgrade_progress(data: dict[str, Any]) -> dict[str, Any]:
     """Keep legacy completion history without inventing mastery evidence."""
+    data.setdefault("chapters", {})
     if data.get("schema_version", 1) >= SCHEMA_VERSION:
         return data
     for chapter in data.get("chapters", {}).values():
@@ -53,7 +73,7 @@ def _write_progress(data: dict[str, Any]) -> None:
                 previous = json.loads(progress_file.read_text(encoding="utf-8"))
             except (json.JSONDecodeError, OSError, UnicodeError):
                 previous = None
-            if isinstance(previous, dict):
+            if _valid_progress_shape(previous):
                 backup_fd, backup_temp = tempfile.mkstemp(prefix=".progress-backup-", suffix=".tmp", dir=progress_file.parent)
                 try:
                     with os.fdopen(backup_fd, "wb") as stream:
@@ -94,7 +114,7 @@ def load_progress() -> dict[str, Any]:
         try:
             with open(candidate, "r", encoding="utf-8") as stream:
                 data = json.load(stream)
-            if isinstance(data, dict):
+            if _valid_progress_shape(data):
                 if candidate != progress_file:
                     logger.warning("Progress file unavailable or invalid; loaded last-known-good backup")
                 return _upgrade_progress(data)

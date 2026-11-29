@@ -148,6 +148,26 @@ class TestLoadProgress:
             result = load_progress()
             assert result == {"chapters": {}}
 
+    def test_invalid_partial_main_uses_valid_backup(self, tmp_path):
+        progress_file = tmp_path / "progress.json"
+        progress_file.write_text('{"schema_version": 2, "chapters": []}')
+        progress_file.with_suffix(".json.bak").write_text(
+            '{"schema_version": 2, "chapters": {"2": {"current_concept": 3}}}'
+        )
+        with patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+            assert load_progress()["chapters"]["2"]["current_concept"] == 3
+
+    def test_future_progress_version_is_preserved(self, tmp_path):
+        from actionspath.utils.progress import UnsupportedProgressVersion
+
+        progress_file = tmp_path / "progress.json"
+        original = '{"schema_version": 99, "chapters": {}}'
+        progress_file.write_text(original)
+        with patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+            with pytest.raises(UnsupportedProgressVersion):
+                save_progress(1, 0)
+        assert progress_file.read_text() == original
+
 
 class TestSaveProgress:
     """Tests for save_progress function."""

@@ -20,6 +20,9 @@ class ChapterValidationError(Exception):
     pass
 
 
+CONTENT_SCHEMA_VERSION = 2
+
+
 def get_content_dir() -> Path:
     """Get the content directory path."""
     # Content is now inside the package at actionspath/data/
@@ -81,6 +84,12 @@ def _validate_chapter(data: dict[str, Any], filepath: Path) -> None:
             f"Chapter file {filepath} must contain a YAML dictionary"
         )
 
+    version = data.get("schema_version", 1)
+    if type(version) is not int or not 1 <= version <= CONTENT_SCHEMA_VERSION:
+        raise ChapterValidationError(
+            f"Chapter file {filepath}: unsupported schema_version {version!r}; supported versions are 1–{CONTENT_SCHEMA_VERSION}"
+        )
+
     if "chapter" not in data:
         raise ChapterValidationError(
             f"Chapter file {filepath} missing required 'chapter' field"
@@ -134,7 +143,7 @@ def _validate_chapter(data: dict[str, Any], filepath: Path) -> None:
 
     # Validate optional quiz section
     if "quiz" in data:
-        _validate_quiz(data["quiz"], filepath)
+        _validate_quiz(data["quiz"], filepath, version)
 
 
 def _validate_command_practice(practices: Any, filepath: Path) -> None:
@@ -233,7 +242,7 @@ def _validate_scenarios(scenarios: Any, filepath: Path) -> None:
             )
 
 
-def _validate_quiz(quiz: Any, filepath: Path) -> None:
+def _validate_quiz(quiz: Any, filepath: Path, schema_version: int = 1) -> None:
     """Validate quiz section.
 
     Args:
@@ -279,6 +288,10 @@ def _validate_quiz(quiz: Any, filepath: Path) -> None:
         if q_type not in valid_types:
             raise ChapterValidationError(
                 f"Chapter file {filepath}: quiz.questions[{i}].type must be one of {valid_types}"
+            )
+        if q_type in {"predict_execution", "log_diagnosis"} and schema_version < 2:
+            raise ChapterValidationError(
+                f"Chapter file {filepath}: quiz.questions[{i}] needs schema_version 2"
             )
         if q_type == "predict_execution":
             from actionspath.learning.dependencies import predict_job_statuses

@@ -61,6 +61,10 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
         if not isinstance(data, dict) or not isinstance(data.get("chapter"), dict):
             issues.append(f"{file.name}: missing chapter metadata")
             continue
+        version = data.get("schema_version", 1)
+        if type(version) is not int or version not in (1, 2):
+            issues.append(f"{file.name}: unsupported schema_version {version!r}")
+            continue
         chapter = data.get("chapter", {}).get("number")
         if not isinstance(chapter, int) or not data["chapter"].get("title"):
             issues.append(f"{file.name}: chapter needs number and title")
@@ -117,6 +121,8 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
             if "required_for_mastery" in question and not isinstance(question["required_for_mastery"], bool):
                 issues.append(f"{file.name}:{identifier}: required_for_mastery must be boolean")
             kind = question.get("type")
+            if kind in {"predict_execution", "log_diagnosis"} and version < 2:
+                issues.append(f"{file.name}:{identifier}: pilot question needs schema_version 2")
             if kind == "multiple_choice" and question.get("correct") not in question.get("options", []):
                 issues.append(f"{file.name}:{identifier}: answer not in options")
             if kind == "true_false" and not isinstance(question.get("correct"), bool):

@@ -54,7 +54,7 @@ The course is primarily a personal learning environment, not a certification pro
 | ID | Priority | Outcome | Status |
 |---|---|---|---|
 | V2-00 | P0 | Post-V1 audit, carryover fixes, baseline | Complete; evidence and open issues below |
-| V2-01 | P0 | Regression protection, safety and state reliability | In progress: atomic progress, backup recovery, path checks and doctor fixes landed |
+| V2-01 | P0 | Regression protection, safety and state reliability | In progress: atomic progress, schema/version checks, path checks and command gates landed; platform and execution checks open |
 | V2-02 | P1 | Curriculum audit within the existing learning sequence | In progress: Chapter 2/3 objectives mapped; rest of course open |
 | V2-03 | P1 | Minimal exercise adapters proven by the pilot | Pilot types coexist in quiz route; broader schema/handler work open |
 | V2-04 | P1 | Task-specific grading and evidence for the pilot | Pilot graders and evidence labels added; broader evidence model open |
@@ -549,6 +549,7 @@ The maintainer is the primary learner. Development must not crowd out studying K
 | 2026-11-29 | V2-01 command prompt guard | Added pre-execution checks for the authored practice command and simple task alternatives; scenario prompt now accepts local inspection commands only. | 85 focused tests passed, including blocked shell operators and no-execution assertions | This is a UI command gate, not process isolation. `execute_command` still uses the learner's account for approved commands; V2-07 remains gated |
 | 2026-11-29 | V2-01 command guard full regression | `.venv/bin/python -m pytest -q && .venv/bin/python -m actionspath.content.quality && git diff --check` | 580 tests, content lint and whitespace passed | No safe container isolation is claimed |
 | 2026-11-29 | V2-02–06 pilot | Added Chapter 2 dependency prediction and Chapter 3 synthetic-log diagnosis in the existing quiz stage. Added a limited unconditional DAG model, targeted wrong-answer clues, chapter objectives, evidence labels and required-for-mastery status. | Content lint and whitespace passed; 590 tests passed in 27.50 seconds; three learner-facing quiz-route cases cover both successes and a required-task skip | Human learner trial, objective map for Chapters 0–1/4–30, and broader evidence model remain open |
+| 2026-11-29 | V2-01 schema compatibility | Chapter content now treats unversioned files as v1, requires v2 for pilot types and rejects unknown future versions. Progress loading rejects malformed chapter structures, recovers a valid backup and refuses to overwrite future-version data. | 49 focused tests, then 595 full tests passed in 23.38 seconds; content lint and whitespace passed | Other platforms remain untested; malformed optional nested progress fields still need a wider audit |
 
 ### Open issues and decisions
 

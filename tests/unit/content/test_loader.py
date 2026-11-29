@@ -56,6 +56,26 @@ concepts:
         assert result["chapter"]["title"] == "Test Chapter"
         assert len(result["concepts"]) == 1
 
+    def test_legacy_chapter_without_version_still_loads(self, tmp_path):
+        chapters = tmp_path / "chapters"
+        chapters.mkdir()
+        (chapters / "01-legacy.yaml").write_text(
+            "chapter: {number: 1, title: Legacy}\nconcepts: [{title: Intro, content: Hello}]\n"
+        )
+        with patch("actionspath.content.loader.get_content_dir", return_value=tmp_path):
+            assert load_chapter(1)["chapter"]["title"] == "Legacy"
+
+    def test_future_chapter_schema_fails_closed(self, tmp_path):
+        chapters = tmp_path / "chapters"
+        chapters.mkdir()
+        (chapters / "01-future.yaml").write_text(
+            "schema_version: 99\nchapter: {number: 1, title: Future}\n"
+            "concepts: [{title: Intro, content: Hello}]\n"
+        )
+        with patch("actionspath.content.loader.get_content_dir", return_value=tmp_path):
+            with pytest.raises(ChapterValidationError, match="unsupported schema_version"):
+                load_chapter(1)
+
     def test_chapter_not_found(self, tmp_path):
         """Test that missing chapter raises ChapterNotFoundError."""
         chapters_dir = tmp_path / "chapters"

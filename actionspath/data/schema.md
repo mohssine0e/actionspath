@@ -2,6 +2,8 @@
 
 Chapter files live in `actionspath/data/chapters/` as `NN-slug.yaml`. The optional prerequisite is Chapter 0; the core course is Chapters 1–30. Boss labs live in `actionspath/data/labs/` as `lab-NN.yaml`. Run `python -m actionspath.content.quality` after editing content.
 
+Legacy chapters without `schema_version` load as version 1. Chapters using the pilot `predict_execution` or `log_diagnosis` types declare `schema_version: 2`. Unknown versions fail loading instead of being interpreted as an older format. Existing progress IDs remain stable.
+
 ## Chapter flow
 
 Each chapter follows **concepts → command practice → scenarios → quiz**. A module boss lab follows its chapters. Use short explanations, a concrete example, a task that changes or inspects something observable, feedback, and later recall. A learner may skip work, but skipped work does not count as mastery.

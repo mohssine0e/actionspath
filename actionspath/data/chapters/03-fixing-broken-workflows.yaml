@@ -1,3 +1,4 @@
+schema_version: 2
 chapter:
   number: 3
   title: "Fixing Broken Workflows"

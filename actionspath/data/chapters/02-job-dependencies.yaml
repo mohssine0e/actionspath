@@ -1,3 +1,4 @@
+schema_version: 2
 chapter:
   number: 2
   title: "Job Dependencies & Execution Flow"
