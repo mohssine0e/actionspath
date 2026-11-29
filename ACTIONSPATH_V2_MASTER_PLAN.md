@@ -107,7 +107,7 @@ The V1 carryovers are verified as of 2026-11-28: Chapters 4–30 received a fact
 
 ### Immediate work queue
 
-1. **V2-01:** Complete state and path regression coverage, review command execution boundaries, and test a live terminal resize. Keep CLI routes and saved progress compatible.
+1. **V2-01:** Complete state and path regression coverage and review command execution boundaries. The Chapter 1 live terminal resize check passed; keep CLI routes and saved progress compatible.
 2. **V2-02:** Map learning objectives and weak practices to the existing content IDs before adding new exercise types.
 3. **Gate B pilot:** Author one Chapter 2 dependency prediction and one Chapter 3 log diagnosis exercise. Each needs a learning objective, worked explanation, known-good answer, plausible wrong answer, valid alternative where applicable, and deterministic feedback. Use compatibility adapters only where the pilot needs them.
 
@@ -545,6 +545,7 @@ The maintainer is the primary learner. Development must not crowd out studying K
 | 2026-11-29 | V2-00 final regression and build | `.venv/bin/python -m actionspath.content.quality && .venv/bin/python -m pytest -q && git diff --check && uv build --out-dir /tmp/actionspath-v2-audit-build`; package inventory; extra workspace-reset focused test | Content lint and whitespace passed; 576 tests passed in 36.16 seconds; sdist/wheel built with 31 chapters, six labs and no core dump; nine workspace tests passed after the final added case | No Windows/macOS/Python 3.13 or hosted workflow run |
 | 2026-11-29 | V2-01 isolated test home | Added `tests/conftest.py` autouse HOME/USERPROFILE fixture, then ran CLI integration and unit tests while hashing real `~/.actionspath/progress.json` and backup before/after. | 66 tests passed; both real-file hashes remained identical | Earlier unisolated full runs did touch the real progress files; no pre-run copy is available |
 | 2026-11-29 | V2-01 full isolated regression | Hashed real progress and backup, then ran content lint, `.venv/bin/python -m pytest -q`, `git diff --check`, and hashed them again. | Content lint and whitespace passed; 577 tests passed in 33.89 seconds; real progress and backup hashes stayed identical | Standalone mock-learner runner remains stale and was not used |
+| 2026-11-29 | V2-01 live terminal resize | Isolated `pexpect` sessions launched `actionspath.cli start 1 --reset` at 80 and 120 columns, called `setwinsize` between concept prompts, advanced to the next prompt and quit. | Both 80→120 and 120→80 sessions redrew and exited 0 | Chapter 1 concept route only; no mid-session lab editor resize |
 
 ### Open issues and decisions
 
@@ -556,7 +557,7 @@ The maintainer is the primary learner. Development must not crowd out studying K
 | V2-LOW-VALUE-PRACTICE | P1 | Chapters 6–9 still contain practices such as `uname -sm`, `python3 --version`, `pwd`, and an `echo` of a service address. They pass mechanically but barely test the chapter objective. | Replace with objective-aligned prediction or fixture tasks during the V2 pilot and chapter upgrade; preserve existing IDs or migrate progress. | Open |
 | V1-M5-TRANSFER | P1 | Optional Chapter 2 `needs` retrieval path links due recall, a short broken-workflow diagnosis, and Module 1 Boss Lab without advancing chapter progress. Automated state and UI checks pass. | Gather human learner feedback before extending the pattern. | V1 criterion complete; optional feedback open |
 | V1-M6-JOURNEYS | P1 | Actual PTY journeys cover Chapters 0/1 hands-on completion, hint, skip, retry and all six solved lab badges at 80/120. Isolated CLI checks cover saved quiz resume and lab diff/reset/verify. | Keep terminal resize as V2-01 follow-up. | V1 criterion complete |
-| V2-TERMINAL-RESIZE | P2 | PTY launch and full routes passed at fixed widths, but a width change during a running session has not been checked. | Add a live resize check in V2-01. | Open |
+| V2-TERMINAL-RESIZE | P2 | Earlier PTY journeys used fixed widths. An isolated Chapter 1 PTY session now changed width from 80 to 120 and 120 to 80 between prompts; both continued and exited 0. | Keep a resize check in release smoke when terminal rendering changes. | Closed for Chapter 1 concept route; other screens not exercised mid-session |
 | V2-EXECUTION-ISOLATION | P1 | `execute_command` uses `shell=True` with the learner's permissions; workspace cwd is not isolation. | Review the execution threat model before adding `act` or new shell-driven tasks. | Open; gates V2-07 |
 | V2-AI-ANSWER-TRUNCATION | P2 | `GeminiClient.answer_question` returns at most 500 characters, even when the model supplies more. | Remove the fixed cut and test display/persistence in the optional AI milestone. | Open |
 | V2-PROGRESS-RECOVERY | P0 | Direct JSON writes could leave `progress.json` truncated after interruption. A corrupt main previously lost visible progress. | Atomic replace and last-known-good backup in `actionspath/utils/progress.py`; test interrupted write, backup recovery and reset. | Fixed; regression tests pass |
