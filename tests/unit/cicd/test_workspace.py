@@ -18,6 +18,18 @@ def test_create_workspace_initializes_structure_and_git():
         assert (ws / "README.md").is_file()
 
 
+def test_workspace_resume_reset_and_cleanup_are_idempotent(tmp_path):
+    wm = WorkspaceManager(base_dir=tmp_path / "workspaces")
+    ws = wm.create_workspace(2, "practice", init_git=False)
+    (ws / "README.md").write_text("learner edits")
+    assert wm.create_workspace(2, "practice", init_git=False) == ws
+    assert (ws / "README.md").read_text() == "learner edits"
+    assert wm.create_workspace(2, "practice", init_git=False, force_clean=True) == ws
+    assert "learner edits" not in (ws / "README.md").read_text()
+    assert wm.clean_all_workspaces() == 1
+    assert wm.clean_all_workspaces() == 0
+
+
 def test_write_and_get_workflow():
     with tempfile.TemporaryDirectory() as tmp:
         wm = WorkspaceManager(base_dir=tmp)

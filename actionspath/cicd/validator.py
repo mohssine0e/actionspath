@@ -483,6 +483,12 @@ def execute_command(command: str, timeout: int = 10, cwd: Optional[Path | str] =
             message=f"Command timed out after {timeout} seconds",
             errors=["Timeout expired"],
         )
+    except KeyboardInterrupt:
+        return ValidationResult(
+            success=False,
+            message="Command cancelled",
+            errors=["Cancelled by learner"],
+        )
     except Exception as e:
         return ValidationResult(
             success=False,

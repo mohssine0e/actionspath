@@ -390,19 +390,8 @@ class ScenarioEngine:
         }
 
     def get_command_history_for_persistence(self) -> List[Dict[str, Any]]:
-        """Get last 10 commands for persistence."""
-        if not self.current_context or not self.current_context.command_history:
-            return []
-
-        recent = self.current_context.command_history.get_recent(10)
-        return [
-            {
-                "command": r.command,
-                "success": r.result.success,
-                "output": r.result.output[:200] if r.result.output else "",
-            }
-            for r in recent
-        ]
+        """Do not save learner commands or their output in progress files."""
+        return []
 
     def restore_hint_state(self, hints_used: int, ai_hints_used: int) -> None:
         """Restore hint state when resuming."""
@@ -411,19 +400,7 @@ class ScenarioEngine:
             self.current_context.hint_manager._ai_hints_used = ai_hints_used
 
     def restore_command_history(self, history: List[Dict[str, Any]]) -> None:
-        """Restore command history for AI context."""
-        if not self.current_context or not self.current_context.command_history:
-            return
-
-        for entry in history:
-            result = ValidationResult(
-                success=entry.get("success", False),
-                message="",
-                output=entry.get("output", ""),
-            )
-            self.current_context.command_history.add(
-                entry.get("command", ""), result, duration_ms=0
-            )
+        """Ignore legacy saved command output when resuming a scenario."""
 
     def open_in_editor(self, editor: Optional[str] = None) -> bool:
         """Launch an external editor on the scenario workflow file."""

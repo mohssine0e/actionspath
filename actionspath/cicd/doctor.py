@@ -100,13 +100,13 @@ class DoctorReport:
 
 
 def _get_platform_os() -> str:
-    """Return normalized OS name: 'linux', 'darwin', or 'windows'."""
+    """Return a recognized OS name or 'unknown' for an unsupported platform."""
     system = platform.system().lower()
     if "darwin" in system:
         return "darwin"
     if "windows" in system:
         return "windows"
-    return "linux"
+    return "linux" if "linux" in system else "unknown"
 
 
 def check_git() -> ToolStatus:
@@ -118,8 +118,10 @@ def check_git() -> ToolStatus:
             cmd = "brew install git"
         elif os_type == "windows":
             cmd = "winget install --id Git.Git -e --source winget"
-        else:
+        elif os_type == "linux":
             cmd = "sudo apt-get install git (Ubuntu/Debian) or sudo dnf install git (Fedora)"
+        else:
+            cmd = "Install Git using your operating system's supported package manager"
 
         return ToolStatus(
             name="git",
@@ -168,8 +170,10 @@ def check_gh() -> ToolStatus:
             cmd = "brew install gh"
         elif os_type == "windows":
             cmd = "winget install --id GitHub.cli -e --source winget"
-        else:
+        elif os_type == "linux":
             cmd = "sudo apt install gh (Debian) or sudo dnf install gh (Fedora)"
+        else:
+            cmd = "Use the GitHub CLI installation guide for your operating system"
 
         return ToolStatus(
             name="gh",
@@ -237,8 +241,10 @@ def check_actionlint() -> ToolStatus:
             cmd = "brew install actionlint"
         elif os_type == "windows":
             cmd = "choco install actionlint or winget install rhysd.actionlint"
-        else:
+        elif os_type == "linux":
             cmd = "bash <(curl -s https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)"
+        else:
+            cmd = "Use the actionlint installation guide for your operating system"
 
         return ToolStatus(
             name="actionlint",
@@ -287,8 +293,10 @@ def check_act() -> ToolStatus:
             cmd = "brew install act"
         elif os_type == "windows":
             cmd = "choco install act-cli or winget install nektos.act"
-        else:
+        elif os_type == "linux":
             cmd = "curl -s https://raw.githubusercontent.com/nektos/act/master/install.sh | sudo bash"
+        else:
+            cmd = "Use the act installation guide for your operating system"
 
         return ToolStatus(
             name="act",
@@ -341,7 +349,7 @@ def check_act() -> ToolStatus:
         status="warning",
         message=("Installed, but its version check failed" if not cli_works
                  else "Installed, but Docker daemon is not active (required to run act)"),
-        install_command=("" if not cli_works else "sudo systemctl start docker (or start Docker Desktop)"),
+        install_command=("" if not cli_works else "Start Docker Desktop or your Docker daemon"),
         details={"docker_ready": docker_running},
     )
 

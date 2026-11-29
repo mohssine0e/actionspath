@@ -20,6 +20,14 @@ def test_detect_os():
     assert os_info.name in ("linux", "macos", "windows", "unknown")
 
 
+def test_unsupported_platform_gets_generic_guidance(monkeypatch):
+    monkeypatch.setattr(doctor.platform, "system", lambda: "FreeBSD")
+    monkeypatch.setattr(doctor.shutil, "which", lambda _tool: None)
+    assert doctor._get_platform_os() == "unknown"
+    assert "apt" not in doctor.check_git().install_command
+    assert "systemctl" not in doctor.check_act().install_command
+
+
 def test_check_git():
     status = check_git()
     assert status.name == "git"

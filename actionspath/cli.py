@@ -1174,7 +1174,7 @@ def interactive_scenarios(
                 resumed_scenario_state.get("command_history", [])
             )
             if engine.current_context and engine.current_context.resumed_file:
-                console.print(f"[info]Saved hints and command history restored. Existing file reopened: {engine.current_context.workflow_path}[/info]")
+                console.print(f"[info]Saved hints restored. Existing file reopened: {engine.current_context.workflow_path}[/info]")
             else:
                 console.print("[warning]Saved hints restored, but the workspace file was missing; the starter file was recreated.[/warning]")
             resumed_scenario_state = None  # Only restore once

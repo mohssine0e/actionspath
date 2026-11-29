@@ -1,7 +1,7 @@
 """Unit tests for workflow validator and DAG cycle detection."""
 
 import pytest
-from subprocess import CompletedProcess
+from subprocess import CompletedProcess, TimeoutExpired
 from unittest.mock import patch
 from actionspath.cicd.validator import (
     validate_yaml_syntax,
@@ -195,6 +195,26 @@ def test_execute_command_hang_guard():
     res = execute_command("cat", timeout=2)
     assert res.success is False
     assert "requires arguments" in res.message
+
+
+def test_command_failures_cannot_pass_after_missing_tool_timeout_or_cancellation():
+    from actionspath.cicd.validator import validate_practice_attempt
+
+    spec = {"command": "which act", "expected_contains": "act"}
+    with patch("actionspath.cicd.validator.subprocess.run", return_value=CompletedProcess(
+        args="which act", returncode=127, stdout="act", stderr=""
+    )):
+        missing = execute_command("which act")
+    assert not missing.success
+    assert not validate_practice_attempt("which act", missing, spec)
+
+    with patch("actionspath.cicd.validator.subprocess.run", side_effect=TimeoutExpired("sleep", 1)):
+        timed_out = execute_command("sleep 5", timeout=1)
+    assert not timed_out.success and "timed out" in timed_out.message
+
+    with patch("actionspath.cicd.validator.subprocess.run", side_effect=KeyboardInterrupt):
+        cancelled = execute_command("git status")
+    assert not cancelled.success and cancelled.message == "Command cancelled"
 
 
 def test_semantic_scenario_assertions():

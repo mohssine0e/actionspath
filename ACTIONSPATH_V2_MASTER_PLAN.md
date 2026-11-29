@@ -1,6 +1,6 @@
 # ActionsPath V2 — Master Development and Learning Plan
 
-**Status:** V1 exit gate and V2-00 audit verified; V2-01 reliability work started. Later V2 feature work follows the release gates below.
+**Status:** V1 exit gate and V2-00 audit verified; V2-01 reliability and the Chapter 2/3 pilot have automated coverage. Human learner and other-platform checks remain open. Later V2 feature work follows the release gates below.
 
 **Canonical tracker:** This file is the single implementation tracker for V2. The older `.plans/plan2.md` and `.plans/plan2-.md` are idea drafts, not instructions to execute. In particular, do not migrate every existing exercise to `yaml_assert`, redo the already strengthened command checks, or require `act` to award existing lab badges. Carry forward useful ideas only when a pilot demonstrates a need.
 
@@ -54,7 +54,7 @@ The course is primarily a personal learning environment, not a certification pro
 | ID | Priority | Outcome | Status |
 |---|---|---|---|
 | V2-00 | P0 | Post-V1 audit, carryover fixes, baseline | Complete; evidence and open issues below |
-| V2-01 | P0 | Regression protection, safety and state reliability | In progress: atomic progress, schema/version checks, path checks and command gates landed; platform and execution checks open |
+| V2-01 | P0 | Regression protection, safety and state reliability | In progress: state/workspace/command failure tests pass on Linux; other platforms and execution isolation open |
 | V2-02 | P1 | Curriculum audit within the existing learning sequence | In progress: Chapter 2/3 objectives mapped; rest of course open |
 | V2-03 | P1 | Minimal exercise adapters proven by the pilot | Pilot types coexist in quiz route; broader schema/handler work open |
 | V2-04 | P1 | Task-specific grading and evidence for the pilot | Pilot graders and evidence labels added; broader evidence model open |
@@ -135,16 +135,23 @@ Concrete next changes: V2-01 should cover live PTY resize and any remaining prog
 
 ## 5. V2-01 — Reliability, regression protection and safe workspaces
 
-- [ ] Version progress and content schemas; test migration of old and partially populated records, backup recovery and interrupted writes. Use atomic writes where appropriate.
-- [ ] Make workspace creation, resume, reset and cleanup idempotent. Never delete or modify files outside the designated workspace. Reject path escapes and unsafe symlink traversal.
-- [ ] Ensure a missing optional tool produces an actionable unavailable status, not a pass. Keep navigation available when a task cannot run.
-- [ ] Preserve old CLI behavior for `start`, `practice`, `scenarios`, `lab`, `review`, `stats`, `list`, `doctor`, `config` and `reset`.
+- [x] Version progress and content schemas; test migration of old and partially populated records, backup recovery and interrupted writes. Use atomic writes where appropriate.
+- [x] Make workspace creation, resume, reset and cleanup idempotent on the tested Linux filesystem. Reject path escapes and unsafe symlink traversal.
+- [x] Ensure a missing optional tool produces an actionable unavailable status, not a pass. Keep navigation available when a task cannot run.
+- [x] Preserve old CLI behavior for `start`, `practice`, `scenarios`, `lab`, `review`, `stats`, `list`, `doctor`, `config` and `reset` in regression tests.
 - [ ] Test missing executables, nonzero exit codes, timeouts, cancellation, corrupted state, terminal resize and unsupported platforms.
 - [x] Keep ordinary command exercises limited to reviewed, harmless sample tasks. The practice prompt gates commands before running them, and the scenario prompt allows local inspection commands. These checks reduce accidental execution; cwd and allowlists are not a sandbox.
 - [ ] Make execution features fail closed when required isolation is unavailable; keep actual execution separate from static validation.
-- [ ] Use synthetic secrets, no host credentials, no production resources, no destructive host cleanup. Avoid logging sensitive data.
+- [ ] Use synthetic secrets, no host credentials, no production resources, no destructive host cleanup. New scenario progress no longer saves command text/output; legacy files and opt-in AI context still need an explicit privacy review.
 
 **Acceptance:** Existing learning journeys continue working; failures are recoverable; invalid paths are rejected; no duplicate XP or false mastery; unavailable execution cannot be mistaken for success.
+
+### V2-01 evidence and remaining gates (2026-11-29)
+
+- Linux/Python 3.12: content quality and 599 automated tests passed after failure-route coverage for missing commands, nonzero exits, timeouts, cancellation, workspace lifecycle, unknown-OS advice and scenario-history privacy. `git diff --check` passed.
+- The local command checks reduce accidental execution, but existing practice and scenario commands still run with the learner's permissions. V2-07 must decide on real isolation before claiming controlled execution.
+- Current scenario command output is kept in memory for optional AI hints. Existing saved progress files may contain older command history; new saves omit it. Review what is sent to the optional AI provider before closing the privacy item.
+- macOS, Windows and Python 3.13 have no direct runtime evidence. Mid-session terminal resize and hosted GitHub behavior remain unverified here.
 
 ## 6. V2-02 — Learning design and curriculum audit
 

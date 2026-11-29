@@ -37,6 +37,9 @@ def test_scenario_engine_lifecycle():
         # 2. Execute command in workspace
         cmd_res = engine.execute_learner_command("git status")
         assert cmd_res.success is True
+        assert engine.get_command_history_for_persistence() == []
+        engine.restore_command_history([{"command": "cat secret.txt", "output": "secret-value", "success": True}])
+        assert engine.current_context.command_history.command_count == 1
         with patch("actionspath.scenarios.engine.execute_command") as execute:
             blocked = engine.execute_learner_command("git status; touch marker")
         assert not blocked.success
