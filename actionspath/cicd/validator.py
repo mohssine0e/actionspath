@@ -529,6 +529,18 @@ def validate_practice_attempt(command: str, result: ValidationResult, spec: Dict
     return True
 
 
+def validate_practice_decision(answer: str, spec: Dict[str, Any]) -> bool:
+    """Grade a practice choice without executing learner text."""
+    options = spec.get("options", [])
+    if not isinstance(options, list) or spec.get("correct") not in options:
+        return False
+    choice = answer.strip().upper()
+    if len(choice) != 1 or choice not in "ABCD":
+        return False
+    index = ord(choice) - ord("A")
+    return index < len(options) and options[index] == spec["correct"]
+
+
 def is_reviewed_practice_command(command: str, spec: Dict[str, Any], hint: str) -> bool:
     """Gate a practice command before it reaches the local shell.
 

@@ -79,6 +79,12 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
                 seen.add(identifier)
                 if section == "command_practice":
                     spec = item.get("validation", {})
+                    if item.get("kind") == "decision":
+                        options = spec.get("options", [])
+                        if (spec.get("type") != "decision" or not isinstance(options, list)
+                                or spec.get("correct") not in options):
+                            issues.append(f"{file.name}:{identifier}: invalid practice decision")
+                        continue
                     if not spec.get("command") and not spec.get("command_regex"):
                         issues.append(f"{file.name}:{identifier}: no command check")
                     if not spec.get("expected_contains") and not spec.get("output_regex") and not spec.get("command_regex"):

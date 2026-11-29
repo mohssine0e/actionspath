@@ -94,19 +94,22 @@ concepts:
   - "Renders a clickable 'View deployment' button on GitHub commit pages"
 
 command_practice:
-- id: "cmd-01"
-  title: "Verify Deployment Target Environment Format"
-  instructions: |
-    Inspect the target environment string format.
-
-    This is useful to ensure deployment targets match protected environment rules configured in repository settings.
-  command_hint: "echo 'Target: production'"
+- id: cmd-01
+  kind: decision
+  title: Apply the intended approval gate
+  instructions: 'A production job says environment: staging, and reviewers never see an approval request.
+    What should change?'
+  hint: The job gets rules from the environment it names.
   validation:
-    type: "command_output"
-    command: "echo 'Target: production'"
-    expected_contains: "production"
+    type: decision
+    options:
+    - Add a cache key
+    - Reference the protected production environment
+    - Change the runner label
+    correct: Reference the protected production environment
+    explanation: Environment protection rules apply to the named environment; production must reference
+      production.
   points: 10
-
 scenarios:
 - id: "attach-production-environment"
   title: "Link Deploy Job to Production Environment"
@@ -168,6 +171,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch17-q01"
+    difficulty: foundation
     question: "Where are environment protection rules (such as required reviewers)
       configured?"
     options:
@@ -181,6 +185,7 @@ quiz:
 
   - type: "true_false"
     id: "ch17-q02"
+    difficulty: foundation
     question: "When a workflow enters an environment with required reviewers, it pauses
       until an approver grants access."
     correct: true
@@ -190,6 +195,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch17-q03"
+    difficulty: application
     question: "What is the purpose of a wait timer in environment protection rules?"
     options:
     - "Enforces a mandatory delay before the job begins execution"
@@ -201,6 +207,7 @@ quiz:
       before deployments can proceed."
     points: 10
   - id: q-fill-environment-name
+    difficulty: application
     type: fill_yaml
     question: Complete the job setting that links a job to an environment; configured
       protection rules then apply.
@@ -210,3 +217,57 @@ quiz:
     explanation: The 'environment:' keyword links the job to an environment. An approval
       is required only if its protection rule has been configured in repository settings.
     points: 10
+  - id: ch17-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A deploy job references environment production but never pauses for review. Where should you check the
+      missing gate?
+    options:
+    - The cache restore key
+    - The matrix include list
+    - The job timeout
+    - The repository production environment protection settings
+    correct: The repository production environment protection settings
+    explanation: The environment name links a job to protection rules configured in repository settings.
+    points: 10
+  - id: ch17-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A reviewer approves a deployment before its environment job starts. Does that satisfy a later required-review
+      gate automatically?
+    options:
+    - Yes, if tests passed
+    - Only on self-hosted runners
+    - No, the environment job waits for its own configured approval
+    - Yes, any PR approval is enough
+    correct: No, the environment job waits for its own configured approval
+    explanation: Environment approval is a separate deployment gate.
+    points: 10
+  - id: ch17-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: 'A staging and production job both use environment: staging. Why might production skip its intended
+      reviewers?'
+    options:
+    - The release is a draft
+    - It targets the staging environment rules instead of production rules
+    - The deploy uses the wrong cache key
+    - The job runs on Windows
+    correct: It targets the staging environment rules instead of production rules
+    explanation: Protection applies to the named environment; production must reference the production environment.
+    points: 10
+    required_for_mastery: true
+  - id: ch17-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A protected deploy needs tests to pass before reviewers approve it. Which job relationship expresses
+      that order?
+    options:
+    - Deploy needs the test job and references the protected environment
+    - Deploy uses continue-on-error
+    - Tests use a longer timeout
+    - Deploy removes its environment
+    correct: Deploy needs the test job and references the protected environment
+    explanation: The dependency gates execution on tests, and the environment gate handles approval.
+    points: 10
+    required_for_mastery: true

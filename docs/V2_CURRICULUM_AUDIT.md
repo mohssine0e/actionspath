@@ -1,6 +1,8 @@
 # V2 curriculum audit
 
-This is the working map from chapter skills to the existing learner routes. It records what the course currently tests; proposed tasks are not implemented. Exercise IDs remain stable while changes are evaluated.
+The tables below preserve the original gap inventory that guided the 2026-11-29 revision. Their “gap” descriptions are historical, not the current task status. All Chapters 1–30 now use an objective-aligned decision practice in place of the listed weak command (31 replacements, with two in Chapter 1). Chapter 0 keeps its two setup commands. All 31 quizzes now have at least eight questions with a foundation → application → transfer progression. Original IDs and points remain stable.
+
+Still open: trial the new practice and quiz difficulty with the maintainer, map every item to a written objective, and audit boss labs against the same skills. Automated correctness of a choice does not prove that it is challenging or that learners can apply it in a real workflow.
 
 ## Chapters 0–9
 

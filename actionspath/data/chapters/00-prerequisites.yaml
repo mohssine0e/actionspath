@@ -279,6 +279,7 @@ scenarios:
 quiz:
   questions:
   - id: "q1"
+    difficulty: foundation
     hint: "Think about the shell result that signals success."
     type: "multiple_choice"
     question: "What does an exit code of 0 mean to a GitHub Actions runner when executing a step?"
@@ -292,6 +293,7 @@ quiz:
     points: 10
 
   - id: "q2"
+    difficulty: foundation
     hint: "A pull request proposes a change; opening it does not merge or run anything by itself."
     type: "multiple_choice"
     question: "What does opening a Pull Request (PR) on GitHub actually ask the repository maintainers to do?"
@@ -305,6 +307,7 @@ quiz:
     points: 10
 
   - id: "q3"
+    difficulty: application
     hint: "Consider the difference between a local commit and pushing it to a remote."
     type: "true_false"
     question: "Running 'git commit' on your laptop automatically uploads your changes to GitHub and triggers GitHub Actions."
@@ -313,6 +316,7 @@ quiz:
     points: 10
 
   - id: "q4"
+    difficulty: application
     hint: "YAML indentation uses spaces. Compare a tab with an ordinary space."
     type: "multiple_choice"
     question: "Which whitespace character is strictly forbidden for indentation in YAML files?"
@@ -326,6 +330,7 @@ quiz:
     points: 10
 
   - id: "q5"
+    difficulty: application
     hint: "Look at how the other notification list items begin."
     type: "fill_yaml"
     question: "Complete the list item syntax to add the 'slack' notification channel to the YAML sequence below:"
@@ -336,3 +341,43 @@ quiz:
     expected: "- slack"
     explanation: "YAML list items are denoted by a hyphen followed by a space ('- slack')."
     points: 10
+  - id: ch00-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A shell command prints an error but exits 0. What will a normal run step report?
+    options:
+    - Success, because the process exit status is zero
+    - Failure, because the text contains error
+    - Skipped, because stderr was used
+    - A YAML parsing failure
+    correct: Success, because the process exit status is zero
+    explanation: The runner uses the process exit status; an error-looking message alone does not fail a step.
+    points: 10
+  - id: ch00-progression-2
+    type: multiple_choice
+    difficulty: transfer
+    question: You edit a workflow locally, commit it, and expect GitHub to run it, but no run appears. What action
+      is most likely missing?
+    options:
+    - Add a blank line to YAML
+    - Run git status twice
+    - Rename the commit
+    - Push the committed branch to the remote repository
+    correct: Push the committed branch to the remote repository
+    explanation: A local commit does not reach GitHub until it is pushed to the remote.
+    points: 10
+    required_for_mastery: true
+  - id: ch00-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A YAML workflow uses a tab before a nested key and GitHub reports a parse error. What is the smallest
+      repair?
+    options:
+    - Put the key on one line with the previous value
+    - Change the branch name
+    - Replace the tab indentation with spaces at the proper level
+    - Add more tabs
+    correct: Replace the tab indentation with spaces at the proper level
+    explanation: YAML indentation uses spaces; the nesting level must also be correct.
+    points: 10
+    required_for_mastery: true

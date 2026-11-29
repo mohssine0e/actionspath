@@ -109,19 +109,20 @@ concepts:
   - "Third-party scanners use upload-sarif@v3 to display alerts in GitHub Security"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Repository Code Files for Scanning"
-  instructions: |
-    Inspect the Python source files in the project workspace.
-
-    This is useful so as to ensure CodeQL matrix languages accurately match repository source files.
-  command_hint: "find actionspath -name \"*.py\" | head -n 3"
+- id: cmd-01
+  kind: decision
+  title: Repair scan upload permission
+  instructions: CodeQL analysis succeeds but upload gets permission denied. What should the scan job request?
+  hint: Choose the scope for uploading security findings.
   validation:
-    type: "command_output"
-    command: "find actionspath -name '*.py' | head -n 3"
-    expected_contains: "actionspath"
+    type: decision
+    options:
+    - 'packages: write'
+    - 'issues: write'
+    - 'security-events: write'
+    correct: 'security-events: write'
+    explanation: SARIF upload to code scanning requires security-events write permission.
   points: 10
-
 scenarios:
 - id: "fix-codeql-permissions"
   title: "Grant security-events Permission to CodeQL"
@@ -191,6 +192,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch19-q01"
+    difficulty: foundation
     question: "Which token permission is strictly required to upload CodeQL SARIF
       scan results to GitHub?"
     options:
@@ -205,6 +207,7 @@ quiz:
 
   - type: "true_false"
     id: "ch19-q02"
+    difficulty: foundation
     question: "Every CodeQL scan of a compiled language requires an autobuild or manual
       build step."
     correct: false
@@ -213,6 +216,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch19-q03"
+    difficulty: application
     question: "What is SARIF in the context of CI/CD security scanning?"
     options:
     - "An open JSON standard format for sharing static analysis results"
@@ -224,6 +228,7 @@ quiz:
       standard format used across security scanners."
     points: 10
   - id: q-fill-security-events-perm
+    difficulty: application
     type: fill_yaml
     question: What permission must be granted 'write' so CodeQL can upload SARIF
       security alerts to GitHub Security tab?
@@ -232,3 +237,54 @@ quiz:
     explanation: "'security-events: write' allows CodeQL actions to post SARIF vulnerability
       reports to GitHub Code Scanning."
     points: 10
+  - id: ch19-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: CodeQL analysis completes but SARIF upload is denied. Which workflow permission should be checked?
+    options:
+    - 'id-token: write'
+    - 'security-events: write'
+    - 'packages: write'
+    - 'issues: write'
+    correct: 'security-events: write'
+    explanation: Uploading security findings requires the security-events write permission.
+    points: 10
+  - id: ch19-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A compiled-language CodeQL run reports no useful source build context. What should the team examine?
+    options:
+    - Whether the project needs an explicit build step for the selected analysis mode
+    - The release title
+    - The matrix fail-fast value
+    - The service port
+    correct: Whether the project needs an explicit build step for the selected analysis mode
+    explanation: Some analysis setups need a successful build to observe compiled code accurately.
+    points: 10
+  - id: ch19-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: The scan finds a high-severity issue but the publish job runs independently. What dependency change
+      enforces the intended gate?
+    options:
+    - Set continue-on-error on scan
+    - Run publish before scan
+    - Only rename the scan job
+    - Make publish depend on the required security scan job
+    correct: Make publish depend on the required security scan job
+    explanation: A job-level dependency makes publish wait for a successful required scan.
+    points: 10
+    required_for_mastery: true
+  - id: ch19-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A monorepo scan covers only backend/ while a shared library changes. What should the team verify?
+    options:
+    - That the runner uses a GPU
+    - That artifact retention is longer
+    - That the scan includes the shared code and any affected build context
+    - That the release has notes
+    correct: That the scan includes the shared code and any affected build context
+    explanation: Security coverage should include code that affects the built target, including shared libraries.
+    points: 10
+    required_for_mastery: true

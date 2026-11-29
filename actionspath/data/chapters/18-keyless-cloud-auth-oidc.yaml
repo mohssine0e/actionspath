@@ -129,21 +129,22 @@ concepts:
   - "Enables fine-grained least-privilege cloud access control"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect AWS CLI Tooling in Environment"
-  instructions: |
-    Inspect the AWS command-line interface availability.
-
-    This is useful to verify installed cloud CLIs that authenticate keylessly via OIDC tokens without long-lived credentials.
-  command_hint: "which aws"
+- id: cmd-01
+  kind: decision
+  title: Diagnose OIDC trust denial
+  instructions: OIDC token creation works but the cloud role rejects the job. What evidence should you
+    compare?
+  hint: Token issuance and cloud authorization are separate checks.
   validation:
-    type: "command_output"
-    command: "which aws"
-    expected_contains: "aws"
-    output_regex: '(?m)^/.*/aws\s*$'
-    command_regex: 'which aws'
+    type: decision
+    options:
+    - Token issuer, audience, and subject claims against the cloud trust policy
+    - Only the cache key
+    - Only the runner kernel
+    correct: Token issuer, audience, and subject claims against the cloud trust policy
+    explanation: The provider validates the token claims against the role's trust conditions after GitHub
+      issues it.
   points: 10
-
 scenarios:
 - id: "fix-missing-id-token-permission"
   title: "Add Required id-token Permission for OIDC"
@@ -218,6 +219,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch18-q01"
+    difficulty: foundation
     question: "Which permission MUST be declared in a workflow to enable keyless OIDC
       token generation?"
     options:
@@ -232,6 +234,7 @@ quiz:
 
   - type: "true_false"
     id: "ch18-q02"
+    difficulty: foundation
     question: "With OIDC, no permanent AWS or GCP secret keys need to be stored in
       GitHub Secrets."
     correct: true
@@ -241,6 +244,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch18-q03"
+    difficulty: application
     question: "Which token claim can a cloud trust policy match to restrict the GitHub
       job context allowed to assume a role?"
     options:
@@ -254,6 +258,7 @@ quiz:
 
   - type: "fill_yaml"
     id: "ch18-q04"
+    difficulty: application
     question: "Fill in the permission required to issue OIDC identity tokens to cloud
       providers:"
     yaml_template: |
@@ -263,3 +268,55 @@ quiz:
     explanation: "The 'id-token: write' permission authorizes the runner to request
       an OIDC JWT token."
     points: 10
+  - id: ch18-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A cloud login action cannot request an OIDC token. Which workflow permission is the likely missing piece?
+    options:
+    - 'issues: write'
+    - 'contents: write'
+    - 'id-token: write'
+    - 'packages: write'
+    correct: 'id-token: write'
+    explanation: The id-token write permission enables the job to request a signed OIDC identity token.
+    points: 10
+  - id: ch18-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A cloud trust policy accepts every repository under one organization. What narrower claim should it
+      match for production deploy?
+    options:
+    - Any branch name
+    - The specific repository and production environment subject
+    - Only the runner OS
+    - Only the workflow timeout
+    correct: The specific repository and production environment subject
+    explanation: The cloud trust policy should bind identity to the intended repository and deployment context.
+    points: 10
+  - id: ch18-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A fork PR can run the workflow. The cloud role trusts only production-environment jobs on main. Why
+      is that useful?
+    options:
+    - The untrusted PR context does not satisfy the role trust conditions
+    - The PR automatically receives production credentials
+    - OIDC tokens never include claims
+    - The runner is forced to self-host
+    correct: The untrusted PR context does not satisfy the role trust conditions
+    explanation: A narrow subject condition keeps untrusted workflow contexts from assuming the production role.
+    points: 10
+    required_for_mastery: true
+  - id: ch18-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: 'A deployment has id-token: write but cloud auth still says trust denied. What should you inspect next?'
+    options:
+    - The cache size
+    - The artifact name
+    - The job timeout only
+    - The token claims against the cloud role's issuer, audience and subject conditions
+    correct: The token claims against the cloud role's issuer, audience and subject conditions
+    explanation: Workflow permission permits token issuance; the cloud provider independently checks its trust policy.
+    points: 10
+    required_for_mastery: true

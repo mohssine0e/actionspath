@@ -771,16 +771,19 @@ def interactive_practice(
     # Set active session
     set_active_session(chapter_num, "practice")
 
-    # Initialize ephemeral practice workspace
-    wm = WorkspaceManager()
-    workspace_path = wm.create_workspace(
-        chapter_id=chapter_num,
-        name="practice",
-        init_git=True,
-        force_clean=False,
-    )
-    console.print("[dim]Commands run locally with your user permissions. This workspace is a directory, not a sandbox.[/dim]")
-    prepare_practice_workspace(chapter_num, workspace_path)
+    # Decision-only chapters do not need a local command workspace.
+    has_commands = any(practice.get("kind") != "decision" for practice in practices)
+    workspace_path = None
+    if has_commands:
+        wm = WorkspaceManager()
+        workspace_path = wm.create_workspace(
+            chapter_id=chapter_num,
+            name="practice",
+            init_git=True,
+            force_clean=False,
+        )
+        console.print("[dim]Commands run locally with your user permissions. This workspace is a directory, not a sandbox.[/dim]")
+        prepare_practice_workspace(chapter_num, workspace_path)
 
     # Get content counts for time estimation
     content_counts = get_chapter_content_counts(chapter_num)
@@ -811,14 +814,25 @@ def interactive_practice(
 
         # Show command prompt instead of navigation help
         hint = practice.get("command_hint", "")
-        console.print(f"[dim]📁 Workspace: {workspace_path}[/dim]")
-        render_command_prompt(hint, console)
+        decision = practice.get("kind") == "decision"
+        if decision:
+            console.print("[info]Enter A–D ('hint', 'solution', 's' skips, 'q' quits):[/info]")
+        else:
+            console.print(f"[dim]📁 Workspace: {workspace_path}[/dim]")
+            render_command_prompt(hint, console)
 
         # Get command input from user
-        user_command = get_command_input()
+        if decision:
+            try:
+                user_command = input("> ").strip()
+            except (EOFError, KeyboardInterrupt):
+                user_command = "q"
+        else:
+            user_command = get_command_input()
 
         # Handle special inputs
-        if user_command.lower() in ("q", "quit", "exit", "b", "back"):
+        if user_command.lower() in (("q", "quit", "exit", "back") if decision else
+                                    ("q", "quit", "exit", "b", "back")):
             persist_practice()
             console.print(f"\n[info]Progress: {len(completed)}/{total} practices completed.[/info]")
             return "quit"
@@ -849,6 +863,8 @@ def interactive_practice(
             hints_used[key] = hints_used.get(key, 0) + 1
             if hints_used[key] == 1:
                 clue = practice.get("hint") or f"Focus on the task: {practice.get('title', '')}."
+            elif decision:
+                clue = practice.get("hint") or "Compare what each choice would do to the workflow."
             else:
                 clue = f"Try the {practice.get('validation', {}).get('command', '').split(' ')[0]} command family. Type 'solution' for an example."
             console.print(f"[hint]{clue}[/hint]")
@@ -858,7 +874,12 @@ def interactive_practice(
         if user_command.lower() == "solution":
             key = str(current_index)
             hints_used[key] = hints_used.get(key, 0) + 1
-            console.print(f"[hint]Example command: {practice.get('command_hint', '')}[/hint]")
+            if decision:
+                spec = practice["validation"]
+                letter = chr(65 + spec["options"].index(spec["correct"]))
+                console.print(f"[hint]Answer: {letter}. {spec['explanation']}[/hint]")
+            else:
+                console.print(f"[hint]Example command: {practice.get('command_hint', '')}[/hint]")
             persist_practice()
             input("Press Enter to continue...")
             continue
@@ -933,38 +954,50 @@ def interactive_practice(
             input("Press Enter...")
             continue
 
-        # Reject unrelated or compound learner input before invoking the shell.
-        from actionspath.cicd.validator import is_reviewed_practice_command
-        if not is_reviewed_practice_command(user_command, practice.get("validation", {}), hint):
-            console.print("[warning]This practice runs only the shown command or a supported simple alternative.[/warning]")
-            console.print("[hint]Use the scenario editor to change workflow files.[/hint]")
-            input("Press Enter to continue...")
-            continue
-
-        # Execute the user's command from the local practice workspace
-        result = execute_command(user_command, cwd=workspace_path)
+        from actionspath.cicd.validator import (
+            ValidationResult, is_reviewed_practice_command, validate_practice_decision,
+        )
+        validation_spec = practice.get("validation", {})
+        if decision:
+            correct = validate_practice_decision(user_command, validation_spec)
+            result = ValidationResult(success=correct, message="Choose the decision that fits the evidence.")
+        else:
+            # Reject unrelated or compound learner input before invoking the shell.
+            if not is_reviewed_practice_command(user_command, validation_spec, hint):
+                console.print("[warning]This practice runs only the shown command or a supported simple alternative.[/warning]")
+                console.print("[hint]Use the scenario editor to change workflow files.[/hint]")
+                input("Press Enter to continue...")
+                continue
+            result = execute_command(user_command, cwd=workspace_path)
+            correct = validate_practice_attempt(user_command, result, validation_spec)
         key = str(current_index)
         attempts[key] = attempts.get(key, 0) + 1
         persist_practice()
-        command_history.append({
-            "command": user_command,
-            "output": result.output[:300] if result.output else "",
-            "success": result.success,
-        })
+        if not decision:
+            command_history.append({
+                "command": user_command,
+                "output": result.output[:300] if result.output else "",
+                "success": result.success,
+            })
 
         # Display command output
         console.print()
-        render_command_output(result.output, console)
+        if not decision:
+            render_command_output(result.output, console)
 
         # Validate the output
-        validation_spec = practice.get("validation", {})
         expected_contains = validation_spec.get("expected_contains", "")
 
-        if validate_practice_attempt(user_command, result, validation_spec):
+        if correct:
             # Success!
             points = practice.get("points", 0)
+            if decision and (attempts.get(key, 0) != 1 or hints_used.get(key, 0)):
+                points = 0
             console.print()
-            console.print("[success]✓ Correct! Output matches expected criteria.[/success]")
+            console.print("[success]✓ Correct![/success]" if decision else
+                          "[success]✓ Correct! Output matches expected criteria.[/success]")
+            if decision:
+                console.print(f"[info]{validation_spec['explanation']}[/info]")
             if points > 0:
                 console.print(f"[points]+{points} points earned![/points]")
 
@@ -1005,7 +1038,11 @@ def interactive_practice(
         else:
             # Failed - show error and hint
             console.print()
-            if not result.success:
+            if decision:
+                console.print("[error]✗ That choice does not fit the evidence.[/error]")
+                if practice.get("hint"):
+                    console.print(f"[hint]{practice['hint']}[/hint]")
+            elif not result.success:
                 console.print(f"[error]✗ {result.message}[/error]")
             elif expected_contains:
                 console.print(f"[error]✗ Output doesn't contain '{expected_contains}'[/error]")
@@ -1013,8 +1050,9 @@ def interactive_practice(
                 console.print("[error]✗ Command output doesn't match expected criteria.[/error]")
 
             # Show hint
-            hint_text = get_practice_hint(practice, result)
-            render_hint(hint_text, console)
+            if not decision:
+                hint_text = get_practice_hint(practice, result)
+                render_hint(hint_text, console)
 
             console.print()
             console.print("[hint]Press Enter to try again...[/hint]")
@@ -1792,7 +1830,7 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
 
                 # Check local tool environment before proceeding to practice
                 practices = chapter_data.get("command_practice", [])
-                if practices:
+                if any(p.get("kind") != "decision" for p in practices):
                     # Only check environment if there are practices
                     if not check_environment_interactive():
                         # User chose to skip practice - go to scenarios (which will route to quiz if skipped)
@@ -1824,7 +1862,7 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 continue
 
             # Check local tools (for direct `practice` command, skip if already checked)
-            if not env_check_passed:
+            if not env_check_passed and any(p.get("kind") != "decision" for p in practices):
                 if not check_environment_interactive():
                     # User skipped practice - go to scenarios
                     section = "scenarios"

@@ -103,19 +103,21 @@ concepts:
   - "Use one-job runners on fresh disposable environments to reduce cross-job contamination"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Runner Kernel and Architecture"
-  instructions: |
-    Inspect your current OS kernel and machine architecture.
-
-    This is useful to verify runner architecture in cross-platform workflows, preventing x86 binaries from running on ARM or vice-versa.
-  command_hint: "uname -sm"
+- id: cmd-01
+  kind: decision
+  title: Match runner labels
+  instructions: A job asks for [self-hosted, linux, gpu], but only [self-hosted, linux] is online. What
+    should the operator do?
+  hint: All labels in the list must match one runner.
   validation:
-    type: "command_output"
-    command: "uname -sm"
-    expected_contains: "Linux"
+    type: decision
+    options:
+    - Provide a runner with all requested labels or revise the requirement
+    - Assume the job uses the partial match
+    - Switch off all labels
+    correct: Provide a runner with all requested labels or revise the requirement
+    explanation: The job waits until a runner has every requested label.
   points: 10
-
 scenarios:
 - id: "fix-invalid-runner-label"
   title: "Fix Invalid Runner Label Typo"
@@ -176,6 +178,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch06-q01"
+    difficulty: foundation
     question: "Why is it dangerous to attach self-hosted runners to public repositories?"
     options:
     - "Untrusted pull requests from forks can execute arbitrary code on your internal
@@ -190,6 +193,7 @@ quiz:
 
   - type: "true_false"
     id: "ch06-q02"
+    difficulty: foundation
     question: "A runner must possess ALL labels specified in the 'runs-on: [self-hosted,
       linux, gpu]' list to execute the job."
     correct: true
@@ -199,6 +203,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch06-q03"
+    difficulty: application
     question: "Which pattern prevents filesystem contamination between jobs on self-hosted
       runners?"
     options:
@@ -210,6 +215,7 @@ quiz:
     explanation: "A one-job runner on a fresh disposable host or pod avoids reusing the previous job's filesystem. The runner's ephemeral setting alone does not clean an underlying persistent host."
     points: 10
   - id: q-fill-runner-label
+    difficulty: application
     type: fill_yaml
     question: Complete the workflow to target the latest standard GitHub-hosted 
       Ubuntu runner environment.
@@ -217,4 +223,54 @@ quiz:
     expected: ubuntu-latest
     explanation: "'runs-on: ubuntu-latest' routes the job to the latest supported
       Ubuntu virtual environment."
+    points: 10
+  - id: ch06-runner-label-mismatch
+    type: multiple_choice
+    difficulty: application
+    question: A job requests [self-hosted, linux, gpu]. Your only runner has self-hosted and linux labels. What happens?
+    options:
+    - The job waits because no runner matches every requested label
+    - The job runs without GPU support
+    - GitHub changes the job to ubuntu-latest
+    - The job skips automatically
+    correct: The job waits because no runner matches every requested label
+    explanation: Every label in the runs-on array must match one available runner. Add a gpu runner or change the job requirement.
+    points: 10
+  - id: ch06-runner-persistence
+    type: multiple_choice
+    difficulty: application
+    question: An ephemeral runner agent exits after a job, but its VM disk is reused for the next job. Which risk remains?
+    options:
+    - Files or credentials left on the disk may reach the next job
+    - The next job cannot use actions/checkout
+    - The runner cannot receive custom labels
+    - GitHub always cancels the next job
+    correct: Files or credentials left on the disk may reach the next job
+    explanation: Ephemeral registration handles assignment. Isolation also requires a fresh disposable host or cleaned storage for each job.
+    points: 10
+  - id: ch06-runner-trust-boundary
+    type: multiple_choice
+    difficulty: transfer
+    required_for_mastery: true
+    question: A public repository runs pull request tests on a self-hosted runner with cloud credentials. Which change best limits the immediate exposure?
+    options:
+    - Run untrusted pull request tests on GitHub-hosted runners and reserve the private runner for trusted workflows
+    - Rename the self-hosted runner label
+    - Hide the cloud credential in a workflow comment
+    - Add continue-on-error to the test job
+    correct: Run untrusted pull request tests on GitHub-hosted runners and reserve the private runner for trusted workflows
+    explanation: Pull request code may run on the test runner. Separating untrusted execution from a credentialed private runner protects that boundary.
+    points: 10
+  - id: ch06-runner-selection-transfer
+    type: multiple_choice
+    difficulty: transfer
+    required_for_mastery: true
+    question: A GPU test should run only on a Linux self-hosted GPU runner; ordinary tests should use GitHub-hosted Ubuntu. Which setup expresses this correctly?
+    options:
+    - Give the GPU job runs-on [self-hosted, linux, gpu] and the ordinary job runs-on ubuntu-latest
+    - Give both jobs runs-on self-hosted
+    - Give the GPU job runs-on [ubuntu-latest, gpu]
+    - Give both jobs runs-on [linux, gpu]
+    correct: Give the GPU job runs-on [self-hosted, linux, gpu] and the ordinary job runs-on ubuntu-latest
+    explanation: Separate jobs can request different runner pools. The GPU job needs all three self-hosted labels; the ordinary job uses a hosted image.
     points: 10

@@ -590,7 +590,12 @@ def render_command_practice(
     )
     console.print(panel)
 
-    console.print("[hint]Use 'hint' for a clue or 'solution' for an example command.[/hint]")
+    if practice.get("kind") == "decision":
+        for index, option in enumerate(practice["validation"]["options"]):
+            console.print(f"  [info]{chr(65 + index)}.[/info] {option}")
+        console.print("[hint]Choose A–D. Use 'hint' for a clue or 'solution' to reveal the reasoning.[/hint]")
+    else:
+        console.print("[hint]Use 'hint' for a clue or 'solution' for an example command.[/hint]")
 
 
 def render_practice_navigation_help(

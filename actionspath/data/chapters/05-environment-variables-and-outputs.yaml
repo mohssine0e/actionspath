@@ -138,19 +138,20 @@ concepts:
   - "Jobs can expose step outputs as job outputs using the top-level 'outputs:' block"
 
 command_practice:
-- id: "cmd-01"
-  title: "Write Variable to Mock Environment"
-  instructions: |
-    Append a variable key-value pair to a simulated environment file.
-
-    This is useful to practice how dynamic values are passed forward by writing `KEY=value` to `"$GITHUB_ENV"` on runners.
-  command_hint: "echo 'ENV_DEMO=active' >> env_demo.txt && cat env_demo.txt"
+- id: cmd-01
+  kind: decision
+  title: Trace an output across jobs
+  instructions: A build job calculates VERSION for a publish job. Which value path crosses the job boundary?
+  hint: Step and job scopes are different.
   validation:
-    type: "command_output"
-    command: "echo 'ENV_DEMO=active' >> env_demo.txt && cat env_demo.txt"
-    expected_contains: "ENV_DEMO=active"
+    type: decision
+    options:
+    - An entry in build's GITHUB_ENV only
+    - A step output mapped to a job output and read through needs
+    - A shell export in build
+    correct: A step output mapped to a job output and read through needs
+    explanation: A downstream job reads an explicitly exposed job output through needs.<job>.outputs.
   points: 10
-
 scenarios:
 - id: "fix-missing-step-id"
   title: "Fix Missing Step ID for Output Reference"
@@ -218,6 +219,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch05-q01"
+    difficulty: foundation
     question: "Which file do you write to in order to persist environment variables
       across subsequent steps?"
     options:
@@ -232,6 +234,7 @@ quiz:
 
   - type: "true_false"
     id: "ch05-q02"
+    difficulty: foundation
     question: "Running 'export MY_VAR=val' in a step makes MY_VAR available in subsequent
       steps."
     correct: false
@@ -240,6 +243,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch05-q03"
+    difficulty: application
     question: "What is required on a step in order to reference its outputs in another
       step via ${{ steps.<id>.outputs.<name> }}?"
     options:
@@ -254,6 +258,7 @@ quiz:
 
   - type: "fill_yaml"
     id: "ch05-q04"
+    difficulty: application
     question: "Fill in the runner environment variable file used to persist values
       across steps:"
     yaml_template: |
@@ -262,4 +267,79 @@ quiz:
     expected: "GITHUB_ENV"
     explanation: "Appending KEY=val to $GITHUB_ENV persists it for all subsequent
       steps in the same job."
+    points: 10
+
+  - type: multiple_choice
+    id: ch05-step-output-file
+    difficulty: application
+    question: |
+      A step computes VERSION and the next step needs
+      `${{ steps.version.outputs.value }}`. Where should the producing step
+      append `value=...`?
+    options:
+      - "To $GITHUB_OUTPUT, with `id: version` on the step."
+      - "To $GITHUB_ENV, without a step ID."
+      - "To package.json, with `name: version` on the step."
+      - "To $GITHUB_PATH, with `id: version` on the step."
+    correct: "To $GITHUB_OUTPUT, with `id: version` on the step."
+    hint: "Step outputs and later step environment variables use different files."
+    explanation: |
+      The producing step writes value=... to GITHUB_OUTPUT and has id: version.
+      Later steps can then read steps.version.outputs.value.
+    points: 10
+
+  - type: multiple_choice
+    id: ch05-env-next-step
+    difficulty: application
+    question: |
+      A run step appends `MODE=staging` to `$GITHUB_ENV`, then immediately reads
+      `$MODE` in the same step. It is empty. What is the direct explanation?
+    options:
+      - "The value becomes available to subsequent steps, not that same step."
+      - "GITHUB_ENV only works on Windows runners."
+      - "The value is available only to other jobs."
+      - "The workflow must add `needs: MODE`."
+    correct: "The value becomes available to subsequent steps, not that same step."
+    hint: "Think about when the runner processes the environment file."
+    explanation: |
+      The step that writes to GITHUB_ENV does not gain that new value through
+      the runner file mechanism. A later step in the same job receives it.
+    points: 10
+
+  - type: multiple_choice
+    id: ch05-cross-job-output
+    difficulty: transfer
+    question: |
+      Job `build` computes a version and job `publish` needs it. What must
+      build expose so publish can use the value through `needs.build.outputs`?
+    options:
+      - "A job output mapped from a producing step output, plus `needs: build` on publish."
+      - "Only a variable appended to GITHUB_ENV in build."
+      - "Only an `export VERSION=...` command in build."
+      - "A step name, without a job output or dependency."
+    correct: "A job output mapped from a producing step output, plus `needs: build` on publish."
+    required_for_mastery: true
+    hint: "A value crosses a job boundary through a declared job output."
+    explanation: |
+      Build maps its step output into jobs.build.outputs. Publish depends on
+      build and reads needs.build.outputs.<name>. GITHUB_ENV stays within a job.
+    points: 10
+
+  - type: multiple_choice
+    id: ch05-choose-value-channel
+    difficulty: transfer
+    question: |
+      A workflow needs one value in the next step of the same job and another
+      value in a later job. Which pair of channels matches those needs?
+    options:
+      - "GITHUB_ENV for the next step; a declared job output for the later job."
+      - "A shell export for both values."
+      - "GITHUB_PATH for both values."
+      - "GITHUB_ENV for both values without a job output."
+    correct: "GITHUB_ENV for the next step; a declared job output for the later job."
+    required_for_mastery: true
+    hint: "The two consumers live at different scopes."
+    explanation: |
+      GITHUB_ENV supplies later steps in the same job. A later job needs an
+      output exposed by the producer job and a needs relationship.
     points: 10

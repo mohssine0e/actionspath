@@ -92,19 +92,21 @@ concepts:
   - "Pass simulated GitHub webhook payloads with '-e event.json'"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect act CLI Tooling"
-  instructions: |
-    Inspect the `act` CLI runner availability in your terminal.
-
-    This is useful to verify the local testing harness, enabling rapid workflow debugging without pushing commits.
-  command_hint: "which act"
+- id: cmd-01
+  kind: decision
+  title: Interpret a local act result
+  instructions: A workflow passes in act but fails in GitHub due to token permissions. What should the
+    learner conclude?
+  hint: Local execution does not reproduce every hosted API check.
   validation:
-    type: "command_output"
-    command: "which act"
-    expected_contains: "act"
+    type: decision
+    options:
+    - The GitHub failure is impossible
+    - The workflow is correct everywhere
+    - The local simulation did not verify hosted token permissions
+    correct: The local simulation did not verify hosted token permissions
+    explanation: act is useful for local feedback, but hosted permissions still need a GitHub run.
   points: 10
-
 scenarios:
 - id: "fix-act-runner-image-compatibility"
   title: "Fix Workflow for Local act Execution"
@@ -166,6 +168,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch25-q01"
+    difficulty: foundation
     question: "What underlying technology does 'act' use to execute GitHub Actions
       workflows on your local laptop?"
     options:
@@ -180,6 +183,7 @@ quiz:
 
   - type: "true_false"
     id: "ch25-q02"
+    difficulty: foundation
     question: "The 'act -j <job_id>' flag allows you to test a single specific job
       without running the whole workflow."
     correct: true
@@ -189,6 +193,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch25-q03"
+    difficulty: application
     question: "Which file should be added to .gitignore when using act to prevent
       leaking local development secrets?"
     options:
@@ -201,6 +206,7 @@ quiz:
       in .gitignore to avoid committing credentials."
     points: 10
   - id: q-fill-act-secret-file
+    difficulty: application
     type: fill_yaml
     question: Which local file name fills the blank so act reads simulated secrets through --secret-file?
     yaml_template: "$ act --secret-file __________\n"
@@ -208,3 +214,57 @@ quiz:
     explanation: "'--secret-file .secrets' instructs act to inject local dummy credentials
       without committing secrets to git."
     points: 10
+  - id: ch25-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: act passes a workflow locally, but GitHub fails because of a repository permission. What does the local
+      pass prove?
+    options:
+    - That GitHub permissions are correct
+    - That all triggers will work
+    - That every runner image is identical
+    - Only that the simulated local route passed, not GitHub's hosted permission behavior
+    correct: Only that the simulated local route passed, not GitHub's hosted permission behavior
+    explanation: Local simulation is useful for quick feedback but does not reproduce every hosted API, permission
+      and environment behavior.
+    points: 10
+  - id: ch25-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A workflow uses a cloud secret. How should a developer provide a local simulation value to act?
+    options:
+    - Put the secret in an issue comment
+    - Disable all security checks
+    - Use a local secret file or secret option kept out of version control
+    - Commit the production secret to the workflow
+    correct: Use a local secret file or secret option kept out of version control
+    explanation: Local test secrets should be supplied separately and never committed.
+    points: 10
+  - id: ch25-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A job passes under act with a small container image but fails on GitHub's runner. What is the next useful
+      check?
+    options:
+    - Use only a longer timeout
+    - Run the job on GitHub and compare runner, event and API differences
+    - Assume the hosted failure is impossible
+    - Delete the test
+    correct: Run the job on GitHub and compare runner, event and API differences
+    explanation: The local image and simulated event can differ from hosted execution.
+    points: 10
+    required_for_mastery: true
+  - id: ch25-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A developer wants fast feedback on one changed job without running the full workflow locally. Which
+      act option fits?
+    options:
+    - Select the job with -j and provide a representative event
+    - Publish a release
+    - Remove all needs dependencies
+    - Change the workflow trigger to schedule
+    correct: Select the job with -j and provide a representative event
+    explanation: Targeted local runs speed iteration, but the final workflow still needs hosted verification.
+    points: 10
+    required_for_mastery: true

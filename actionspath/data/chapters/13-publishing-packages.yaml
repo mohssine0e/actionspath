@@ -113,19 +113,21 @@ concepts:
   - "The registry checks the OIDC identity against its configured trusted publisher; configure each registry separately"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Package Metadata Configuration"
-  instructions: |
-    Inspect your package definition in `pyproject.toml`.
-
-    This is useful to verify project metadata, as package builders extract package names and versions directly from this file.
-  command_hint: "grep -E \"(name|version)\" pyproject.toml | head -n 2"
+- id: cmd-01
+  kind: decision
+  title: Grant publish permission
+  instructions: 'A GHCR image build passes but push is denied. The job token has contents: read only.
+    What permission should be added?'
+  hint: Match the permission to the registry operation.
   validation:
-    type: "command_output"
-    command: "grep -E '(name|version)' pyproject.toml | head -n 2"
-    expected_contains: "name"
+    type: decision
+    options:
+    - 'issues: write'
+    - 'security-events: write'
+    - 'packages: write'
+    correct: 'packages: write'
+    explanation: The registry push requires packages write permission.
   points: 10
-
 scenarios:
 - id: "fix-ghcr-packages-permission"
   title: "Add Packages Permission for GHCR Push"
@@ -231,6 +233,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch13-q01"
+    difficulty: foundation
     question: "Which permission is required to push container images to GitHub Container
       Registry (ghcr.io)?"
     options:
@@ -245,6 +248,7 @@ quiz:
 
   - type: "true_false"
     id: "ch13-q02"
+    difficulty: foundation
     question: "OIDC Trusted Publishing requires storing a permanent API token in repository
       secrets."
     correct: false
@@ -253,6 +257,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch13-q03"
+    difficulty: application
     question: "What action extracts standard Docker tags (like :latest and :v1.0.0)
       from Git references?"
     options:
@@ -264,6 +269,7 @@ quiz:
     explanation: "docker/metadata-action generates tags and labels from Git events according to its configuration. A SHA tag requires a type=sha rule."
     points: 10
   - id: q-fill-packages-permission
+    difficulty: application
     type: fill_yaml
     question: What permission scope must be granted 'write' to push Docker 
       images to GitHub Packages (ghcr.io)?
@@ -272,3 +278,57 @@ quiz:
     explanation: "'packages: write' authorizes the runner's GITHUB_TOKEN to push artifacts
       to ghcr.io."
     points: 10
+  - id: ch13-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A GHCR push fails with denied even though image build passed. Which token scope should the workflow
+      check?
+    options:
+    - 'contents: read only'
+    - 'security-events: write'
+    - 'issues: write'
+    - 'packages: write'
+    correct: 'packages: write'
+    explanation: The package registry push needs write permission for packages.
+    points: 10
+  - id: ch13-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: Two commits on main build an image tagged only latest. Which additional tag best supports rollback to
+      an exact build?
+    options:
+    - No tag
+    - The branch name main
+    - An immutable commit SHA tag
+    - A second latest tag
+    correct: An immutable commit SHA tag
+    explanation: A commit-specific tag identifies the exact built image after latest moves.
+    points: 10
+  - id: ch13-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: The team wants to publish a package to a registry that supports trusted OIDC publishing. What avoids
+      a long-lived registry token?
+    options:
+    - Use an artifact instead of a package
+    - Configure the registry trust and grant the workflow the required OIDC permission
+    - Store a token in a workflow comment
+    - Set continue-on-error
+    correct: Configure the registry trust and grant the workflow the required OIDC permission
+    explanation: Trusted publishing exchanges a short-lived identity token under an explicit trust policy.
+    points: 10
+    required_for_mastery: true
+  - id: ch13-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A release workflow can push to GHCR but deploys an image built earlier under a mutable latest tag. What
+      makes the deploy reproducible?
+    options:
+    - Deploy the immutable image digest produced by the build
+    - Run deployment twice
+    - Increase the job timeout
+    - Use the repository name as a tag
+    correct: Deploy the immutable image digest produced by the build
+    explanation: A digest identifies exact image content even if a tag moves.
+    points: 10
+    required_for_mastery: true

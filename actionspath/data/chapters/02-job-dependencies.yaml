@@ -116,19 +116,20 @@ concepts:
   - "Enables automated incident alerts and fallback procedures"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Git Commits"
-  instructions: |
-    Inspect the commit history in your workspace.
-
-    This is useful to view the commit history, as each workflow run is tied to a specific Git commit SHA (`github.sha`).
-  command_hint: "git log -n 1 --oneline"
+- id: cmd-01
+  kind: decision
+  title: Predict dependency outcomes
+  instructions: Build failed; test needs build; lint is independent. What is the expected next state?
+  hint: Follow each dependency edge separately.
   validation:
-    type: "command_output"
-    command: "git log -n 1 --oneline"
-    expected_contains: "Initial"
+    type: decision
+    options:
+    - Test runs because it has needs
+    - Test skips while lint can continue
+    - Both test and lint must skip
+    correct: Test skips while lint can continue
+    explanation: A failed prerequisite blocks its dependent job by default; independent jobs are unaffected.
   points: 10
-
 scenarios:
 - id: "fix-circular-dependency"
   title: "Resolve Circular Job Dependency"

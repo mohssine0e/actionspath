@@ -114,19 +114,21 @@ concepts:
   - "Only decommission the standby environment after an observation window"
 
 command_practice:
-- id: "cmd-01"
-  title: "Simulate Health Check Probe Pattern"
-  instructions: |
-    Inspect the standard curl health check retry flags.
-
-    This is useful to validate the standby deployment slot with `--fail` and `--retry` before traffic cutover.
-  command_hint: "echo \"curl --fail --retry 3 http://localhost:8080/health\""
+- id: cmd-01
+  kind: decision
+  title: Decide a blue-green traffic switch
+  instructions: Green is deployed, but its smoke test fails while blue is healthy. What should the switch
+    job do?
+  hint: Check green before moving traffic.
   validation:
-    type: "command_output"
-    command: "echo 'curl --fail --retry 3 http://localhost:8080/health'"
-    expected_contains: "curl"
+    type: decision
+    options:
+    - Keep traffic on blue and stop promotion
+    - Switch traffic to green anyway
+    - Delete blue first
+    correct: Keep traffic on blue and stop promotion
+    explanation: A failed pre-switch smoke test should block the traffic change.
   points: 10
-
 scenarios:
 - id: "enforce-smoke-test-before-switch"
   title: "Ensure Smoke Tests Precede Traffic Switch"
@@ -189,6 +191,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch27-q01"
+    difficulty: foundation
     question: "What is the primary operational advantage of Blue-Green deployments
       over in-place rolling restarts?"
     options:
@@ -202,6 +205,7 @@ quiz:
 
   - type: "true_false"
     id: "ch27-q02"
+    difficulty: foundation
     question: "In a Blue-Green deployment, the previous environment should be deleted
       immediately after traffic is switched."
     correct: false
@@ -210,6 +214,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch27-q03"
+    difficulty: application
     question: "When should synthetic smoke tests and health check probes run in a
       Blue-Green workflow?"
     options:
@@ -221,6 +226,7 @@ quiz:
     explanation: "Probing the idle environment catches some failures before cutover, but cannot guarantee behavior under real traffic. Verify after switching too."
     points: 10
   - id: q-fill-failure-condition
+    difficulty: application
     type: fill_yaml
     question: Complete the status check function used to run an automated 
       rollback step only when previous steps fail.
@@ -230,3 +236,54 @@ quiz:
     explanation: "'if: failure()' triggers cleanup or rollback steps when any previous
       step in the job failed."
     points: 10
+  - id: ch27-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: The new green environment starts but smoke tests fail. Where should traffic remain?
+    options:
+    - Stop all traffic
+    - On the healthy blue environment
+    - On green because it is newer
+    - Split equally
+    correct: On the healthy blue environment
+    explanation: The inactive environment should pass checks before switching live traffic.
+    points: 10
+  - id: ch27-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A traffic switch to green succeeds, then error rates spike. What makes rollback fast?
+    options:
+    - Keep blue healthy and switch traffic back
+    - Delete blue immediately
+    - Rebuild blue from source during the outage
+    - Disable health checks
+    correct: Keep blue healthy and switch traffic back
+    explanation: A ready previous environment makes rollback a routing change.
+    points: 10
+  - id: ch27-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A workflow switches traffic to green before checking its health. What order should it use?
+    options:
+    - Switch, delete blue, then verify
+    - Delete blue, deploy green, then switch
+    - Verify only after a week
+    - Deploy green, verify it, switch traffic, then observe
+    correct: Deploy green, verify it, switch traffic, then observe
+    explanation: Pre-switch validation limits customer exposure; post-switch observation catches live failures.
+    points: 10
+    required_for_mastery: true
+  - id: ch27-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A rollback workflow runs only on failure() in a separate job but has no dependency on deploy. What is
+      missing?
+    options:
+    - A matrix axis
+    - A release draft
+    - A dependency and condition that inspect the deploy job result
+    - A cache key
+    correct: A dependency and condition that inspect the deploy job result
+    explanation: Cross-job rollback needs the deploy result and ordering; a step-level failure check alone is insufficient.
+    points: 10
+    required_for_mastery: true

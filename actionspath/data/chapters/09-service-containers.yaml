@@ -106,19 +106,21 @@ concepts:
   - "With a service health check, the runner waits for healthy status before starting job steps; app-level readiness may need more checks"
 
 command_practice:
-- id: "cmd-01"
-  title: "Check Port Listening Pattern"
-  instructions: |
-    Inspect the standard localhost IP pattern used to reach service containers.
-
-    This is useful because host runners access linked service containers directly via mapped ports on `localhost`.
-  command_hint: "echo 'Connecting to localhost:5432'"
+- id: cmd-01
+  kind: decision
+  title: Diagnose service reachability
+  instructions: A host-runner test uses localhost:5432 and the healthy Postgres service has no ports mapping.
+    What should change?
+  hint: A host job reaches services through mapped localhost ports.
   validation:
-    type: "command_output"
-    command: "echo 'Connecting to localhost:5432'"
-    expected_contains: "localhost:5432"
+    type: decision
+    options:
+    - Publish the service port to the host
+    - Use the service hostname postgres on the host
+    - Remove the health check
+    correct: Publish the service port to the host
+    explanation: The service must publish a port for a host-runner job to reach it through localhost.
   points: 10
-
 scenarios:
 - id: "fix-missing-service-port"
   title: "Expose Service Port to Host Runner"
@@ -188,6 +190,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch09-q01"
+    difficulty: foundation
     question: "When running a job directly on an ubuntu-latest host runner, how do
       you connect to a service container?"
     options:
@@ -202,6 +205,7 @@ quiz:
 
   - type: "true_false"
     id: "ch09-q02"
+    difficulty: foundation
     question: "GitHub Actions steps start immediately without waiting for service
       health checks to report healthy."
     correct: false
@@ -210,6 +214,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch09-q03"
+    difficulty: application
     question: "Which option flag sets the command executed inside a container to verify
       its readiness?"
     options:
@@ -222,6 +227,7 @@ quiz:
       by the daemon."
     points: 10
   - id: q-fill-services-keyword
+    difficulty: application
     type: fill_yaml
     question: Complete the job specification to spin up sidecar services 
       alongside your test job.
@@ -231,3 +237,56 @@ quiz:
     explanation: The 'services:' mapping defines sidecar containers like 
       databases or cache servers.
     points: 10
+  - id: ch09-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A job runs in a container and declares a postgres service. Which host should its test client use?
+    options:
+    - localhost
+    - 0.0.0.0
+    - github.com
+    - postgres
+    correct: postgres
+    explanation: Containers in the same job network reach a service by its service label.
+    points: 10
+  - id: ch09-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A job runs directly on ubuntu-latest and declares a postgres service. What else is needed to connect
+      through localhost?
+    options:
+    - Use the service name as a DNS host
+    - Disable the health check
+    - Publish a service port to the host
+    - 'Set container: postgres on the job'
+    correct: Publish a service port to the host
+    explanation: Host-runner jobs reach service containers through mapped localhost ports.
+    points: 10
+  - id: ch09-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: The database health check succeeds, but integration tests fail because a required table is absent. What
+      should the workflow do?
+    options:
+    - Use continue-on-error on the tests
+    - Run the schema migration before integration tests
+    - Increase only the health-check retry count
+    - Remove the database service
+    correct: Run the schema migration before integration tests
+    explanation: A healthy database process does not imply the application schema is ready.
+    points: 10
+    required_for_mastery: true
+  - id: ch09-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A host-runner test gets connection refused at localhost:5432. The service is healthy but has no ports
+      mapping. What is the likely fix?
+    options:
+    - Add a service ports mapping for 5432
+    - Change localhost to the service label
+    - Delete the health check
+    - 'Set fail-fast: false'
+    correct: Add a service ports mapping for 5432
+    explanation: A host job needs a published service port; service-label DNS applies when the job runs in a container.
+    points: 10
+    required_for_mastery: true

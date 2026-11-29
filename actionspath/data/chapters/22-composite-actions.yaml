@@ -105,19 +105,21 @@ concepts:
   - "Drastically cleans up bloated workflow files by encapsulating boilerplate"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Action Definition File Name"
-  instructions: |
-    Inspect action metadata file conventions.
-
-    This is useful because composite actions require an `action.yml` or `action.yaml` manifest in their root directory.
-  command_hint: "echo 'Standard Action Metadata: action.yml'"
+- id: cmd-01
+  kind: decision
+  title: Repair composite step metadata
+  instructions: A composite action run step omits shell and fails metadata validation. What should be
+    added?
+  hint: Composite run steps declare their shell.
   validation:
-    type: "command_output"
-    command: "echo 'Standard Action Metadata: action.yml'"
-    expected_contains: "action.yml"
+    type: decision
+    options:
+    - A runs-on key in action.yml
+    - A service container
+    - An explicit shell on that run step
+    correct: An explicit shell on that run step
+    explanation: Each run step in a composite action needs a shell declaration.
   points: 10
-
 scenarios:
 - id: "fix-missing-composite-shell"
   title: "Add Mandatory Shell to Composite Action Step"
@@ -184,6 +186,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch22-q01"
+    difficulty: foundation
     question: "Which property is strictly MANDATORY on every 'run:' step inside a
       composite action?"
     options:
@@ -198,6 +201,7 @@ quiz:
 
   - type: "true_false"
     id: "ch22-q02"
+    difficulty: foundation
     question: "A composite action can invoke other external GitHub Actions inside
       its steps list."
     correct: true
@@ -207,6 +211,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch22-q03"
+    difficulty: application
     question: "How do you invoke a local composite action stored inside your repository?"
     options:
     - "uses: ./.github/actions/<name>"
@@ -218,6 +223,7 @@ quiz:
       './'."
     points: 10
   - id: q-fill-composite-using
+    difficulty: application
     type: fill_yaml
     question: What runtime identifier must be declared in action.yml under 
       'runs.using:' for a composite action?
@@ -227,3 +233,56 @@ quiz:
     explanation: "'using: composite' informs the runner that the action packages a
       bundle of workflow steps."
     points: 10
+  - id: ch22-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A composite action run step works on one runner but fails validation on another. What metadata is mandatory
+      for each run step?
+    options:
+    - container
+    - strategy
+    - shell
+    - runs-on
+    correct: shell
+    explanation: Composite run steps require an explicit shell.
+    points: 10
+  - id: ch22-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A repository stores a composite action in .github/actions/setup. How should a workflow reference it
+      after checkout?
+    options:
+    - 'on: .github/actions/setup'
+    - 'uses: ./.github/actions/setup'
+    - 'run: .github/actions/setup'
+    - 'runs-on: .github/actions/setup'
+    correct: 'uses: ./.github/actions/setup'
+    explanation: Local actions are referenced by their relative directory under uses after the repo is available.
+    points: 10
+  - id: ch22-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A composite action needs to pass a computed value back to its caller. What should it declare?
+    options:
+    - An output mapped from a step that writes to GITHUB_OUTPUT
+    - Only an export command
+    - A service port
+    - A workflow trigger
+    correct: An output mapped from a step that writes to GITHUB_OUTPUT
+    explanation: A composite output is an explicit contract built from a step output.
+    points: 10
+    required_for_mastery: true
+  - id: ch22-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: The team wants to share three setup steps inside a job but keep the caller's runner and surrounding
+      steps. Which reuse unit fits?
+    options:
+    - A reusable workflow job
+    - A release asset
+    - A service container
+    - A composite action
+    correct: A composite action
+    explanation: A composite action packages steps that run inside the caller job.
+    points: 10
+    required_for_mastery: true

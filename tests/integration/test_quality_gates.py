@@ -356,7 +356,11 @@ def test_actionlint_availability_is_explicit(monkeypatch):
 def test_unrelated_successful_command_does_not_pass_weak_practices():
     for chapter in (0, 3, 10, 12, 14, 18, 20):
         practice = load_chapter(chapter)["command_practice"][0 if chapter != 0 else 1]
-        assert not validate_practice_attempt("echo anything", ValidationResult(True, "", "anything"), practice["validation"])
+        if practice.get("kind") == "decision":
+            from actionspath.cicd.validator import validate_practice_decision
+            assert not validate_practice_decision("echo anything", practice["validation"])
+        else:
+            assert not validate_practice_attempt("echo anything", ValidationResult(True, "", "anything"), practice["validation"])
 
 
 def test_legacy_completion_is_not_mastery(tmp_path, monkeypatch):

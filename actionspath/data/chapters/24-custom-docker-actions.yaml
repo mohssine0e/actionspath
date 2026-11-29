@@ -89,20 +89,21 @@ concepts:
   - "Docker actions are strictly limited to Linux runners"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Workflow Runner Choice"
-  instructions: |
-    Inspect the sample workflow in your practice workspace and find its runner label.
-
-    Docker container actions require a Linux GitHub Actions runner. Your laptop's operating system does not determine which runner a GitHub-hosted job uses.
-  command_hint: "cat .github/workflows/ci.yml"
+- id: cmd-01
+  kind: decision
+  title: Persist a Docker action report
+  instructions: A Docker action writes report.json inside a temporary container-only directory. The next
+    workflow step cannot upload it. Where should it write?
+  hint: Think about what survives after the action container exits.
   validation:
-    type: "command_output"
-    command: "cat .github/workflows/ci.yml"
-    command_regex: 'cat\s+\.github/workflows/ci\.yml'
-    expected_contains: "runs-on: ubuntu-latest"
+    type: decision
+    options:
+    - The mounted workspace shared with the runner
+    - The image build cache
+    - A service DNS record
+    correct: The mounted workspace shared with the runner
+    explanation: A file needed by later steps must be placed in a mounted path such as the workspace.
   points: 10
-
 scenarios:
 - id: "fix-docker-action-metadata"
   title: "Configure Docker Runtime in action.yml"
@@ -170,6 +171,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch24-q01"
+    difficulty: foundation
     question: "On which operating system runners can Docker container actions execute?"
     options:
     - "Linux runners only"
@@ -183,6 +185,7 @@ quiz:
 
   - type: "true_false"
     id: "ch24-q02"
+    difficulty: foundation
     question: "A Docker action automatically receives every declared input as an
       INPUT_* environment variable without any action.yml mapping."
     correct: false
@@ -191,6 +194,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch24-q03"
+    difficulty: application
     question: "What can a prebuilt docker:// image save compared with building a Dockerfile
       during each action run?"
     options:
@@ -202,6 +206,7 @@ quiz:
     explanation: "A prebuilt image avoids building during the action run. Pull cost depends on size, network and runner cache."
     points: 10
   - id: q-fill-docker-runtime
+    difficulty: application
     type: fill_yaml
     question: What runtime value is set in action.yml to build and execute a 
       container from Dockerfile?
@@ -210,3 +215,55 @@ quiz:
     explanation: "'using: docker' instructs the runner to build and execute the action
       inside the container defined in Dockerfile."
     points: 10
+  - id: ch24-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A Docker action works on Ubuntu but is requested on Windows. What is the fundamental compatibility issue?
+    options:
+    - Docker container actions require a Linux runner
+    - Windows cannot read YAML
+    - The action needs a matrix
+    - The action needs a release
+    correct: Docker container actions require a Linux runner
+    explanation: GitHub Actions Docker container actions execute on Linux runners.
+    points: 10
+  - id: ch24-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: 'An action.yml uses docker runtime and image: Dockerfile. Where is the image built?'
+    options:
+    - On the learner's laptop before push
+    - Inside a service container
+    - By the release notes generator
+    - From the repository Dockerfile when the action runs
+    correct: From the repository Dockerfile when the action runs
+    explanation: The runner builds the action's Dockerfile for its container execution.
+    points: 10
+  - id: ch24-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A Docker action expects an input but reads an empty environment variable. What metadata and code should
+      be checked?
+    options:
+    - The matrix size
+    - The branch protection rule
+    - That the input is declared and explicitly passed or read through the documented input mechanism
+    - Only the workflow timeout
+    correct: That the input is declared and explicitly passed or read through the documented input mechanism
+    explanation: Docker action inputs need an explicit handoff; a declaration alone does not prove the container receives
+      the value as expected.
+    points: 10
+    required_for_mastery: true
+  - id: ch24-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A Docker action writes a generated report that a later step must upload. Where should it save the file?
+    options:
+    - In the service DNS name
+    - In the mounted workspace path available to the action
+    - Only in a temporary image layer outside mounted paths
+    - In a release note
+    correct: In the mounted workspace path available to the action
+    explanation: Later steps can access files kept in the shared mounted workspace.
+    points: 10
+    required_for_mastery: true

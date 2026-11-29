@@ -104,19 +104,21 @@ concepts:
   - "Direct docker run requires Docker access on a supported Linux runner"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Current Working Directory"
-  instructions: |
-    Inspect the current working directory path.
-
-    This shows the current local workspace. In a GitHub job container, inspect `$GITHUB_WORKSPACE` to find the mounted repository instead of assuming a fixed path.
-  command_hint: "pwd"
+- id: cmd-01
+  kind: decision
+  title: Choose a compatible container runner
+  instructions: 'A job uses container: python:3.12 on a Windows runner and never starts. Which edit addresses
+    the incompatibility?'
+  hint: Check which runner operating systems support job containers.
   validation:
-    type: "command_output"
-    command: "pwd"
-    expected_contains: "/"
+    type: decision
+    options:
+    - Set fail-fast false
+    - Run the job on a Linux runner
+    - Add a service named python
+    correct: Run the job on a Linux runner
+    explanation: Job containers require Linux runners in GitHub Actions.
   points: 10
-
 scenarios:
 - id: "fix-container-os-compatibility"
   title: "Fix Container on Incompatible macOS Runner"
@@ -185,6 +187,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch08-q01"
+    difficulty: foundation
     question: "Which operating system runners support job-level 'container:' execution
       in GitHub Actions?"
     options:
@@ -199,6 +202,7 @@ quiz:
 
   - type: "true_false"
     id: "ch08-q02"
+    difficulty: foundation
     question: "Inside a job container, should you use GITHUB_WORKSPACE to locate the mounted job workspace instead of assuming /github/workspace?"
     correct: true
     explanation: "The runner mounts the workspace into the job container. GITHUB_WORKSPACE gives its path; /github/workspace is documented for Docker container actions and should not be assumed for every job container."
@@ -206,6 +210,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch08-q03"
+    difficulty: application
     question: "How do you run a single step in a container without placing the entire
       job in a container?"
     options:
@@ -218,6 +223,7 @@ quiz:
       step inside a container on the host runner."
     points: 10
   - id: q-fill-container-image
+    difficulty: application
     type: fill_yaml
     question: Fill in the keyword used to run all job steps inside a specific 
       Docker image container.
@@ -226,3 +232,56 @@ quiz:
     explanation: The 'container:' keyword specifies the Docker image container 
       in which all steps execute.
     points: 10
+  - id: ch08-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: 'A job sets container: node:20-alpine and has a run step. Where does that run step execute?'
+    options:
+    - Inside the job container
+    - On the host runner outside Docker
+    - Inside every service container
+    - On a macOS runner
+    correct: Inside the job container
+    explanation: The job-level container is the environment for its run steps.
+    points: 10
+  - id: ch08-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A Linux job needs one containerized formatter step, but other steps should stay on the runner. Which
+      syntax fits the formatter step?
+    options:
+    - 'runs-on: docker://<formatter-image>'
+    - 'container: <formatter-image> at the step level'
+    - 'services: formatter'
+    - 'uses: docker://<formatter-image>'
+    correct: 'uses: docker://<formatter-image>'
+    explanation: A Docker image action uses docker:// for a single uses step.
+    points: 10
+  - id: ch08-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A job container test must read checked-out source. Which path should its script use rather than assuming
+      a fixed mount path?
+    options:
+    - The service container's data directory
+    - The local laptop's checkout path
+    - The GITHUB_WORKSPACE environment variable
+    - The source image's build directory
+    correct: The GITHUB_WORKSPACE environment variable
+    explanation: GITHUB_WORKSPACE points to the job workspace mounted by the runner.
+    points: 10
+    required_for_mastery: true
+  - id: ch08-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A job-level container fails on a Windows runner. What is the smallest configuration correction if the
+      image must be used?
+    options:
+    - Use a longer timeout
+    - Move the job to a Linux runner
+    - Add a Windows service container
+    - 'Set continue-on-error: true'
+    correct: Move the job to a Linux runner
+    explanation: GitHub Actions job containers require a Linux runner.
+    points: 10
+    required_for_mastery: true

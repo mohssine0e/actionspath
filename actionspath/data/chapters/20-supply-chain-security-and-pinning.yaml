@@ -90,21 +90,20 @@ concepts:
   - "SBOM generation records detected software components for review"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Full Commit SHA for Pinning"
-  instructions: |
-    Inspect your current Git commit's full 40-character SHA.
-
-    This is useful because full immutable commit SHAs are required when pinning external GitHub Actions against supply-chain attacks.
-  command_hint: "git rev-parse HEAD"
+- id: cmd-01
+  kind: decision
+  title: Choose an immutable action reference
+  instructions: A release job uses third-party action owner/tool@main. What is the safer reviewed reference?
+  hint: A branch can move between runs.
   validation:
-    type: "command_output"
-    command: "git rev-parse HEAD"
-    expected_contains: ""
-    output_regex: '(?m)^[a-f0-9]{40}\s*$'
-    command_regex: 'git rev-parse HEAD'
+    type: decision
+    options:
+    - A short branch name
+    - The action's full verified commit SHA
+    - The same main branch after a comment
+    correct: The action's full verified commit SHA
+    explanation: A verified full commit SHA makes the selected action revision immutable.
   points: 10
-
 scenarios:
 - id: "pin-action-to-sha"
   title: "Pin Mutable Action Tag to Commit SHA"
@@ -177,6 +176,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch20-q01"
+    difficulty: foundation
     question: "Why is pinning an action to a full 40-character commit SHA safer than
       using a tag like @v4?"
     options:
@@ -192,6 +192,7 @@ quiz:
 
   - type: "true_false"
     id: "ch20-q02"
+    difficulty: foundation
     question: "StepSecurity Harden-Runner uses kernel-level eBPF to detect and block
       unauthorized outbound network egress."
     correct: true
@@ -201,6 +202,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch20-q03"
+    difficulty: application
     question: "What tool automatically creates PRs to update pinned commit SHAs when
       new action versions are published?"
     options:
@@ -213,6 +215,7 @@ quiz:
       creating PRs that update both SHAs and version comments."
     points: 10
   - id: q-fill-action-pinning-symbol
+    difficulty: application
     type: fill_yaml
     question: Complete the action reference syntax used to pin actions securely 
       to a full 40-character commit hash.
@@ -221,3 +224,56 @@ quiz:
     explanation: The '@' symbol separates the repository/path from the pinned 
       immutable commit SHA.
     points: 10
+  - id: ch20-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: An action reference uses @v4, and its tag moves. What protects a workflow from silently fetching different
+      action code?
+    options:
+    - Pin to the reviewed full commit SHA
+    - Use a shorter tag
+    - Add fail-fast false
+    - Cache the action name
+    correct: Pin to the reviewed full commit SHA
+    explanation: A commit SHA identifies the exact action revision rather than a movable tag.
+    points: 10
+  - id: ch20-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A pinned action has a security update. How should the team keep pinning useful and still update?
+    options:
+    - Switch permanently to an unreviewed branch
+    - Never update
+    - Disable the action
+    - Review and update the pinned SHA to the new vetted commit
+    correct: Review and update the pinned SHA to the new vetted commit
+    explanation: Pinning requires a deliberate update process when upstream changes.
+    points: 10
+  - id: ch20-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A workflow pins third-party actions but downloads and runs an unverified shell script. What remains
+      exposed?
+    options:
+    - The job cannot access the network
+    - The script is automatically signed
+    - The downloaded script can change independently and execute unreviewed code
+    - Pinned actions make all later downloads immutable
+    correct: The downloaded script can change independently and execute unreviewed code
+    explanation: The supply chain includes every external executable source, not just uses references.
+    points: 10
+    required_for_mastery: true
+  - id: ch20-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A third-party action needs only repository read access but the job token has contents write. What reduces
+      the blast radius?
+    options:
+    - Move the action to a matrix
+    - 'Grant only contents: read to that job or step context'
+    - Keep write and add a comment
+    - Use a larger runner
+    correct: 'Grant only contents: read to that job or step context'
+    explanation: Narrow token permissions limit what compromised action code can change.
+    points: 10
+    required_for_mastery: true

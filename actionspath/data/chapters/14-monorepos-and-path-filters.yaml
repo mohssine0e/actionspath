@@ -135,20 +135,22 @@ concepts:
   - "The gate should fail on failed or cancelled required work, while allowing intentionally skipped jobs"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Changed Files in Workspace"
-  instructions: |
-    Inspect the changed files status in your local git workspace.
-
-    This is useful to see modified paths, mirroring how path filters evaluate file changes against glob patterns to trigger targeted jobs.
-  command_hint: "git status --short"
+- id: cmd-01
+  kind: decision
+  title: Keep a required check reportable
+  instructions: A required check stays pending on a docs-only PR because workflow paths skip it. What
+    should change?
+  hint: A skipped required workflow may not report success.
   validation:
-    type: "command_output"
-    command: "git status --short || true"
-    expected_contains: "services/payment/"
-    command_regex: 'git status (?:-s|--short)'
+    type: decision
+    options:
+    - Delete branch protection
+    - Run a lightweight required workflow and gate only expensive jobs
+    - Add another paths-ignore rule
+    correct: Run a lightweight required workflow and gate only expensive jobs
+    explanation: An always-triggered required workflow can report a result while path-gating expensive
+      work inside it.
   points: 10
-
 scenarios:
 - id: "ignore-documentation-paths"
   title: "Ignore Documentation Changes in CI Trigger"
@@ -222,6 +224,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch14-q01"
+    difficulty: foundation
     question: "What happens if all changed files in a commit match a workflow's 'paths-ignore:'
       pattern?"
     options:
@@ -236,6 +239,7 @@ quiz:
 
   - type: "true_false"
     id: "ch14-q02"
+    difficulty: foundation
     question: "Trigger-level 'paths:' filters allow individual jobs inside a single
       workflow file to run conditionally."
     correct: false
@@ -245,6 +249,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch14-q03"
+    difficulty: application
     question: "How do you prevent skipped path checks from deadlocking required branch
       protection rules?"
     options:
@@ -256,6 +261,7 @@ quiz:
     explanation: "A job inside a workflow skipped by trigger-level paths cannot run. Keep the required workflow eligible, use job-level conditions for optional tests, and make a gate job check the results."
     points: 10
   - id: q-fill-paths-filter
+    difficulty: application
     type: fill_yaml
     question: Complete the trigger filter so the workflow only runs when files 
       inside 'frontend/' change.
@@ -263,3 +269,56 @@ quiz:
     expected: paths
     explanation: "'paths:' filters the entire workflow run to matching changes. It does not select individual jobs within the workflow."
     points: 10
+  - id: ch14-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A required PR check uses a workflow-level paths filter and remains pending on a docs-only change. What
+      design avoids blocking merge?
+    options:
+    - Remove all branch protection
+    - 'Set fail-fast: false'
+    - Keep a required workflow running and gate expensive jobs inside it
+    - Add more paths-ignore patterns
+    correct: Keep a required workflow running and gate expensive jobs inside it
+    explanation: A skipped workflow can leave a required check pending; an always-triggered gate can report a result.
+    points: 10
+  - id: ch14-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A monorepo has api/ and ui/. Which event filter starts a dedicated API workflow only when API files
+      change?
+    options:
+    - strategy.matrix.paths matching api/**
+    - on.push.paths matching api/**
+    - jobs.api.paths matching api/**
+    - 'runs-on: api/**'
+    correct: on.push.paths matching api/**
+    explanation: Path filters belong to the trigger, not an individual job.
+    points: 10
+  - id: ch14-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A PR changes a shared library used by both services. The API-only path filter ignores it. What should
+      the filter include?
+    options:
+    - The shared library path as well as api/**
+    - Only the lockfile of the UI
+    - A longer timeout
+    - A different runner label
+    correct: The shared library path as well as api/**
+    explanation: A workflow must trigger for every path that can affect its target service.
+    points: 10
+    required_for_mastery: true
+  - id: ch14-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: 'A change touches docs/ and api/. The API workflow has paths: [api/**]. Should it run?'
+    options:
+    - No, because docs/ is also changed
+    - Only after a manual dispatch
+    - Only if both paths are in the filter
+    - Yes, because at least one changed path matches
+    correct: Yes, because at least one changed path matches
+    explanation: A matching changed file is enough for a positive paths filter.
+    points: 10
+    required_for_mastery: true

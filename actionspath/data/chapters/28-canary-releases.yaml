@@ -115,19 +115,20 @@ concepts:
   - "Verify rollback state and notify an operator if automation fails"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Traffic Weight Flag Syntax"
-  instructions: |
-    Inspect traffic percentage parameter patterns.
-
-    This is useful to configure traffic shifting weights on reverse proxies and load balancers during canary rollouts.
-  command_hint: "echo \"--weight-canary 10 --weight-stable 90\""
+- id: cmd-01
+  kind: decision
+  title: Decide a canary rollback
+  instructions: Canary error rate exceeds the rollback threshold after 5% traffic. What is the next stage?
+  hint: A threshold is a control gate, not a report-only metric.
   validation:
-    type: "command_output"
-    command: "echo '--weight-canary 10 --weight-stable 90'"
-    expected_contains: "weight-canary"
+    type: decision
+    options:
+    - Increase to 50%
+    - Promote to 100%
+    - Stop promotion and move traffic back from canary
+    correct: Stop promotion and move traffic back from canary
+    explanation: The controller should halt and roll back when the configured error threshold is exceeded.
   points: 10
-
 scenarios:
 - id: "insert-metric-evaluation-gate"
   title: "Insert Telemetry Metric Evaluation Step"
@@ -193,6 +194,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch28-q01"
+    difficulty: foundation
     question: "What is the primary objective of a Canary Release?"
     options:
     - "Exposing a small percentage of live users to new code to limit the blast radius
@@ -208,6 +210,7 @@ quiz:
 
   - type: "true_false"
     id: "ch28-q02"
+    difficulty: foundation
     question: "In automated canary rollouts, traffic should immediately drop to 0%
       if error thresholds are exceeded."
     correct: true
@@ -216,6 +219,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch28-q03"
+    difficulty: application
     question: "What metric is most commonly evaluated during canary observation periods?"
     options:
     - "HTTP 5xx error rate and p95/p99 latency"
@@ -227,6 +231,7 @@ quiz:
       of system health and regression."
     points: 10
   - id: q-fill-always-condition
+    difficulty: application
     type: fill_yaml
     question: What status check function requests telemetry reporting after earlier
       steps regardless of their result?
@@ -235,3 +240,57 @@ quiz:
     expected: always
     explanation: "'if: always()' makes this step eligible after earlier step failures or cancellation. It cannot guarantee a run if the runner is unavailable or the whole workflow is stopped."
     points: 10
+  - id: ch28-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A canary receives 5% traffic and error rate rises above the rollback threshold. What should the controller
+      do?
+    options:
+    - Stop promotion and shift traffic away from the canary
+    - Promote to 100%
+    - Ignore the metric until next release
+    - Increase traffic to gather data faster
+    correct: Stop promotion and shift traffic away from the canary
+    explanation: The defined rollback threshold is a stop condition for the staged release.
+    points: 10
+  - id: ch28-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: The canary has only 10 requests in the observation window with no errors. Why is immediate promotion
+      risky?
+    options:
+    - Zero errors proves full safety
+    - Canary traffic must always be 100%
+    - The runner needs a GPU
+    - The sample may be too small to reveal a regression
+    correct: The sample may be too small to reveal a regression
+    explanation: A meaningful observation window needs sufficient traffic and relevant signals.
+    points: 10
+  - id: ch28-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A rollout compares new-version error rate to a baseline during a site-wide outage. What should the decision
+      consider?
+    options:
+    - Only the deployment job duration
+    - Only the GitHub release title
+    - Whether the error increase is specific to the canary rather than the whole service
+    - Only the absolute canary error count
+    correct: Whether the error increase is specific to the canary rather than the whole service
+    explanation: A baseline helps separate release-specific regressions from shared incidents.
+    points: 10
+    required_for_mastery: true
+  - id: ch28-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A canary stage passed latency but failed a critical business transaction check. Should automation promote
+      it?
+    options:
+    - Only if the artifact is named correctly
+    - No, the required transaction check is a failed gate
+    - Yes, latency is the only important signal
+    - Yes, because 5% traffic is safe forever
+    correct: No, the required transaction check is a failed gate
+    explanation: Promotion should require every defined quality gate, including user-facing behavior.
+    points: 10
+    required_for_mastery: true

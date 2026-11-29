@@ -73,19 +73,20 @@ concepts:
   - "Establish pipeline SLAs (e.g. 95% of PR builds finish under 8 minutes)"
 
 command_practice:
-- id: "cmd-01"
-  title: "Measure Command Execution Duration"
-  instructions: |
-    Inspect the standard bash timing utility.
-
-    This is useful to measure step execution duration for pipeline performance metrics and SLO tracking.
-  command_hint: "time echo \"Telemetry timing check\""
+- id: cmd-01
+  kind: decision
+  title: Find the pipeline bottleneck
+  instructions: 'A run takes 15 minutes: 12 queued, 3 executing. What should the team improve first?'
+  hint: Separate wait time from execution time.
   validation:
-    type: "command_output"
-    command: "time echo 'Telemetry timing check'"
-    expected_contains: "Telemetry"
+    type: decision
+    options:
+    - Artifact names
+    - Runner capacity or availability
+    - Package installation
+    correct: Runner capacity or availability
+    explanation: Most delay occurs before execution, so runner queue capacity is the leading bottleneck.
   points: 10
-
 scenarios:
 - id: "record-step-timing"
   title: "Measure and Print Step Duration"
@@ -143,6 +144,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch29-q01"
+    difficulty: foundation
     question: "Which metric reveals how long a CI job waited for a runner before execution?"
     options:
     - "Queue Time (time spent waiting for an available runner)"
@@ -155,6 +157,7 @@ quiz:
 
   - type: "true_false"
     id: "ch29-q02"
+    difficulty: foundation
     question: "A CI span can be linked to a deployment span when both systems propagate
       and record compatible trace context."
     correct: true
@@ -163,6 +166,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch29-q03"
+    difficulty: application
     question: "What workflow configuration prevents hanging scripts from running indefinitely
       and exhausting budgets?"
     options:
@@ -175,6 +179,7 @@ quiz:
       duration."
     points: 10
   - id: q-fill-timeout-minutes
+    difficulty: application
     type: fill_yaml
     question: Complete the job setting that automatically cancels a job if it 
       runs longer than 15 minutes.
@@ -183,3 +188,55 @@ quiz:
     explanation: "'timeout-minutes: 15' prevents hung pipelines and runaway runner
       minute costs."
     points: 10
+  - id: ch29-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A CI job is slow, but step execution is fast and the queued duration is high. Where should optimization
+      focus first?
+    options:
+    - The package manager
+    - Release note generation
+    - A YAML comment
+    - Runner availability and queue capacity
+    correct: Runner availability and queue capacity
+    explanation: Queue time and run time point to different bottlenecks.
+    points: 10
+  - id: ch29-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A deployment span cannot be linked to its build span. What identifier should the pipeline propagate?
+    options:
+    - Only the artifact retention setting
+    - Only the job name
+    - A stable trace or correlation ID across build and deployment
+    - Only the runner OS
+    correct: A stable trace or correlation ID across build and deployment
+    explanation: A shared identifier lets telemetry connect stages of the same delivery.
+    points: 10
+  - id: ch29-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: The team cuts build time but the failure rate doubles. Which metric pair should guide evaluation?
+    options:
+    - Runner label count alone
+    - Duration and failure or retry rate together
+    - Duration alone
+    - Total log bytes alone
+    correct: Duration and failure or retry rate together
+    explanation: Speed gains should be weighed against reliability and rework.
+    points: 10
+    required_for_mastery: true
+  - id: ch29-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A step hangs indefinitely after a network call. What workflow control limits the damage while preserving
+      diagnosis?
+    options:
+    - Set an appropriate timeout and retain useful failure logs
+    - Set continue-on-error on every step
+    - Remove telemetry
+    - Increase concurrency without limit
+    correct: Set an appropriate timeout and retain useful failure logs
+    explanation: A timeout bounds the run; logs and telemetry still explain why it stalled.
+    points: 10
+    required_for_mastery: true

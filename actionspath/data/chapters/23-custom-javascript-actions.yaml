@@ -98,19 +98,21 @@ concepts:
   - "Commit the bundled dist/index.js alongside action.yml"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Node.js Runtime Version"
-  instructions: |
-    Inspect the Node.js runtime version available in your environment.
-
-    This is useful to verify compatibility, as GitHub Actions runners execute custom JavaScript actions on the runtime declared in action.yml.
-  command_hint: "node -v"
+- id: cmd-01
+  kind: decision
+  title: Ship a JavaScript action entrypoint
+  instructions: action.yml points to dist/index.js but the repository contains only src/index.ts. What
+    should ship?
+  hint: The runner loads runs.main directly.
   validation:
-    type: "command_output"
-    command: "node -v"
-    expected_contains: "v"
+    type: decision
+    options:
+    - A Dockerfile instead
+    - The built dist/index.js entrypoint
+    - Only a README change
+    correct: The built dist/index.js entrypoint
+    explanation: The declared JavaScript entrypoint must exist in the action package.
   points: 10
-
 scenarios:
 - id: "fix-deprecated-node-runtime"
   title: "Upgrade Deprecated Node Runtime in action.yml"
@@ -175,6 +177,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch23-q01"
+    difficulty: foundation
     question: "Which `runs.using` value selects Node.js 24 for a JavaScript action?"
     options:
     - "node24"
@@ -187,6 +190,7 @@ quiz:
 
   - type: "true_false"
     id: "ch23-q02"
+    difficulty: foundation
     question: "JavaScript actions can run natively on Linux, macOS, and Windows runners
       without Docker."
     correct: true
@@ -196,6 +200,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch23-q03"
+    difficulty: application
     question: "What tool compiles TypeScript and all node_modules into a single standalone
       dist/index.js?"
     options:
@@ -208,6 +213,7 @@ quiz:
       into single standalone files."
     points: 10
   - id: q-fill-node-runtime
+    difficulty: application
     type: fill_yaml
     question: What `runs.using` value selects Node.js 24 for a JavaScript action?
     yaml_template: "runs:\n  using: __________\n  main: 'dist/index.js'\n"
@@ -215,3 +221,56 @@ quiz:
     explanation: "'using: node24' executes the compiled JavaScript action with the
       Node.js 24 action runtime."
     points: 10
+  - id: ch23-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: 'A JavaScript action declares runs.main: dist/index.js but only src/index.ts is committed. What will
+      break?'
+    options:
+    - The workflow gains a new job
+    - The runner cannot load the declared built entrypoint
+    - The runner compiles TypeScript automatically
+    - The action becomes a Docker action
+    correct: The runner cannot load the declared built entrypoint
+    explanation: The action metadata points to a file that must exist in the distributed action.
+    points: 10
+  - id: ch23-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: An action reads an API key input. Where should it obtain the value in its code?
+    options:
+    - Through the action input API or declared INPUT_* environment
+    - From a workflow comment
+    - From a hardcoded token
+    - From the runner label
+    correct: Through the action input API or declared INPUT_* environment
+    explanation: Declared inputs form the action's public contract; the caller supplies the sensitive value.
+    points: 10
+  - id: ch23-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A custom action supports Linux, Windows and macOS. A new dependency calls a Linux-only binary. What
+      should the maintainer do?
+    options:
+    - Assume Node makes every binary portable
+    - Ignore Windows failures
+    - Change only the README title
+    - Remove the dependency or document and test a narrower supported platform set
+    correct: Remove the dependency or document and test a narrower supported platform set
+    explanation: Node action portability also depends on its external dependencies and commands.
+    points: 10
+    required_for_mastery: true
+  - id: ch23-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A JavaScript action should report a failure when an API call fails. What behavior lets the workflow
+      see that failure?
+    options:
+    - Set continue-on-error automatically
+    - Write the error to a cache
+    - Set the action failure or exit nonzero with a useful message
+    - Only print an error and exit zero
+    correct: Set the action failure or exit nonzero with a useful message
+    explanation: The runner judges action success from its exit/failure status, not an error-looking log line alone.
+    points: 10
+    required_for_mastery: true

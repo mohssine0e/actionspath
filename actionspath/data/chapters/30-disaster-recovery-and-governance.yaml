@@ -90,19 +90,21 @@ concepts:
   - "A scale set can reach zero idle runners when its minimum allows it"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect ActionsPath Mastery Milestone"
-  instructions: |
-    Run the ActionsPath CLI help command to review all available curriculum commands.
-
-    This is useful to celebrate completing the full 30-chapter curriculum from foundations to enterprise CI/CD mastery!
-  command_hint: "actionspath --help"
+- id: cmd-01
+  kind: decision
+  title: Verify a recovery result
+  instructions: An emergency restore reports success but the application cannot read restored data. What
+    should the runbook add?
+  hint: Command success does not prove recovery.
   validation:
-    type: "command_output"
-    command: "actionspath --help"
-    expected_contains: "actionspath"
+    type: decision
+    options:
+    - A functional test against the restored service and data
+    - Only a green job title
+    - A longer cache retention
+    correct: A functional test against the restored service and data
+    explanation: Recovery needs a functional check that the service can actually use the restored data.
   points: 10
-
 scenarios:
 - id: "configure-workflow-dispatch-runbook"
   title: "Configure Emergency Rollback Dispatch Trigger"
@@ -167,6 +169,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch30-q01"
+    difficulty: foundation
     question: "Which trigger allows on-call engineers to manually run emergency runbooks
       with custom input parameters?"
     options:
@@ -181,6 +184,7 @@ quiz:
 
   - type: "true_false"
     id: "ch30-q02"
+    difficulty: foundation
     question: "An ARC runner scale set can create ephemeral Kubernetes runner pods
       for assigned jobs."
     correct: true
@@ -189,6 +193,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch30-q03"
+    difficulty: application
     question: "What security feature can reject a push containing a recognized secret before changes are accepted by the remote?"
     options:
     - "Push Protection for Secrets"
@@ -199,6 +204,7 @@ quiz:
     explanation: "Secret scanning push protection can reject pushes containing recognized secrets, subject to configuration, supported patterns and bypass rules."
     points: 10
   - id: q-fill-workflow-dispatch
+    difficulty: application
     type: fill_yaml
     question: What trigger keyword enables manual execution with custom input 
       parameters from GitHub UI or API?
@@ -208,3 +214,57 @@ quiz:
     explanation: "'workflow_dispatch' enables manual triggering of pipelines with
       configurable parameters."
     points: 10
+  - id: ch30-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A recovery runbook uses workflow_dispatch with a production target. What guard should accompany this
+      manual trigger?
+    options:
+    - A cache key only
+    - A matrix of random targets
+    - A protected production environment and explicit input validation
+    - No authorization because it is manual
+    correct: A protected production environment and explicit input validation
+    explanation: Manual execution still needs validated scope and production approval controls.
+    points: 10
+  - id: ch30-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: An emergency workflow depends on a single unavailable self-hosted runner. What should the recovery plan
+      include?
+    options:
+    - A release title
+    - A tested alternate runner or execution path
+    - Only a longer timeout
+    - More log masking
+    correct: A tested alternate runner or execution path
+    explanation: Recovery must account for failure of the infrastructure that normally runs the workflow.
+    points: 10
+  - id: ch30-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A backup restore job reports success but the application cannot read restored data. What is missing
+      from the recovery test?
+    options:
+    - A functional verification against restored data
+    - Only a green job icon
+    - A shorter job name
+    - A bigger cache
+    correct: A functional verification against restored data
+    explanation: A successful command exit does not prove the recovered service works.
+    points: 10
+    required_for_mastery: true
+  - id: ch30-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: The team rotates deployment credentials but its old runbook still references the retired secret. How
+      should governance catch this?
+    options:
+    - Wait for an incident
+    - Disable all manual workflows
+    - Store credentials in a README
+    - Exercise the runbook regularly and keep ownership and dependencies current
+    correct: Exercise the runbook regularly and keep ownership and dependencies current
+    explanation: Regular rehearsals reveal stale runbooks and permission drift before an emergency.
+    points: 10
+    required_for_mastery: true

@@ -114,20 +114,21 @@ concepts:
   - "Use expression functions to dynamically toggle prerelease status"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Local Git Tags"
-  instructions: |
-    List the Git tags present in the local repository.
-
-    This is useful because release automation workflows trigger on tag pushes and extract version numbers from `${{ github.ref_name }}`.
-  command_hint: "git tag -l"
+- id: cmd-01
+  kind: decision
+  title: Gate a release
+  instructions: A release job runs on every push and publishes an asset before tests. What gate should
+    be added?
+  hint: Think about both code quality and release intent.
   validation:
-    type: "command_output"
-    command: "git tag -l || true"
-    expected_contains: "v0.1.0"
-    command_regex: 'git tag (?:-l|--list)'
+    type: decision
+    options:
+    - Require successful build tests and a version-tag ref
+    - Only change the release title
+    - Set a shorter timeout
+    correct: Require successful build tests and a version-tag ref
+    explanation: A release should follow required tests and run only for intended version tags.
   points: 10
-
 scenarios:
 - id: "fix-release-permissions"
   title: "Grant Contents Write Permission for Release"
@@ -193,6 +194,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch12-q01"
+    difficulty: foundation
     question: "Which token permission is strictly required to create a GitHub Release
       via actions?"
     options:
@@ -207,6 +209,7 @@ quiz:
 
   - type: "true_false"
     id: "ch12-q02"
+    difficulty: foundation
     question: "Setting 'generate_release_notes: true' automatically builds release
       notes from merged pull requests."
     correct: true
@@ -215,6 +218,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch12-q03"
+    difficulty: application
     question: "How do you prevent a release from being visible to the general public
       until manual verification is complete?"
     options:
@@ -227,6 +231,7 @@ quiz:
       collaborators."
     points: 10
   - id: q-fill-contents-permission
+    difficulty: application
     type: fill_yaml
     question: What permission scope and level is required to create a GitHub 
       Release and upload binary assets?
@@ -235,3 +240,56 @@ quiz:
     explanation: "'contents: write' is required to create tags, git releases, and
       upload release assets."
     points: 10
+  - id: ch12-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A release workflow gets resource not accessible while creating a release. Which workflow permission
+      should you inspect first?
+    options:
+    - 'contents: write'
+    - 'packages: read'
+    - 'id-token: write'
+    - 'security-events: write'
+    correct: 'contents: write'
+    explanation: Creating a release in the repository needs write access to contents.
+    points: 10
+  - id: ch12-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A tag build must be reviewed before the release becomes public. Which release state fits the first upload?
+    options:
+    - Published
+    - Archived
+    - Deleted
+    - Draft
+    correct: Draft
+    explanation: A draft can hold assets while the team verifies them before publication.
+    points: 10
+  - id: ch12-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: The build matrix creates Linux and Windows binaries. A release job sees only one file. What should the
+      team check?
+    options:
+    - That the release job uses a longer timeout
+    - That the release notes are generated
+    - That each matrix leg uploads a uniquely named artifact and release downloads both
+    - That both matrix legs use the same local filename
+    correct: That each matrix leg uploads a uniquely named artifact and release downloads both
+    explanation: Each matrix job has a separate workspace; named artifacts are the transfer path.
+    points: 10
+    required_for_mastery: true
+  - id: ch12-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A workflow triggers on a branch push and creates a public release for every commit. The team wants releases
+      only for version tags. What is the correct gate?
+    options:
+    - Move the release step before tests
+    - Restrict the release trigger or job condition to version tag refs
+    - 'Set fail-fast: false'
+    - Add a cache key
+    correct: Restrict the release trigger or job condition to version tag refs
+    explanation: The release gate should match version tags and follow successful build and test jobs.
+    points: 10
+    required_for_mastery: true

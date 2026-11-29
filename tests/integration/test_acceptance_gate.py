@@ -276,6 +276,12 @@ class TestAcceptanceGatePractices:
 
             practices = data.get("command_practice", [])
             for p in practices:
+                if p.get("kind") == "decision":
+                    from actionspath.cicd.validator import validate_practice_decision
+                    spec = p["validation"]
+                    for index, option in enumerate(spec["options"]):
+                        assert validate_practice_decision("ABC"[index], spec) == (option == spec["correct"])
+                    continue
                 cmd = p.get("command_hint")
                 result = execute_command(cmd, cwd=ws)
                 if cmd in ("which aws", "which act") and shutil.which(cmd.split()[1]) is None:
@@ -343,14 +349,14 @@ notifications:
         assert "timeout" in res.message or "30" in res.message
 
     def test_chapter_0_quiz_answers_accepted_correctly(self):
-        """All 5 active recall questions in Chapter 0 must accept the correct answers and reject wrong ones."""
+        """The original Chapter 0 recall items keep their accepted and rejected answers."""
         from actionspath.content.loader import load_chapter
         ch0 = load_chapter(0)
         quiz_data = ch0["quiz"]
         engine = QuizEngine(chapter=0, quiz_data=quiz_data)
 
         questions = quiz_data["questions"]
-        assert len(questions) == 5, f"Expected 5 questions, found {len(questions)}"
+        assert len(questions) >= 8, f"Expected graduated quiz, found {len(questions)}"
 
         # Q1: multiple_choice (exit code 0)
         q1 = questions[0]

@@ -111,32 +111,35 @@ concepts:
   - "Steps run sequentially and execute shell commands or actions"
 
 command_practice:
-- id: "cmd-01"
-  title: "Verify Git Repository Status"
-  instructions: |
-    Inspect the current state of your local Git practice workspace.
-
-    This is useful to verify that your workspace and branch are clean before creating workflows, as GitHub Actions executes within a Git checkout.
-  command_hint: "git status"
+- id: cmd-01
+  kind: decision
+  title: Identify a runnable workflow
+  instructions: 'A workflow is saved as .github/workflows/test.yaml. It declares on: push but no jobs.
+    Which smallest change makes it runnable?'
+  hint: A trigger alone has no executable job.
   validation:
-    type: "command_output"
-    command: "git status"
-    expected_contains: "On branch"
+    type: decision
+    options:
+    - Move the file to docs/
+    - Add only a workflow name
+    - Add a jobs mapping with a job, runs-on, and a step
+    correct: Add a jobs mapping with a job, runs-on, and a step
+    explanation: A workflow needs an event and at least one job containing runner and steps.
   points: 10
-
-- id: "cmd-02"
-  title: "Check Workflow Directory Structure"
-  instructions: |
-    Verify that the `.github/workflows` directory exists in the workspace.
-
-    This is useful because GitHub only recognizes workflow files placed inside `.github/workflows/`—files anywhere else are ignored.
-  command_hint: "ls -la .github/workflows"
+- id: cmd-02
+  kind: decision
+  title: Predict independent job execution
+  instructions: A workflow has build and test jobs with no needs. What should you expect?
+  hint: Look for a needs edge before assuming order.
   validation:
-    type: "command_output"
-    command: "ls -la .github/workflows"
-    expected_contains: "ci.yml"
+    type: decision
+    options:
+    - Both jobs share one workspace
+    - They are eligible to run independently
+    - Test always waits for build
+    correct: They are eligible to run independently
+    explanation: Jobs without a dependency can run independently on separate workspaces.
   points: 10
-
 scenarios:
 - id: "fix-missing-trigger"
   title: "Fix Missing Workflow Trigger"
@@ -193,6 +196,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch01-q01"
+    difficulty: foundation
     hint: "The path is inside the hidden .github directory."
     question: "In which directory must GitHub Actions workflow YAML files be stored?"
     options:
@@ -206,6 +210,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch01-q02"
+    difficulty: foundation
     hint: "Look for the key that names events such as push."
     question: "Which top-level keyword specifies what event causes a workflow to run?"
     options:
@@ -219,6 +224,7 @@ quiz:
 
   - type: "true_false"
     id: "ch01-q03"
+    difficulty: application
     hint: "Think about what happens without a needs dependency."
     question: "By default, multiple jobs defined in the same workflow execute sequentially
       one after another."
@@ -228,6 +234,7 @@ quiz:
 
   - type: "fill_yaml"
     id: "ch01-q04"
+    difficulty: application
     hint: "The job needs a runner label before its steps can run."
     question: "Fill in the missing keyword that defines which machine environment
       executes the job:"
@@ -243,6 +250,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch01-q05"
+    difficulty: application
     hint: "Look at the job key whose value is ubuntu-latest."
     question: "Which keyword defines the operating system virtual machine that executes
       a job?"
@@ -254,3 +262,43 @@ quiz:
     correct: "runs-on"
     explanation: "runs-on selects the runner for a job, such as ubuntu-latest."
     points: 10
+  - id: ch01-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A workflow file is in docs/ci.yml and never appears in Actions. Where should it go?
+    options:
+    - github/workflow/ci.yml
+    - .github/actions/ci.yml
+    - ci.yml in the repository root
+    - .github/workflows/ci.yml
+    correct: .github/workflows/ci.yml
+    explanation: GitHub loads workflow files from .github/workflows/.
+    points: 10
+  - id: ch01-progression-2
+    type: multiple_choice
+    difficulty: transfer
+    question: 'A workflow has on: push, one job, and two steps. The team wants tests on PRs too. Which top-level change
+      fits?'
+    options:
+    - 'Set runs-on: pull_request'
+    - Add a third run step
+    - Add pull_request to the on event list
+    - 'Add needs: pull_request to the job'
+    correct: Add pull_request to the on event list
+    explanation: Events under on decide when the workflow starts.
+    points: 10
+    required_for_mastery: true
+  - id: ch01-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: Build and test are separate jobs. Tests must consume a file built in build. Which design is needed beyond
+      just ordering them?
+    options:
+    - Add a workflow name
+    - 'Add needs: build and transfer the file as an artifact'
+    - Use the same relative path in both jobs
+    - Set both jobs to ubuntu-latest
+    correct: 'Add needs: build and transfer the file as an artifact'
+    explanation: Jobs have separate workspaces, so dependency order alone does not move files.
+    points: 10
+    required_for_mastery: true

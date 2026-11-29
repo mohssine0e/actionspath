@@ -14,7 +14,16 @@ from actionspath.content.loader import (
     get_content_dir,
     _validate_chapter,
     _validate_quiz,
+    _validate_command_practice,
 )
+
+
+def test_decision_practice_rejects_unkeyed_answer():
+    item = {"id": "cmd-01", "kind": "decision", "title": "Choose", "instructions": "Decide.",
+            "validation": {"type": "decision", "options": ["A", "B"],
+                           "correct": "C", "explanation": "Because."}, "points": 10}
+    with pytest.raises(ChapterValidationError, match="invalid decision"):
+        _validate_command_practice([item], Path("chapter.yaml"))
 
 
 def test_quiz_rejects_invalid_difficulty_and_missing_evidence_key():

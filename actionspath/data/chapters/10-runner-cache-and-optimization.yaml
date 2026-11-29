@@ -105,21 +105,21 @@ concepts:
   - "Use actions/cache for reusable build caches or custom folders; use artifacts for exact outputs passed between jobs"
 
 command_practice:
-- id: "cmd-01"
-  title: "Calculate File Hash for Cache Key"
-  instructions: |
-    Generate a SHA-256 hash of a configuration file.
-
-    This is useful to understand how `hashFiles('pyproject.toml')` creates cache keys that invalidate whenever dependencies change.
-  command_hint: "sha256sum pyproject.toml | cut -d ' ' -f 1"
+- id: cmd-01
+  kind: decision
+  title: Repair a cache key
+  instructions: A dependency lockfile changes, but cache key is always linux-deps. What should the team
+    add?
+  hint: The key should change when dependencies change.
   validation:
-    type: "command_output"
-    command: "sha256sum pyproject.toml | cut -d ' ' -f 1"
-    expected_contains: ""
-    output_regex: '(?m)^[a-f0-9]{64}\s*$'
-    command_regex: 'sha256sum pyproject\.toml(?:\s*\|\s*cut -d .+)?'
+    type: decision
+    options:
+    - A longer cache retention period
+    - A different artifact name
+    - A hash of the lockfile to the primary key
+    correct: A hash of the lockfile to the primary key
+    explanation: Hashing the lockfile changes the primary cache key when dependency resolution changes.
   points: 10
-
 scenarios:
 - id: "fix-cache-key-syntax"
   title: "Fix Invalid Cache Key Syntax"
@@ -187,6 +187,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch10-q01"
+    difficulty: foundation
     question: "What function generates a cryptographic checksum of dependency lockfiles
       for cache keys?"
     options:
@@ -201,6 +202,7 @@ quiz:
 
   - type: "true_false"
     id: "ch10-q02"
+    difficulty: foundation
     question: "Feature branches have access to caches generated on the default (main)
       branch."
     correct: true
@@ -210,6 +212,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch10-q03"
+    difficulty: application
     question: "What is the purpose of 'restore-keys' in actions/cache?"
     options:
     - "Provides prefix fallback keys to restore partial caches when the exact key
@@ -222,6 +225,7 @@ quiz:
     explanation: "restore-keys provides ordered fallback prefixes. A restored older cache may help the package manager, but it does not replace checking or installing dependencies for the current lockfile."
     points: 10
   - id: q-fill-hashfiles
+    difficulty: application
     type: fill_yaml
     question: Complete the expression function used to generate a deterministic 
       cache key from a lockfile.
@@ -231,3 +235,55 @@ quiz:
     explanation: The hashFiles() function calculates a SHA-256 hash of matched 
       files to invalidate caches when dependencies change.
     points: 10
+  - id: ch10-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: The lockfile changes but a cache key uses only runner.os. What problem follows?
+    options:
+    - The cache becomes an artifact
+    - The runner changes OS
+    - The old dependency cache can be reused under an unchanged key
+    - The job automatically fails
+    correct: The old dependency cache can be reused under an unchanged key
+    explanation: Include a lockfile hash so dependency changes change the primary key.
+    points: 10
+  - id: ch10-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: An exact cache key misses but an older restore key matches. What must the install step still do?
+    options:
+    - Delete the lockfile
+    - Resolve packages against the current lockfile
+    - Trust the old cached tree without checking
+    - Skip all installation
+    correct: Resolve packages against the current lockfile
+    explanation: A restored prefix cache may be stale or incomplete; the package manager must honor the current lockfile.
+    points: 10
+  - id: ch10-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A cache speeds one run but tests intermittently fail after restoring compiled binaries from another
+      OS. What key change addresses the boundary?
+    options:
+    - Include runner.os in the cache key
+    - Use one shared key for all OS values
+    - Disable tests after a cache hit
+    - Switch from a cache to a release
+    correct: Include runner.os in the cache key
+    explanation: OS-specific native output should not be restored across operating systems.
+    points: 10
+    required_for_mastery: true
+  - id: ch10-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A job takes 20 seconds to install dependencies without caching, but cache restore and save take 35 seconds.
+      What should the team do?
+    options:
+    - Keep the cache because caches are always faster
+    - Increase cache size
+    - Skip the install step
+    - Remove or narrow that cache after measuring representative runs
+    correct: Remove or narrow that cache after measuring representative runs
+    explanation: Caching is an optimization to measure; restore and save overhead can outweigh the work saved.
+    points: 10
+    required_for_mastery: true

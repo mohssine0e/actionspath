@@ -149,19 +149,21 @@ concepts:
   - "Downstream caller jobs access returned values with ${{ needs.<caller_job_id>.outputs.<key> }}"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Workflow Directory Tree"
-  instructions: |
-    Inspect the local repository workflow files.
-
-    This is useful to locate callable child workflows, which must reside within `.github/workflows/`.
-  command_hint: "ls -la .github/ 2>/dev/null || echo 'workflows'"
+- id: cmd-01
+  kind: decision
+  title: Repair a reusable workflow entry point
+  instructions: A workflow caller references ./reuse.yml, but the called workflow has only push. What
+    trigger does it need?
+  hint: A caller needs an explicit reusable-workflow entry point.
   validation:
-    type: "command_output"
-    command: "ls -la .github/ 2>/dev/null || echo 'workflows'"
-    expected_contains: "workflows"
+    type: decision
+    options:
+    - workflow_call
+    - workflow_dispatch
+    - pull_request
+    correct: workflow_call
+    explanation: The called workflow must declare workflow_call for another workflow to invoke it.
   points: 10
-
 scenarios:
 - id: "fix-missing-workflow-call-trigger"
   title: "Add workflow_call Trigger to Reusable Workflow"
@@ -218,6 +220,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch21-q01"
+    difficulty: foundation
     question: "Which trigger event MUST be defined in a workflow file to make it reusable
       by other workflows?"
     options:
@@ -232,6 +235,7 @@ quiz:
 
   - type: "true_false"
     id: "ch21-q02"
+    difficulty: foundation
     question: "The 'secrets: inherit' keyword can pass the caller's available secrets
       to a reusable workflow without listing them individually."
     correct: true
@@ -240,6 +244,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch21-q03"
+    difficulty: application
     question: "At what syntax level are reusable workflows invoked in a caller file?"
     options:
     - "At the job level (using 'uses:' instead of 'steps:')"
@@ -253,6 +258,7 @@ quiz:
 
   - type: "fill_yaml"
     id: "ch21-q04"
+    difficulty: application
     question: "Fill in the trigger keyword required to make a workflow reusable:"
     yaml_template: |
       on:
@@ -264,3 +270,56 @@ quiz:
     explanation: "The 'workflow_call' trigger enables a workflow to be invoked by
       other workflows."
     points: 10
+  - id: ch21-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A caller invokes a reusable workflow but the called file has only push. Which trigger must the called
+      file add?
+    options:
+    - workflow_dispatch
+    - issue_comment
+    - schedule
+    - workflow_call
+    correct: workflow_call
+    explanation: workflow_call allows another workflow to invoke this one.
+    points: 10
+  - id: ch21-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A reusable workflow needs a repository name as input and a cloud credential as secret. Where should
+      its contract declare them?
+    options:
+    - Only in the caller's README
+    - In the runner labels
+    - Under workflow_call inputs and secrets
+    - As top-level environment variables only
+    correct: Under workflow_call inputs and secrets
+    explanation: A reusable workflow exposes typed inputs and named secrets at its workflow_call boundary.
+    points: 10
+  - id: ch21-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: Two caller jobs use the same reusable workflow but need different environments. How should the contract
+      handle that difference?
+    options:
+    - Duplicate the workflow and remove inputs
+    - Pass an environment name as an input and bind it in the called workflow
+    - Hardcode production in the called workflow
+    - Use one global concurrency group
+    correct: Pass an environment name as an input and bind it in the called workflow
+    explanation: An explicit input lets callers select intended behavior while sharing the implementation.
+    points: 10
+    required_for_mastery: true
+  - id: ch21-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: The caller expects a version string produced inside the reusable workflow. Which output path is needed?
+    options:
+    - Map a step output to a called job output and then a workflow_call output
+    - Read the called job's workspace directly
+    - Put the version only in GITHUB_ENV
+    - Use a cache restore key
+    correct: Map a step output to a called job output and then a workflow_call output
+    explanation: A reusable workflow must explicitly expose values across its workflow boundary.
+    points: 10
+    required_for_mastery: true

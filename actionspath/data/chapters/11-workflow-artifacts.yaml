@@ -126,19 +126,21 @@ concepts:
   - "Omitting 'name:' downloads all artifacts into matching folders"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Directory Contents for Packaging"
-  instructions: |
-    Inspect the current files ready for artifact archiving.
-
-    This is useful to verify build output directories before passing them to `actions/upload-artifact@v4`.
-  command_hint: "ls -la"
+- id: cmd-01
+  kind: decision
+  title: Trace artifact names
+  instructions: Build uploads an artifact named app-linux; deploy downloads app-windows and finds nothing.
+    What should be fixed?
+  hint: Trace the file through upload and download names.
   validation:
-    type: "command_output"
-    command: "ls -la"
-    expected_contains: "pyproject.toml"
+    type: decision
+    options:
+    - Turn on fail-fast
+    - Make the producer and consumer artifact names agree
+    - Add more files to the deploy workspace by hand
+    correct: Make the producer and consumer artifact names agree
+    explanation: Artifacts cross job workspaces by name; the names must match.
   points: 10
-
 scenarios:
 - id: "fix-missing-needs-on-download"
   title: "Add Missing Needs Dependency for Artifact Download"
@@ -219,6 +221,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch11-q01"
+    difficulty: foundation
     question: "Why are files written to one job's workspace not automatically available
       in a downstream job?"
     options:
@@ -233,6 +236,7 @@ quiz:
 
   - type: "true_false"
     id: "ch11-q02"
+    difficulty: foundation
     question: "In the example workflow, should the deploy job declare 'needs: build' to
       wait for the build artifact before downloading it?"
     correct: true
@@ -242,6 +246,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch11-q03"
+    difficulty: application
     question: "What happens if you omit the 'name:' property when using actions/download-artifact@v4?"
     options:
     - "It downloads all artifacts from the workflow run into separate subdirectories"
@@ -255,6 +260,7 @@ quiz:
 
   - type: "fill_yaml"
     id: "ch11-q04"
+    difficulty: application
     question: "Fill in the action name used to upload files to GitHub artifact storage:"
     yaml_template: |
       - name: Save Artifact
@@ -266,3 +272,56 @@ quiz:
     explanation: "actions/upload-artifact archives and uploads files from the runner
       to GitHub storage."
     points: 10
+  - id: ch11-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: Build creates dist/app.zip; deploy runs as a separate job and cannot find it. What transfer mechanism
+      is needed?
+    options:
+    - Use restore-keys
+    - Upload the file in build and download the named artifact in deploy
+    - Use the same relative path in both jobs
+    - Add an env variable containing the path
+    correct: Upload the file in build and download the named artifact in deploy
+    explanation: Jobs have separate workspaces; artifacts carry files across jobs.
+    points: 10
+  - id: ch11-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A deploy job downloads an artifact but starts before build completes. What dependency should it declare?
+    options:
+    - 'needs: build'
+    - 'continue-on-error: true'
+    - 'fail-fast: false'
+    - 'paths-ignore: dist'
+    correct: 'needs: build'
+    explanation: needs creates the ordering and normal success gate between jobs.
+    points: 10
+  - id: ch11-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A producer uploads artifacts named linux and windows. A consumer needs only linux. How should it avoid
+      selecting the wrong files?
+    options:
+    - Omit the artifact name
+    - Read the producer workspace directly
+    - Set runs-on to linux
+    - Download the artifact by its explicit name linux
+    correct: Download the artifact by its explicit name linux
+    explanation: Named artifacts distinguish outputs from separate builds.
+    points: 10
+    required_for_mastery: true
+  - id: ch11-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A release job needs a tiny version string and a large binary from build. Which combination matches the
+      data types?
+    options:
+    - Put the version in a cache and rebuild the binary
+    - Use only a shared workspace path
+    - Use a job output for the version and an artifact for the binary
+    - Put the binary in GITHUB_OUTPUT
+    correct: Use a job output for the version and an artifact for the binary
+    explanation: Job outputs carry small values; artifacts carry files between isolated jobs.
+    points: 10
+    required_for_mastery: true

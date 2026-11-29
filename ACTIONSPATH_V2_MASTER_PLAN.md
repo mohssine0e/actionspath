@@ -55,10 +55,10 @@ The course is primarily a personal learning environment, not a certification pro
 |---|---|---|---|
 | V2-00 | P0 | Post-V1 audit, carryover fixes, baseline | Complete; evidence and open issues below |
 | V2-01 | P0 | Regression protection, safety and state reliability | In progress: state/workspace/command failure tests pass on Linux; other platforms and execution isolation open |
-| V2-02 | P1 | Curriculum audit within the existing learning sequence | In progress: Chapters 0–30 mapped in `docs/V2_CURRICULUM_AUDIT.md`; quiz/lab objective audit and practice replacements open |
-| V2-03 | P1 | Minimal exercise adapters proven by the pilot | Pilot types coexist in quiz route; broader schema/handler work open |
+| V2-02 | P1 | Curriculum audit within the existing learning sequence | In progress: all 31 chapter quizzes graduated and 31 weak command practices replaced; objective-by-item and boss-lab audit still open |
+| V2-03 | P1 | Minimal exercise adapters proven by the pilot | Pilot quiz types and decision practice coexist with old routes; broader evidence model open |
 | V2-04 | P1 | Task-specific grading and evidence for the pilot | Pilot graders and evidence labels added; broader evidence model open |
-| V2-05 | P1 | Two new exercise types in a pilot | Initial learner feedback: too easy and too few questions; Chapters 2/3 expanded to ten questions with Foundation → Application → Transfer progression; revised learner trial pending |
+| V2-05 | P1 | Two new exercise types in a pilot | 31 chapters now have at least eight questions with Foundation → Application → Transfer progression; learner difficulty trial pending |
 | V2-06 | P2 | Small dependency simulator, only if the pilot needs it | Initial unconditional DAG model implemented for Chapter 2; later slices gated |
 | V2-07 | P2 | Controlled local execution and optional act | Gated by isolation review |
 | V2-08 | P1 | Full curriculum and DevSecOps enhancement | Not started |
@@ -289,6 +289,13 @@ Start with Chapter 2 dependency prediction and Chapter 3 log diagnosis inside th
 - The maintainer's first trial found the five-question Chapters 2 and 3 quizzes too easy and too short. Each now has ten questions ordered Foundation → Application → Transfer. Chapter 2 adds branched dependency predictions and repair decisions; Chapter 3 adds synthetic multi-step logs and later cause/evidence/repair choices.
 - Stable old question IDs remain. New question IDs are appended; an in-progress five-question attempt restarts with the CLI's existing course-change message instead of silently omitting new items. Three pilot/transfer items per chapter are required for mastery.
 - Content quality and all 616 tests pass on Linux/Python 3.12. Focused content, rendering, quiz and learner-route tests (133) pass on Linux/Python 3.13. The revised difficulty has not yet been judged by the maintainer as a learner.
+
+### Coursewide progression and practice revision (2026-11-29)
+
+- All 31 chapters now have at least eight quiz questions (252 total). The original question IDs and answers remain. New application and transfer items use workflow decisions and failure cases; the final two items in each expanded chapter are required for mastery. Chapters 2 and 3 retain their existing ten-question pilot and required items.
+- Chapters 1–30 now use 31 decision practices in the existing practice stage. The original practice IDs and point values remain; each decision has plausible choices, a clue and an explanation. Chapter 0 keeps two useful local command exercises. Decision answers never reach the shell.
+- Content validation checks decision options and keyed answers. The full course test suite and the new practice/quiz learner-route tests are the automated gate. A maintainer learner trial is still needed to judge difficulty, length and whether the new choices feel too easy.
+- Saved quiz attempts with the old question count restart under the existing content-change behavior. Existing practice progress is indexed by the same stable IDs/slots; a completed old practice stage is not retroactively regraded.
 
 ## 10. V2-06 — Deterministic CI/CD simulator
 

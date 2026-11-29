@@ -134,19 +134,20 @@ concepts:
   - "max-parallel throttles concurrency to protect infrastructure or rate limits"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Installed Python Version"
-  instructions: |
-    Inspect the currently active Python interpreter version.
-
-    This is useful to confirm the runtime environment, mirroring how matrix jobs switch interpreter versions dynamically per matrix row.
-  command_hint: "python3 --version"
+- id: cmd-01
+  kind: decision
+  title: Expand a matrix
+  instructions: A matrix has 2 OS values and 2 versions, then excludes one pair. How many jobs are produced?
+  hint: Count the product, then remove excluded combinations.
   validation:
-    type: "command_output"
-    command: "python3 --version"
-    expected_contains: "Python 3."
+    type: decision
+    options:
+    - Four
+    - Two
+    - Three
+    correct: Three
+    explanation: Two times two makes four combinations; excluding one leaves three.
   points: 10
-
 scenarios:
 - id: "fix-matrix-context-reference"
   title: "Fix Matrix Context Reference Typo"
@@ -211,6 +212,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch07-q01"
+    difficulty: foundation
     question: "If a matrix defines 'os: [ubuntu, windows]' and 'python: [3.10, 3.11,
       3.12]', how many jobs are generated?"
     options:
@@ -225,6 +227,7 @@ quiz:
 
   - type: "true_false"
     id: "ch07-q02"
+    difficulty: foundation
     question: "By default, if one matrix job fails, GitHub Actions continues running
       all other active matrix jobs."
     correct: false
@@ -233,6 +236,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch07-q03"
+    difficulty: application
     question: "Which strategy key allows you to inject unique variables into a specific
       matrix combination?"
     options:
@@ -247,6 +251,7 @@ quiz:
 
   - type: "fill_yaml"
     id: "ch07-q04"
+    difficulty: application
     question: "Fill in the missing key that defines variable dimensions under strategy:"
     yaml_template: |
       strategy:
@@ -256,3 +261,58 @@ quiz:
     explanation: "The 'matrix' key defines the variable lists whose combinations run
       in parallel."
     points: 10
+  - id: ch07-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: A matrix has 2 OS values and 3 Python versions. You exclude Windows with Python 3.12. How many jobs
+      remain?
+    options:
+    - '3'
+    - '5'
+    - '6'
+    - '4'
+    correct: '5'
+    explanation: The full product is six combinations; exclude removes one.
+    points: 10
+  - id: ch07-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: A flaky experimental matrix leg may fail, but the other legs must finish. Which strategy setting controls
+      cancellation of other legs?
+    options:
+    - 'fail-fast: false'
+    - 'max-parallel: 1'
+    - 'include: []'
+    - 'cancel-in-progress: true'
+    correct: 'fail-fast: false'
+    explanation: fail-fast false prevents one failing matrix leg from canceling the others.
+    points: 10
+  - id: ch07-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: The team wants one extra Linux-only architecture combination without creating every OS/architecture
+      pair. Which matrix feature fits?
+    options:
+    - Add architecture as a normal axis
+    - Set fail-fast to false
+    - Remove the OS axis
+    - Add a specific combination with include
+    correct: Add a specific combination with include
+    explanation: A normal axis creates every pair; include can add a targeted combination.
+    points: 10
+    required_for_mastery: true
+  - id: ch07-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A matrix test failed on Windows only. The release job needs every required matrix leg to pass. Which
+      response preserves that gate?
+    options:
+    - Remove needs from release
+    - Ignore the failed leg because Linux passed
+    - Fix or explicitly exclude the unsupported combination after documenting why
+    - Set continue-on-error on the whole release job
+    correct: Fix or explicitly exclude the unsupported combination after documenting why
+    explanation: A failing required matrix leg should block release until its cause is fixed or its unsupported combination
+      is intentionally excluded.
+    points: 10
+    required_for_mastery: true

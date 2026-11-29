@@ -104,18 +104,21 @@ concepts:
   - "Use ${{ github.head_ref || github.run_id }} to isolate PRs from main branch runs"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Current Git Reference"
-  instructions: |
-    Use Git to inspect a sample branch name, then compare it with the full ref
-    GitHub provides in `${{ github.ref }}` (for example `refs/heads/main`).
-  command_hint: "git check-ref-format --branch main"
+- id: cmd-01
+  kind: decision
+  title: Serialize production deployment
+  instructions: Two production deployments overlap and modify the same environment. Which policy fits?
+  hint: Production changes should serialize safely.
   validation:
-    type: "command_output"
-    command: "git check-ref-format --branch main"
-    expected_contains: "main"
+    type: decision
+    options:
+    - Use a shared production concurrency group without canceling a running deployment
+    - Use a unique group per commit
+    - Enable cancel-in-progress for production
+    correct: Use a shared production concurrency group without canceling a running deployment
+    explanation: A shared group queues deployment runs; keeping active runs avoids interrupting partial
+      changes.
   points: 10
-
 scenarios:
 - id: "enable-pr-cancel-in-progress"
   title: "Cancel Outdated Pull Request Builds"
@@ -185,6 +188,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch15-q01"
+    difficulty: foundation
     question: "What is the primary advantage of setting 'cancel-in-progress: true'
       on pull request workflows?"
     options:
@@ -200,6 +204,7 @@ quiz:
 
   - type: "true_false"
     id: "ch15-q02"
+    difficulty: foundation
     question: "For production deployments, you should usually set 'cancel-in-progress:
       true'."
     correct: false
@@ -209,6 +214,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch15-q03"
+    difficulty: application
     question: "Which expression provides the PR branch name in pull_request events,
       falling back gracefully on pushes?"
     options:
@@ -221,9 +227,63 @@ quiz:
       while github.ref provides the ref on push events."
     points: 10
   - id: q-fill-cancel-in-progress
+    difficulty: application
     type: fill_yaml
     question: Fill in the boolean setting that cancels an already running build in the same group when a newer run arrives.
     yaml_template: "concurrency:\n  group: ${{ github.ref }}\n  __________: true\n"
     expected: cancel-in-progress
     explanation: "'cancel-in-progress: true' cancels an active run in the group. The default single pending slot replaces older pending runs even when this setting is false."
     points: 10
+  - id: ch15-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: Two PR updates start the same test workflow. The new run should supersede the old one. Which setting
+      fits?
+    options:
+    - 'continue-on-error: true'
+    - 'cancel-in-progress: true within a PR-specific concurrency group'
+    - A global group with cancel-in-progress false
+    - 'fail-fast: false'
+    correct: 'cancel-in-progress: true within a PR-specific concurrency group'
+    explanation: A PR-specific group cancels stale work for that PR without affecting others.
+    points: 10
+  - id: ch15-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: Two different PRs unexpectedly cancel each other. What is most likely wrong?
+    options:
+    - Their concurrency group key is identical
+    - They use different branches
+    - They have separate jobs
+    - They use a cache
+    correct: Their concurrency group key is identical
+    explanation: Only runs sharing a concurrency group affect each other.
+    points: 10
+  - id: ch15-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A production deployment must not overlap another deployment, but should not interrupt one already applying
+      changes. Which policy fits?
+    options:
+    - 'Use cancel-in-progress: true for production'
+    - Remove the concurrency group
+    - Use a matrix axis for the deployment
+    - 'Use one production concurrency group with cancel-in-progress: false'
+    correct: 'Use one production concurrency group with cancel-in-progress: false'
+    explanation: Queueing protects deployment state; canceling an active deployment can leave it incomplete.
+    points: 10
+    required_for_mastery: true
+  - id: ch15-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A workflow handles push and pull_request; its group uses only github.head_ref. What failure mode can
+      push runs have?
+    options:
+    - PR runs cannot use head_ref
+    - The workflow fails YAML parsing
+    - The head_ref value is empty on push, so unrelated push runs may share a group
+    - All push runs get a unique SHA automatically
+    correct: The head_ref value is empty on push, so unrelated push runs may share a group
+    explanation: Use a fallback such as github.ref for non-PR events.
+    points: 10
+    required_for_mastery: true

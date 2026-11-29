@@ -58,20 +58,22 @@ concepts:
   - "Integrates into pre-commit hooks and CI pipelines"
 
 command_practice:
-- id: "cmd-01"
-  title: "Verify Git Diff in Workspace"
-  instructions: |
-    Run `git diff` to inspect your working tree changes.
-
-    This is useful to verify exact YAML edits and indentation fixes before committing.
-  command_hint: "git diff"
+- id: cmd-01
+  kind: decision
+  title: Trace the first failure
+  instructions: Install passed, test failed with an assertion, and artifact upload was skipped. Which
+    failure should you investigate first?
+  hint: Find the earliest failing step, not the later symptom.
   validation:
-    type: "command_output"
-    command: "git diff"
-    expected_contains: "name: CI"
-    command_regex: 'git diff(?: -- .github/workflows/ci\.yml)?'
+    type: decision
+    options:
+    - The failing test assertion
+    - The skipped upload
+    - The successful install
+    correct: The failing test assertion
+    explanation: The test failure caused later steps to skip; diagnose the assertion before changing artifact
+      upload.
   points: 10
-
 scenarios:
 - id: "fix-step-definition"
   title: "Fix Invalid Step Definition"

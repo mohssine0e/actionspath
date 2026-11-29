@@ -108,19 +108,21 @@ concepts:
   - "Broadcast start and finish statuses to Slack or Discord webhooks"
 
 command_practice:
-- id: "cmd-01"
-  title: "Inspect Webhook Payload Formatting"
-  instructions: |
-    Inspect JSON formatting for webhook alerts.
-
-    This is useful so as to format alert payloads accepted by Slack and Discord incoming webhook endpoints.
-  command_hint: "echo '{\"text\": \"CI Status: Success\"}'"
+- id: cmd-01
+  kind: decision
+  title: Authorize a ChatOps command
+  instructions: A public issue_comment says /deploy. The bot checks only the command text. What gate is
+    missing?
+  hint: Any public commenter can supply text.
   validation:
-    type: "command_output"
-    command: "echo '{\"text\": \"CI Status: Success\"}'"
-    expected_contains: "CI Status"
+    type: decision
+    options:
+    - A cache key
+    - Authorize the actor and verify the target context before any privileged step
+    - A longer timeout
+    correct: Authorize the actor and verify the target context before any privileged step
+    explanation: Privileged ChatOps must verify who asked and what reviewed target is being deployed.
   points: 10
-
 scenarios:
 - id: "filter-pr-only-comments"
   title: "Restrict Comment Trigger Strictly to PRs"
@@ -200,6 +202,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch26-q01"
+    difficulty: foundation
     question: "Which event trigger is used to react to comments posted on pull requests
       and issues?"
     options:
@@ -214,6 +217,7 @@ quiz:
 
   - type: "true_false"
     id: "ch26-q02"
+    difficulty: foundation
     question: "A public issue_comment workflow needs a job-level authorization check before running privileged deployment steps."
     correct: true
     explanation: "External users can post comments on public repositories. A basic author_association filter helps, but privileged deployment also needs a current permission check and a protected target."
@@ -221,6 +225,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch26-q03"
+    difficulty: application
     question: "How do you distinguish whether an issue_comment event occurred on a
       PR versus a regular issue?"
     options:
@@ -233,6 +238,7 @@ quiz:
       when the comment belongs to a pull request."
     points: 10
   - id: q-fill-issue-comment-event
+    difficulty: application
     type: fill_yaml
     question: What event trigger activates when a user types a comment on an 
       issue or pull request?
@@ -241,3 +247,55 @@ quiz:
     explanation: "'issue_comment' triggers when comments are posted on issues or pull
       requests."
     points: 10
+  - id: ch26-progression-1
+    type: multiple_choice
+    difficulty: application
+    question: An issue_comment workflow treats every commenter as authorized to deploy. What is the immediate risk?
+    options:
+    - The workflow cannot parse YAML
+    - The runner must use a GPU
+    - An untrusted commenter can trigger a privileged operation
+    - The comment is too long
+    correct: An untrusted commenter can trigger a privileged operation
+    explanation: Privileged ChatOps commands need explicit actor and context authorization.
+    points: 10
+  - id: ch26-progression-2
+    type: multiple_choice
+    difficulty: application
+    question: The same comment event occurs on issues and pull requests. What event data distinguishes a PR comment?
+    options:
+    - The run uses ubuntu-latest
+    - The issue payload contains a pull_request field
+    - The comment text starts with a slash
+    - The actor is a maintainer
+    correct: The issue payload contains a pull_request field
+    explanation: The issue_comment event covers both; the issue's pull_request field marks PR conversation.
+    points: 10
+  - id: ch26-progression-3
+    type: multiple_choice
+    difficulty: transfer
+    question: A bot accepts /deploy from maintainers, but a fork PR modifies a script that the privileged bot checks
+      out and runs. What should change?
+    options:
+    - Keep privileged command execution on trusted code and verify actor and target
+    - Only rename /deploy
+    - Use continue-on-error
+    - Add a longer timeout
+    correct: Keep privileged command execution on trusted code and verify actor and target
+    explanation: Authorization alone is insufficient if untrusted PR code is executed with privileged credentials.
+    points: 10
+    required_for_mastery: true
+  - id: ch26-progression-4
+    type: multiple_choice
+    difficulty: transfer
+    question: A comment says /deploy prod on an unrelated issue. The bot must deploy only a reviewed PR commit. What
+      should it validate?
+    options:
+    - Only that the text contains /deploy
+    - Only the runner OS
+    - Only the issue title
+    - The command actor, PR context and exact approved commit before deployment
+    correct: The command actor, PR context and exact approved commit before deployment
+    explanation: A safe ChatOps gate binds permission, target and reviewed code to the requested action.
+    points: 10
+    required_for_mastery: true

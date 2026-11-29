@@ -161,14 +161,16 @@ def _validate_command_practice(practices: Any, filepath: Path) -> None:
             f"Chapter file {filepath}: 'command_practice' must be a list"
         )
 
-    required_fields = ["id", "title", "instructions", "command_hint", "validation", "points"]
-
     for i, practice in enumerate(practices):
         if not isinstance(practice, dict):
             raise ChapterValidationError(
                 f"Chapter file {filepath}: command_practice[{i}] must be a dictionary"
             )
 
+        decision = practice.get("kind") == "decision"
+        required_fields = ["id", "title", "instructions", "validation", "points"]
+        if not decision:
+            required_fields.append("command_hint")
         for field in required_fields:
             if field not in practice:
                 raise ChapterValidationError(
@@ -187,11 +189,23 @@ def _validate_command_practice(practices: Any, filepath: Path) -> None:
                 f"Chapter file {filepath}: command_practice[{i}].validation missing required field 'type'"
             )
 
-        valid_types = ["command_output", "resource_exists", "resource_state", "resource_state_stable"]
+        valid_types = (["decision"] if decision else
+                       ["command_output", "resource_exists", "resource_state", "resource_state_stable"])
         if validation["type"] not in valid_types:
             raise ChapterValidationError(
                 f"Chapter file {filepath}: command_practice[{i}].validation.type must be one of {valid_types}"
             )
+        if decision:
+            options = validation.get("options")
+            if (not isinstance(options, list) or len(options) < 2 or len(options) > 4
+                    or not all(isinstance(option, str) and option.strip() for option in options)
+                    or len(set(options)) != len(options)
+                    or validation.get("correct") not in options
+                    or not isinstance(validation.get("explanation"), str)
+                    or not validation["explanation"].strip()):
+                raise ChapterValidationError(
+                    f"Chapter file {filepath}: command_practice[{i}] has invalid decision options/answer/explanation"
+                )
 
 
 def _validate_scenarios(scenarios: Any, filepath: Path) -> None:

@@ -112,19 +112,21 @@ concepts:
   - "Quote boolean-like words when they must remain text across YAML parsers"
 
 command_practice:
-- id: "cmd-01"
-  title: "Check Current Git Branch"
-  instructions: |
-    Inspect your current workspace branch name.
-
-    This shows your local Git branch. A workflow's `github.ref_name` describes the ref that triggered that run; on a pull request it may be `<number>/merge` instead of your local branch name.
-  command_hint: "git branch --show-current"
+- id: cmd-01
+  kind: decision
+  title: Choose the right branch context
+  instructions: On a pull_request event, a label should show the contributor's source branch. Which value
+    fits?
+  hint: Pull requests have a source branch and a separate event ref.
   validation:
-    type: "command_output"
-    command: "git branch --show-current"
-    expected_contains: "main"
+    type: decision
+    options:
+    - github.ref_name
+    - github.sha
+    - github.head_ref
+    correct: github.head_ref
+    explanation: github.head_ref names the source branch for pull_request events.
   points: 10
-
 scenarios:
 - id: "fix-nested-expressions"
   title: "Fix Invalid Nested Expression Syntax"
@@ -192,6 +194,7 @@ quiz:
   questions:
   - type: "multiple_choice"
     id: "ch04-q01"
+    difficulty: foundation
     question: "Which context property returns the clean branch name without the 'refs/heads/'
       prefix?"
     options:
@@ -205,6 +208,7 @@ quiz:
 
   - type: "true_false"
     id: "ch04-q02"
+    difficulty: foundation
     question: "You can nest ${{ }} tags inside an existing ${{ }} expression block
       to reference variables."
     correct: false
@@ -213,6 +217,7 @@ quiz:
 
   - type: "multiple_choice"
     id: "ch04-q03"
+    difficulty: application
     question: "Which expression function checks if a string begins with a given prefix?"
     options:
     - "startsWith()"
@@ -225,10 +230,86 @@ quiz:
 
   - type: "fill_yaml"
     id: "ch04-q04"
+    difficulty: application
     question: "Fill in the missing context property to read the Git commit SHA:"
     yaml_template: |
       - name: Print Commit Hash
         run: echo "Commit is ${{ github.<BLANK> }}"
     expected: "sha"
     explanation: "github.sha resolves to the run's commit SHA. For a pull_request run, this is usually the merge commit rather than the PR head commit."
+    points: 10
+
+  - type: multiple_choice
+    id: ch04-pr-source-ref
+    difficulty: application
+    question: |
+      A pull request comes from branch `feature/login`. The workflow needs the
+      source branch name, not the run's merge ref. Which value should it read?
+    options:
+      - "github.head_ref"
+      - "github.ref_name"
+      - "github.sha"
+      - "runner.os"
+    correct: "github.head_ref"
+    hint: "A pull request has a source branch and a separate run ref."
+    explanation: |
+      github.head_ref names the source branch of a pull request. The run's
+      ref_name can refer to a pull request merge ref instead.
+    points: 10
+
+  - type: multiple_choice
+    id: ch04-full-ref-condition
+    difficulty: application
+    question: |
+      A job should deploy only when the run ref is the main branch. Which
+      condition compares the full ref without mixing it up with a short name?
+    options:
+      - "if: github.ref == 'refs/heads/main'"
+      - "if: github.ref == 'main'"
+      - "if: github.sha == 'main'"
+      - "if: runner.os == 'main'"
+    correct: "if: github.ref == 'refs/heads/main'"
+    hint: "github.ref includes the refs/heads/ prefix for a branch."
+    explanation: |
+      github.ref is the full run ref. Comparing it with refs/heads/main
+      checks that branch; comparing it with just main would not match.
+    points: 10
+
+  - type: multiple_choice
+    id: ch04-repair-nested-expression
+    difficulty: transfer
+    question: |
+      This step is invalid: `run: echo "${{ format('Commit {0}', ${{ github.sha }}) }}"`.
+      Which edit keeps the format call and repairs the expression?
+    options:
+      - "Use `${{ format('Commit {0}', github.sha) }}`."
+      - "Use `${{ format('Commit {0}', github.ref_name) }}`."
+      - "Remove the outer expression and keep `${{ github.sha }}` inside format."
+      - "Replace the format call with a literal `Commit {0}`."
+    correct: "Use `${{ format('Commit {0}', github.sha) }}`."
+    required_for_mastery: true
+    hint: "Inside one expression block, refer to context values directly."
+    explanation: |
+      An expression block cannot contain another expression block. Passing
+      github.sha directly to format keeps the intended commit value.
+    points: 10
+
+  - type: multiple_choice
+    id: ch04-pr-branch-transfer
+    difficulty: transfer
+    question: |
+      A workflow runs on pushes and pull requests. It must display the source
+      branch of a PR, but show the run ref name for a push. Which choice handles
+      the two event shapes?
+    options:
+      - "Use github.head_ref on PRs and github.ref_name on pushes."
+      - "Always use github.ref_name for both event types."
+      - "Always use github.head_ref for both event types."
+      - "Use github.sha as the branch name for both."
+    correct: "Use github.head_ref on PRs and github.ref_name on pushes."
+    required_for_mastery: true
+    hint: "The PR source branch and a push run ref come from different properties."
+    explanation: |
+      github.head_ref is the PR source branch. On a push, github.ref_name is
+      the short name of the run ref. A single property does not express both.
     points: 10
