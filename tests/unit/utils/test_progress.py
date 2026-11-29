@@ -15,7 +15,26 @@ from actionspath.utils.progress import (
     clear_progress,
     get_progress_dir,
     get_progress_file,
+    save_scenario_state,
 )
+
+
+def test_scenario_progress_drops_legacy_command_output(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    old = {"chapters": {"2": {"scenario_state": {
+        "current_index": 0, "current_scenario": {
+            "hints_used": 1,
+            "command_history": [{"command": "cat secret.txt", "output": "secret-value"}],
+        },
+    }}}}
+    progress_file.write_text(json.dumps(old))
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path):
+        with patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+            assert "command_history" not in load_progress()["chapters"]["2"]["scenario_state"]["current_scenario"]
+            save_scenario_state(2, 0, set(), 0, command_history=[{"output": "another-secret"}])
+    assert "secret-value" not in progress_file.read_text()
+    assert "another-secret" not in progress_file.read_text()
+    assert "secret-value" not in progress_file.with_suffix(".json.bak").read_text()
 
 
 def test_section_retry_keeps_previous_result(tmp_path):

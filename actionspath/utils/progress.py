@@ -35,6 +35,7 @@ def _valid_progress_shape(data: Any) -> bool:
 def _upgrade_progress(data: dict[str, Any]) -> dict[str, Any]:
     """Keep legacy completion history without inventing mastery evidence."""
     data.setdefault("chapters", {})
+    _remove_saved_command_history(data)
     if data.get("schema_version", 1) >= SCHEMA_VERSION:
         return data
     for chapter in data.get("chapters", {}).values():
@@ -46,6 +47,16 @@ def _upgrade_progress(data: dict[str, Any]) -> dict[str, Any]:
             chapter.setdefault("finished", True)
     data["schema_version"] = SCHEMA_VERSION
     return data
+
+
+def _remove_saved_command_history(data: dict[str, Any]) -> None:
+    """Discard legacy scenario command text/output from loaded progress."""
+    for chapter in data.get("chapters", {}).values():
+        state = chapter.get("scenario_state")
+        if isinstance(state, dict):
+            current = state.get("current_scenario")
+            if isinstance(current, dict):
+                current.pop("command_history", None)
 
 
 def get_progress_dir() -> Path:
@@ -74,10 +85,11 @@ def _write_progress(data: dict[str, Any]) -> None:
             except (json.JSONDecodeError, OSError, UnicodeError):
                 previous = None
             if _valid_progress_shape(previous):
+                _remove_saved_command_history(previous)
                 backup_fd, backup_temp = tempfile.mkstemp(prefix=".progress-backup-", suffix=".tmp", dir=progress_file.parent)
                 try:
-                    with os.fdopen(backup_fd, "wb") as stream:
-                        stream.write(progress_file.read_bytes())
+                    with os.fdopen(backup_fd, "w", encoding="utf-8") as stream:
+                        json.dump(previous, stream, indent=2)
                         stream.flush()
                         os.fsync(stream.fileno())
                     os.replace(backup_temp, progress_file.with_suffix(".json.bak"))
@@ -493,7 +505,7 @@ def save_scenario_state(
         total_points: Points accumulated in scenarios section.
         hints_used: Number of static hints used in current scenario.
         ai_hints_used: Number of AI hints used in current scenario.
-        command_history: List of command dicts for current scenario.
+        command_history: Deprecated; ignored so local command output is not saved.
     """
     progress_dir = get_progress_dir()
     progress_dir.mkdir(parents=True, exist_ok=True)
@@ -514,7 +526,6 @@ def save_scenario_state(
         "current_scenario": {
             "hints_used": hints_used,
             "ai_hints_used": ai_hints_used,
-            "command_history": command_history or [],
         },
     }
 
@@ -533,7 +544,7 @@ def load_scenario_state(chapter: int) -> dict[str, Any] | None:
         - current_index: int
         - completed: list[int]
         - total_points: int
-        - current_scenario: dict with hints_used, ai_hints_used, command_history
+        - current_scenario: dict with hints_used and ai_hints_used
         Or None if no saved state.
     """
     progress = load_progress()
