@@ -107,9 +107,9 @@ The V1 carryovers are verified as of 2026-11-28: Chapters 4–30 received a fact
 
 ### Immediate work queue
 
-1. **V2-01:** Complete state and path regression coverage and review command execution boundaries. The Chapter 1 live terminal resize check passed; keep CLI routes and saved progress compatible.
-2. **V2-02:** Map learning objectives and weak practices to the existing content IDs before adding new exercise types.
-3. **Gate B pilot:** Author one Chapter 2 dependency prediction and one Chapter 3 log diagnosis exercise. Each needs a learning objective, worked explanation, known-good answer, plausible wrong answer, valid alternative where applicable, and deterministic feedback. Use compatibility adapters only where the pilot needs them.
+1. **Gate B learner trial:** Run Chapters 2 and 3 through the normal CLI, including one wrong answer on each new pilot question. Record whether the explanation, answer format and feedback make sense without reading the source. Automated learner-route tests pass, but a human learning trial has not happened.
+2. **V2-02:** Use [the curriculum audit](docs/V2_CURRICULUM_AUDIT.md) to replace the unrelated Chapter 2 practice first, preserving its `cmd-01` ID and normal section order. Expand to other chapters after trial feedback and objective/quiz/lab mapping.
+3. **V2-01:** Review opt-in AI data sent to the provider and the remaining execution isolation decision. Run macOS/Windows and broader terminal-resize checks when those environments are available. Linux Python 3.12/3.13 regressions pass.
 
 ### Repository audit checklist
 
