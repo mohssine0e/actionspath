@@ -4,7 +4,12 @@ from dataclasses import dataclass
 import time
 import subprocess
 import re
+import sys
 import typer
+from prompt_toolkit import PromptSession
+from prompt_toolkit.history import InMemoryHistory
+from prompt_toolkit.input.defaults import create_input
+from prompt_toolkit.output.defaults import create_output
 from rich.panel import Panel
 from rich.text import Text
 
@@ -192,10 +197,46 @@ def get_user_input() -> str:
         return "q"
 
 
-def get_command_input() -> str:
-    """Get command input from user with $ prompt."""
+_recent_commands: list[str] = []
+
+
+def _read_command_prompt(message: str, history: InMemoryHistory) -> str:
+    """Edit a command on the available terminal; preserve piped input fallback."""
+    if any(stream is not None and stream.isatty()
+           for stream in (sys.stdin, sys.stdout, sys.stderr)):
+        return PromptSession(
+            history=history,
+            input=create_input(always_prefer_tty=True),
+            output=create_output(always_prefer_tty=True),
+        ).prompt(message)
     try:
-        return input("$ ").strip()
+        with open("/dev/tty", "r+", encoding="utf-8") as terminal:
+            return PromptSession(
+                history=history,
+                input=create_input(stdin=terminal),
+                output=create_output(stdout=terminal),
+            ).prompt(message)
+    except OSError:
+        return input(message)
+
+
+def get_command_input(preview_commands: list[str] | None = None) -> str:
+    """Read an editable command; Up/Down cycles recent and suggested commands."""
+    try:
+        history = InMemoryHistory()
+        for command in _recent_commands[-20:]:
+            history.append_string(command)
+        for command in reversed(preview_commands or []):
+            if command and "\n" not in command:
+                history.append_string(command)
+        command = _read_command_prompt("$ ", history).strip()
+        if command and command.lower() not in {
+            "q", "quit", "s", "skip", "n", "next", "p", "prev", "previous",
+            "h", "hint", "v", "verify", "?", "e", "edit", "d", "diff", "r", "reset",
+        }:
+            _recent_commands.append(command)
+            del _recent_commands[:-20]
+        return command
     except (EOFError, KeyboardInterrupt):
         return "q"
 
@@ -858,7 +899,7 @@ def interactive_practice(
             except (EOFError, KeyboardInterrupt):
                 user_command = "q"
         else:
-            user_command = get_command_input()
+            user_command = get_command_input([hint] if hint else None)
 
         # Handle special inputs
         if user_command.lower() in (("q", "quit", "exit", "back") if decision else
@@ -1235,6 +1276,8 @@ def interactive_scenarios(
                 console.print("[warning]Saved hints restored, but the workspace file was missing; the starter file was recreated.[/warning]")
             resumed_scenario_state = None  # Only restore once
 
+        preview_commands: list[str] = []
+
         # Main scenario loop
         while True:
             # Show unified action toolbar
@@ -1245,7 +1288,7 @@ def interactive_scenarios(
             render_scenario_navigation_help(
                 current_index + 1, total, hints_used, total_hints, console, show_ai=show_ai
             )
-            user_input = get_command_input()
+            user_input = get_command_input(preview_commands)
 
             # Handle navigation and editor keys
             if user_input.lower() in ("e", "edit"):
@@ -1436,6 +1479,7 @@ def interactive_scenarios(
                     console.print()
                     console.print(f"[info]🤖 AI Hint:[/info] {ai_hint.hint_text}")
                     if ai_hint.suggested_commands:
+                        preview_commands = ai_hint.suggested_commands[:3]
                         console.print()
                         console.print("[hint]Try these commands:[/hint]")
                         for cmd in ai_hint.suggested_commands[:3]:

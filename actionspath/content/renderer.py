@@ -969,6 +969,7 @@ def render_command_prompt(
 
     console.print()
     console.print("[info]Enter your command ('hint' for a clue, 'solution' for an example, 's' skips, 'q' quits):[/info]")
+    console.print("[dim]↑/↓ browse suggested and recent commands; ←/→ move the cursor.[/dim]")
 
 
 # =============================================================================
