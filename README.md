@@ -17,7 +17,7 @@ Missed quiz questions enter a review queue for later recall. Quizzes include mul
 ## Install and start
 
 ```bash
-uv tool install https://github.com/mohssine0e/actionspath/releases/download/v0.3.0/actionspath-0.3.0-py3-none-any.whl
+uv tool install https://github.com/mohssine0e/actionspath/releases/download/v0.3.1/actionspath-0.3.1-py3-none-any.whl
 actionspath doctor
 actionspath start 0
 ```
@@ -34,6 +34,12 @@ uv run actionspath
 Chapter 0 is optional. Run `actionspath start 1` to begin the core course.
 For a later release, install its wheel URL with `uv tool install --force`.
 Progress stays in `~/.actionspath` when the tool is updated.
+
+To retry a skipped scenario, open `actionspath`, choose **Browse chapters**, then enter
+`r 2` for Chapter 2 (or `r <chapter>` for another chapter). Choose a listed
+scenario. Solving or leaving it returns to the retry list, and `q` returns to
+the chapter browser. This does not advance the lesson or award XP.
+If no skips were tracked, the same menu lets you replay any scenario.
 
 ## Commands
 

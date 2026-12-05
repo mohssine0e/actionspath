@@ -1,6 +1,6 @@
 [project]
 name = "actionspath"
-version = "0.3.0"
+version = "0.3.1"
 description = "Interactive CLI application for learning CI/CD and GitHub Actions"
 readme = "README.md"
 license = {text = "Apache-2.0"}

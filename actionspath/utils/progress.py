@@ -580,6 +580,9 @@ def resolve_scenario_state(
     else:
         completed = {i for i in state.get("completed", [])
                      if type(i) is int and 0 <= i < total}
+    completed |= {i for i, item_id in enumerate(scenario_ids)
+                  if isinstance((metrics or {}).get(item_id), dict)
+                  and (metrics or {})[item_id].get("passed")}
 
     if isinstance(state.get("skipped_ids"), list):
         skipped_ids = set(state["skipped_ids"]) & set(scenario_ids)
@@ -587,6 +590,8 @@ def resolve_scenario_state(
         skipped_ids = {item_id for item_id, item in (metrics or {}).items()
                        if isinstance(item, dict) and item.get("skipped") and not item.get("passed")}
     skipped_ids -= {scenario_ids[i] for i in completed}
+    skipped_ids -= {item_id for item_id, item in (metrics or {}).items()
+                    if isinstance(item, dict) and item.get("passed")}
 
     current_id = state.get("current_id")
     if "current_id" in state:

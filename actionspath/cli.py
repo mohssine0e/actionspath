@@ -1119,6 +1119,7 @@ def interactive_scenarios(
     chapter_num: int,
     scenarios: list[dict],
     chapter_meta: dict,
+    review_only: bool = False,
 ) -> str:
     """Run interactive debugging scenarios.
 
@@ -1140,7 +1141,7 @@ def interactive_scenarios(
     total_points = 0
 
     scenario_ids = [str(scenario.get("id") or f"index:{i}") for i, scenario in enumerate(scenarios)]
-    saved_state = load_scenario_state(chapter_num)
+    saved_state = None if review_only else load_scenario_state(chapter_num)
     chapter_progress = load_progress().get("chapters", {}).get(str(chapter_num), {})
     current_index, completed, skipped_ids, total_points, resumed_scenario_state = resolve_scenario_state(
         saved_state, scenario_ids, chapter_progress.get("scenario_metrics", {})
@@ -1149,13 +1150,15 @@ def interactive_scenarios(
         seed_section_points(chapter_num, "scenarios", total_points)
 
     def persist_scenario(**kwargs) -> None:
-        save_scenario_state(**kwargs, scenario_ids=scenario_ids, skipped_ids=skipped_ids)
+        if not review_only:
+            save_scenario_state(**kwargs, scenario_ids=scenario_ids, skipped_ids=skipped_ids)
 
     # Create scenario engine
     engine = create_scenario_engine(enable_ai=True)
 
     # Set active session
-    set_active_session(chapter_num, "scenarios")
+    if not review_only:
+        set_active_session(chapter_num, "scenarios")
 
     # Get content counts for time estimation
     content_counts = get_chapter_content_counts(chapter_num)
@@ -1172,6 +1175,9 @@ def interactive_scenarios(
         )
 
         scenario = scenarios[current_index]
+        if review_only:
+            scenario = {**scenario, "points": 0}
+            console.print("[hint]Retry mode: leaving returns to the skipped list. Your chapter position and XP stay the same.[/hint]")
 
         # Check if already completed
         if current_index in completed:
@@ -1205,6 +1211,7 @@ def interactive_scenarios(
                 if choice in {"q", "quit"}:
                     persist_scenario(chapter=chapter_num, current_index=current_index,
                                      completed=completed, total_points=total_points)
+                    engine.cleanup()
                     return "quit"
                 continue
 
@@ -1316,6 +1323,7 @@ def interactive_scenarios(
                     ai_hints_used=engine.current_context.hint_manager.ai_hints_used if engine.current_context else 0,
                     command_history=engine.get_command_history_for_persistence(),
                 )
+                engine.cleanup()
                 return "quit"
 
             if user_input.lower() in ("s", "skip"):
@@ -1465,12 +1473,12 @@ def interactive_scenarios(
                 )
 
     # Section navigation and mastery are recorded by run_chapter.
-    if len(completed) == total:
+    if not review_only and len(completed) == total:
         clear_scenario_state(chapter_num)
 
     console.print()
     console.print(f"[info]Scenarios solved: {len(completed)}/{total}[/info]")
-    if total_points > 0:
+    if total_points > 0 and not review_only:
         console.print(f"[points]Total: {total_points} points[/points]")
 
         # Update gamification
@@ -1489,9 +1497,61 @@ def interactive_scenarios(
             )
             _handle_share_prompt(level_up["level"], level_up["name"], console)
 
-    input("\nPress Enter to continue...")
+    if not review_only:
+        input("\nPress Enter to continue...")
 
     return "passed" if len(completed) == total else "skipped"
+
+
+def retry_skipped_scenarios(chapter_num: int) -> None:
+    """Retry skipped scenarios without advancing the chapter route."""
+    console = get_console()
+    chapter = load_chapter(chapter_num)
+    scenarios = chapter.get("scenarios", [])
+    chapter_meta = chapter.get("chapter", {})
+    record = load_progress().get("chapters", {}).get(str(chapter_num), {})
+    initial_metrics = record.get("scenario_metrics", {})
+    untracked_replay = bool(record.get("scenarios_completed")) and not any(
+        item.get("skipped") and not item.get("passed")
+        for item in initial_metrics.values() if isinstance(item, dict)
+    )
+    while True:
+        metrics = load_progress().get("chapters", {}).get(str(chapter_num), {}).get("scenario_metrics", {})
+        tracked = [scenario for scenario in scenarios if (
+            metrics.get(scenario.get("id"), {}).get("skipped")
+            and not metrics.get(scenario.get("id"), {}).get("passed")
+        )]
+        skipped = scenarios if untracked_replay else tracked
+        clear_screen()
+        console.print(f"[info]Chapter {chapter_num}: {'revisit scenarios' if untracked_replay else 'skipped scenarios'}[/info]")
+        if not skipped:
+            console.print("[success]No skipped scenarios left.[/success]")
+            input("\nPress Enter to return to chapters...")
+            return
+        if untracked_replay:
+            console.print("[hint]No tracked skips. Choose any scenario to revisit.[/hint]")
+        for index, scenario in enumerate(skipped, 1):
+            console.print(f"  [info]\\[{index}][/info] {scenario.get('title', scenario.get('id', 'Scenario'))}")
+        console.print("[hint]Choose a scenario, or q to return to chapters. Retries do not advance the lesson or award XP.[/hint]")
+        try:
+            choice = input("> ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            return
+        if choice in {"q", ""}:
+            return
+        if choice.isdigit() and 1 <= int(choice) <= len(skipped):
+            result = interactive_scenarios(chapter_num, [skipped[int(choice) - 1]], chapter_meta, review_only=True)
+            if result == "passed":
+                latest = load_progress().get("chapters", {}).get(str(chapter_num), {}).get("scenario_metrics", {})
+                if all(latest.get(item.get("id"), {}).get("passed") for item in scenarios):
+                    save_section_result(chapter_num, "scenarios", "passed", total_items=len(scenarios),
+                                        first_try_correct=sum(bool(item.get("first_try_passed")) for item in latest.values()),
+                                        retries=sum(max(0, item.get("attempts", 0) - 1) for item in latest.values()),
+                                        hints_used=sum(item.get("hints_used", 0) + item.get("ai_hints_used", 0)
+                                                       for item in latest.values()), skipped_items=[])
+        else:
+            console.print("[warning]Choose a listed number.[/warning]")
+            input("Press Enter...")
 
 
 @dataclass(frozen=True)
@@ -2399,6 +2459,7 @@ def browse_chapters():
         chapters = get_available_chapters()
         modules = load_modules()
         chapter_titles = get_chapter_titles()
+        records = load_progress().get("chapters", {})
 
         if not chapters:
             console.print("[warning]No chapters found.[/warning]")
@@ -2458,7 +2519,11 @@ def browse_chapters():
                 else:
                     status = " "
 
-                console.print(f"    {status} [info]\\[{ch_num}][/info] {title}")
+                metrics = records.get(str(ch_num), {}).get("scenario_metrics", {})
+                skipped_count = sum(bool(item.get("skipped") and not item.get("passed"))
+                                    for item in metrics.values() if isinstance(item, dict))
+                retry_label = f" [warning]({skipped_count} skipped · r {ch_num})[/warning]" if skipped_count else ""
+                console.print(f"    {status} [info]\\[{ch_num}][/info] {title}{retry_label}")
 
             # Boss Lab indicator for this module
             try:
@@ -2472,7 +2537,7 @@ def browse_chapters():
 
             console.print()
 
-        console.print("[hint]Enter chapter number or 'lab <1-6>' (or 'q' to go back):[/hint]")
+        console.print("[hint]Enter chapter number, 'r <chapter>' to retry skipped scenarios, or 'q' to go back:[/hint]")
 
         try:
             user_input = input("> ").strip().lower()
@@ -2481,6 +2546,15 @@ def browse_chapters():
 
         if user_input == "q" or user_input == "":
             return
+
+        if user_input.startswith("r "):
+            chapter_text = user_input[2:].strip()
+            if chapter_text.isdigit() and int(chapter_text) in chapters:
+                retry_skipped_scenarios(int(chapter_text))
+                continue
+            console.print("[warning]Choose a listed chapter number.[/warning]")
+            input("Press Enter...")
+            continue
 
         if user_input.startswith("lab") or user_input.startswith("l"):
             parts = user_input.replace("lab", "").replace("l", "").strip()
