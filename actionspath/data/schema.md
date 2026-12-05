@@ -99,3 +99,5 @@ A boss lab has one `lab` mapping containing `module`, `id`, `title`, `badge`, `b
 4. Give every quiz question an explanation and a stable ID. Include delayed review for likely misconceptions.
 5. Run `python -m actionspath.content.quality` and the test suite.
 6. Say clearly when a local static check has not run a workflow on GitHub.
+7. On the first use of an unfamiliar name or syntax, identify what each part names, where it comes from, and what it does. For example, distinguish the `actions/checkout` action repository from the project repository it checks out; do not treat owner or repository names as reserved YAML words.
+8. Reinforce a likely mix-up with one decision or prediction task and feedback that explains the distinction.

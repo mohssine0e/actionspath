@@ -17,7 +17,7 @@ concepts:
     **The golden boundary rule:**
     Everything you do with `git add` and `git commit` stays strictly on your laptop. GitHub has no idea your changes exist, and **GitHub Actions cannot run on code that only exists locally**.
 
-    Running `git push origin <branch>` transfers your local commits to GitHub. A workflow configured for that push event can then run.
+    Running `git push origin <branch>` transfers your local commits to GitHub. Here, `origin` is the usual name for the remote repository on GitHub, and `<branch>` is the branch you want to send. A workflow configured for that push event can then run.
 
     **Key mental model:**
     - `Local (Laptop)`: Private sandbox for editing, testing, and staging. Zero CI execution.
@@ -65,7 +65,7 @@ concepts:
     3. Open a Pull Request on GitHub comparing `feature-login` against `main`.
 
     **The CI/CD Verification Gate:**
-    Opening a Pull Request can trigger a workflow configured for `pull_request`. A job may run on a GitHub-hosted runner or a self-hosted runner. With its default settings, `actions/checkout` checks out the PR merge ref, so CI can test how the proposed change combines with the target branch.
+    Opening a Pull Request can trigger a workflow configured for `pull_request`. A job may run on a GitHub-hosted runner or a self-hosted runner. A job does not automatically put your repository files in its workspace. The commonly used `actions/checkout` action puts those files there. With its default settings on a PR run, it checks out the PR merge ref, so CI can test how the proposed change combines with the target branch. Chapter 1 explains how a workflow calls this action.
     - **Green Check (Pass)**: The configured checks passed. Review is still needed; a green check does not prove that the code is safe in every situation.
     - **Red Cross (Fail)**: A check failed. Merging is blocked when that check is required by branch protection or a ruleset.
   key_points:

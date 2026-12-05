@@ -24,6 +24,8 @@ concepts:
     YAML originally stood for *"Yet Another Markup Language"*, but was later redefined as the recursive acronym *"YAML Ain't Markup Language"*. This distinction emphasizes that YAML is built specifically for **data serialization** (hierarchical pipelines, keys, and values), not document formatting like HTML or XML.
 
     **Key insight:** Workflows are version-controlled alongside your application code.
+
+    In the workflow diagram below, `actions/checkout@v4` is a reusable action step. It copies your repository's files into the runner's workspace so later steps can build or test them. The `actions` and `checkout` parts name a GitHub organization and its action repository; they are not YAML keywords. You will unpack the full reference in Chapter 3.
   key_points:
   - "GitHub Actions automates building, testing, and deploying code"
   - "Workflow files must live inside .github/workflows/"
@@ -104,7 +106,7 @@ concepts:
 
     1. **Jobs**: Units of execution. Independent jobs can run in **parallel** when runners are available.
     2. **Runners (`runs-on`)**: The operating system VM or container executing the job (e.g. `ubuntu-latest`, `windows-latest`, `macos-latest`).
-    3. **Steps**: Sequential tasks inside a job. A step can execute a shell command (`run`) or call a community action (`uses`).
+    3. **Steps**: Sequential tasks inside a job. `run: npm test` executes a shell command; `uses: actions/checkout@v4` calls a reusable action. GitHub-owned and third-party actions both use `uses`.
   key_points:
   - "Jobs run in parallel unless dependencies are configured"
   - "Jobs with steps use runs-on; a job calling a reusable workflow uses jobs.<id>.uses instead"
@@ -139,6 +141,20 @@ command_practice:
     - Test always waits for build
     correct: They are eligible to run independently
     explanation: Jobs without a dependency can run independently on separate workspaces.
+  points: 10
+- id: cmd-03
+  kind: decision
+  title: Choose run or uses
+  instructions: 'A step must download your project files before `npm test` runs. Which step calls the existing checkout action?'
+  hint: "`uses` calls an action; `run` executes a shell command."
+  validation:
+    type: decision
+    options:
+    - 'uses: actions/checkout@v4'
+    - 'run: actions/checkout@v4'
+    - 'run: npm test'
+    correct: 'uses: actions/checkout@v4'
+    explanation: '`uses` selects a reusable action. The checkout action puts the project files in the runner workspace; `run` is for shell commands.'
   points: 10
 scenarios:
 - id: "fix-missing-trigger"

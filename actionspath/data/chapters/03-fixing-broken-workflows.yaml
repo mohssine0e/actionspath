@@ -24,7 +24,18 @@ concepts:
 
 - title: "Action Version Pinning and Security"
   content: |
-    Reference external actions as `owner/repo@ref`; local actions use a relative path such as `./.github/actions/setup-env` without an `@ref`:
+    A step with `uses:` runs a reusable **action**. A common remote action reference has three parts: `owner/repo@ref`.
+
+    Read `uses: actions/checkout@v4` from left to right:
+    - `actions` is the actual GitHub-owned organization name. It is **not** a reserved word; another action might be owned by `docker` or another user or organization.
+    - `checkout` is the name of a repository in that organization: [github.com/actions/checkout](https://github.com/actions/checkout). It contains the action's code. It is **not** a special YAML command.
+    - `@v4` selects a version tag in **that action repository**. The `@ref` part can also be a branch or a full commit SHA. It does not select a branch in *your* project.
+
+    What does this particular action do? By default, it checks out **your workflow's repository** into the runner's workspace. That makes files such as `package.json` or `src/` available to later `run:` steps. The action's source repository (`actions/checkout`) and your project repository are two different repositories.
+
+    For example, `uses: docker/login-action@v3` follows the same pattern: `docker` is the owner, `login-action` is the action repository, and `v3` is its version tag. For an action stored in your own repository, a local path such as `./.github/actions/setup-env` can be used without `@ref` after your repository has been checked out.
+
+    Here are three ways to select the remote checkout action's code. `v4` is a course example; consult the action's repository when choosing a version for a new workflow:
 
     ```yaml
     # Branch reference (mutable - NOT recommended for production)
@@ -37,27 +48,45 @@ concepts:
     - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11
     ```
 
-    A full commit SHA is immutable. Major version tags are convenient but can move when an action author publishes an update.
+    A full commit SHA identifies one immutable commit. Major version tags are convenient but can move when an action author publishes an update. These references select the **action code**; they do not change which project files `checkout` fetches unless you configure the action's inputs.
   key_points:
-  - "The 'uses' keyword references reusable actions in the format owner/repo@ref"
+  - "In actions/checkout@v4, actions is GitHub's organization, checkout is its action repository, and v4 is a tag in that repository"
+  - "The checkout action normally fetches the workflow's project repository into the runner workspace"
+  - "The 'uses' keyword references remote reusable actions in the format owner/repo@ref"
   - "Full commit SHAs give immutable action references; major tags may change"
   - "Unpinned actions can cause unexpected build breaks and supply-chain vulnerabilities"
 
 - title: "Static Analysis with actionlint"
   content: |
-    Rather than pushing dozens of commits to GitHub just to find out a workflow has a typo, you can lint workflows locally using `actionlint`.
+    **Linting** means checking a file for likely errors without running the workflow. Rather than pushing dozens of commits to GitHub just to find out a workflow has a typo, you can lint workflows locally using `actionlint`.
 
     `actionlint` checks:
     - GitHub Actions expression syntax (`${{ ... }}`)
     - Missing or mistyped runner labels
     - Action inputs and environment variables
     - Deprecated syntax and permissions
+
+    This is a static check: a clean `actionlint` result does not prove that a remote action runs successfully or that your tests pass on GitHub.
   key_points:
   - "actionlint provides instant local verification for GitHub Actions workflows"
   - "Catches syntax and expression errors before pushing to GitHub"
   - "Integrates into pre-commit hooks and CI pipelines"
 
 command_practice:
+- id: cmd-00
+  kind: decision
+  title: Decode an action reference
+  instructions: 'In `uses: actions/checkout@v4`, which repository contains the action code, and which repository does checkout normally put in the runner workspace?'
+  hint: The reference selects code to run; the checkout action then fetches project files.
+  validation:
+    type: decision
+    options:
+    - The action code is in actions/checkout; checkout normally fetches the workflow's project repository.
+    - The action code is in the workflow's project; checkout normally fetches actions/checkout.
+    - Both are always the actions/checkout repository.
+    correct: The action code is in actions/checkout; checkout normally fetches the workflow's project repository.
+    explanation: The owner/repo part identifies the action to run. The checkout action's default target is the repository running the workflow.
+  points: 10
 - id: cmd-01
   kind: decision
   title: Trace the first failure
@@ -128,6 +157,19 @@ scenarios:
 
 quiz:
   questions:
+  - type: "multiple_choice"
+    id: "ch03-action-reference-parts"
+    difficulty: foundation
+    hint: "Separate the action's owner and repository from the version after @."
+    question: "What do `actions`, `checkout`, and `v4` mean in `uses: actions/checkout@v4`?"
+    options:
+    - "A GitHub-owned organization, its checkout action repository, and a version tag in that repository."
+    - "Three reserved GitHub Actions YAML keywords."
+    - "Your repository owner, your project branch, and the runner version."
+    - "A shell command, a local directory, and the workflow file version."
+    correct: "A GitHub-owned organization, its checkout action repository, and a version tag in that repository."
+    explanation: "The reference chooses action code from the GitHub-owned actions/checkout repository at its v4 tag. The action then normally fetches your project files into the runner workspace."
+    points: 10
   - type: "true_false"
     id: "ch03-q01"
     difficulty: foundation

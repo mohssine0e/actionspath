@@ -61,6 +61,8 @@ concepts:
   content: |
     The `needs` keyword defines dependencies between jobs, turning your pipeline into a **Directed Acyclic Graph (DAG)**.
 
+    "Directed" means the arrows have an order: `deploy` waits for `build`, not the other way around. "Acyclic" means the arrows cannot form a loop: two jobs cannot each wait for the other.
+
     **Single Dependency:**
     ```yaml
     jobs:
