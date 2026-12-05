@@ -16,7 +16,54 @@ from actionspath.utils.progress import (
     get_progress_dir,
     get_progress_file,
     save_scenario_state,
+    load_scenario_state,
+    resolve_scenario_state,
+    seed_section_points,
+    record_section_points,
+    mark_section_completed,
 )
+
+
+def test_finished_legacy_skip_checkpoint_reopens_first_skipped_scenario(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path), \
+         patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+        for item_id in ("first", "second"):
+            record_scenario_attempt(2, item_id, skipped=True)
+        save_scenario_state(2, 2, set(), 0)
+        state = load_scenario_state(2)
+        metrics = load_progress()["chapters"]["2"]["scenario_metrics"]
+        assert resolve_scenario_state(state, ["first", "second"], metrics)[:4] == (
+            0, set(), {"first", "second"}, 0
+        )
+
+
+def test_scenario_checkpoint_uses_ids_and_visits_inserted_items(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path), \
+         patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+        save_scenario_state(2, 2, {0}, 10, scenario_ids=["first", "skipped", "current"],
+                            skipped_ids={"skipped"})
+        state = load_scenario_state(2)
+        assert resolve_scenario_state(state, ["first", "new", "skipped", "current"])[:4] == (
+            1, {0}, {"skipped"}, 10
+        )
+        assert resolve_scenario_state(state, ["first", "skipped", "current"])[:4] == (
+            2, {0}, {"skipped"}, 10
+        )
+
+
+def test_repaired_scenario_clears_skip_and_section_points_are_idempotent(tmp_path):
+    progress_file = tmp_path / "progress.json"
+    with patch("actionspath.utils.progress.get_progress_dir", return_value=tmp_path), \
+         patch("actionspath.utils.progress.get_progress_file", return_value=progress_file):
+        record_scenario_attempt(2, "repair", skipped=True)
+        record_scenario_attempt(2, "repair", passed=True)
+        assert load_progress()["chapters"]["2"]["scenario_metrics"]["repair"]["skipped"] is False
+        mark_section_completed(2, "scenarios")
+        seed_section_points(2, "scenarios", 5)
+        assert record_section_points(2, "scenarios", 10) == 5
+        assert record_section_points(2, "scenarios", 10) == 0
 
 
 def test_scenario_progress_drops_legacy_command_output(tmp_path):

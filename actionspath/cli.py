@@ -67,7 +67,10 @@ from actionspath.utils import (
     mark_section_completed,
     save_scenario_state,
     load_scenario_state,
+    resolve_scenario_state,
     clear_scenario_state,
+    seed_section_points,
+    record_section_points,
     save_quiz_state,
     load_quiz_state,
     clear_quiz_state,
@@ -761,12 +764,39 @@ def interactive_practice(
         attempts = prior.get("attempts", {})
         hints_used = prior.get("hints", {})
         skipped = set(prior.get("skipped", []))
-        if current_index in completed:
+        if current_index in completed and len(completed | skipped) < total:
             current_index = next((i for i in range(total) if i not in completed), current_index)
+        seed_section_points(chapter_num, "practice", total_points)
 
     def persist_practice(index: int | None = None) -> None:
         save_practice_state(chapter_num, current_index if index is None else index, completed,
                             total_points, attempts, hints_used, skipped)
+
+    def finish_practice() -> str:
+        all_completed = len(completed) == total
+        console.print("\n[success]All practices completed![/success]" if all_completed else
+                      "\n[success]Practice section finished![/success]")
+        console.print(f"[points]Total: {total_points} points[/points]")
+
+        if total_points > 0:
+            new_points = record_section_points(chapter_num, "practice", total_points)
+            gamification_result = update_gamification_data(new_points) if new_points else {}
+            if gamification_result.get("level_up"):
+                input("\nPress Enter to continue...")
+                clear_screen()
+                print_banner()
+                level_up = gamification_result["level_up"]
+                render_level_up_celebration(
+                    level_up["level"], level_up["name"], level_up["total_score"], console,
+                )
+                _handle_share_prompt(level_up["level"], level_up["name"], console)
+
+        clear_practice_state(chapter_num)
+        return "passed" if all_completed else "skipped"
+
+    # A saved final answer may have been completed before the section could advance.
+    if prior and current_index in completed and len(completed | skipped) == total:
+        return finish_practice()
 
     # Set active session
     set_active_session(chapter_num, "practice")
@@ -849,7 +879,7 @@ def interactive_practice(
                     console.print(f"\n[hint]Skipping remaining practice(s). No points awarded for skipped items.[/hint]")
                     input("\nPress Enter...")
                 persist_practice()
-                return "skipped" if len(completed) < total else "passed"
+                return finish_practice()
             continue
 
         if user_command.lower() in ("p", "prev", "previous"):
@@ -1007,34 +1037,9 @@ def interactive_practice(
             persist_practice(current_index + 1 if current_index < total - 1 else current_index)
 
             if current_index < total - 1:
-                console.print("\n[hint]Press Enter to continue...[/hint]")
-                input()
                 current_index += 1
-            elif len(completed) == total:
-                console.print("\n[success]All practices completed![/success]")
-                console.print(f"[points]Total: {total_points} points[/points]")
-
-                # Update gamification
-                if total_points > 0:
-                    gamification_result = update_gamification_data(total_points)
-                    if gamification_result.get("level_up"):
-                        input("\nPress Enter to continue...")
-                        clear_screen()
-                        print_banner()
-                        level_up = gamification_result["level_up"]
-                        render_level_up_celebration(
-                            level_up["level"],
-                            level_up["name"],
-                            level_up["total_score"],
-                            console,
-                        )
-                        _handle_share_prompt(level_up["level"], level_up["name"], console)
-
-                input("\nPress Enter to continue...")
-                clear_practice_state(chapter_num)
-                return "passed"
             else:
-                input("\nPress Enter...")
+                return finish_practice()
         else:
             # Failed - show error and hint
             console.print()
@@ -1134,14 +1139,17 @@ def interactive_scenarios(
     completed = set()
     total_points = 0
 
-    # Load saved state if resuming
+    scenario_ids = [str(scenario.get("id") or f"index:{i}") for i, scenario in enumerate(scenarios)]
     saved_state = load_scenario_state(chapter_num)
-    resumed_scenario_state = None
+    chapter_progress = load_progress().get("chapters", {}).get(str(chapter_num), {})
+    current_index, completed, skipped_ids, total_points, resumed_scenario_state = resolve_scenario_state(
+        saved_state, scenario_ids, chapter_progress.get("scenario_metrics", {})
+    )
     if saved_state:
-        current_index = saved_state.get("current_index", 0)
-        completed = set(saved_state.get("completed", []))
-        total_points = saved_state.get("total_points", 0)
-        resumed_scenario_state = saved_state.get("current_scenario")
+        seed_section_points(chapter_num, "scenarios", total_points)
+
+    def persist_scenario(**kwargs) -> None:
+        save_scenario_state(**kwargs, scenario_ids=scenario_ids, skipped_ids=skipped_ids)
 
     # Create scenario engine
     engine = create_scenario_engine(enable_ai=True)
@@ -1191,10 +1199,13 @@ def interactive_scenarios(
             deploy_result = engine.start_scenario({**scenario, "_chapter_num": chapter_num})
 
             if not deploy_result.success:
-                console.print(f"[error]Deployment failed: {deploy_result.message}[/error]")
-                console.print("[hint]Press Enter to skip this scenario...[/hint]")
-                input()
-                current_index += 1
+                console.print(f"[error]Scenario setup failed: {deploy_result.message}[/error]")
+                console.print("[hint]Press Enter to retry, or type q to leave and keep your place.[/hint]")
+                choice = input("> ").strip().lower()
+                if choice in {"q", "quit"}:
+                    persist_scenario(chapter=chapter_num, current_index=current_index,
+                                     completed=completed, total_points=total_points)
+                    return "quit"
                 continue
 
             render_scenario_deployed(scenario, console)
@@ -1253,9 +1264,10 @@ def interactive_scenarios(
                             console=console,
                         )
                         completed.add(current_index)
+                        skipped_ids.discard(scenario_ids[current_index])
                         total_points += points
                         engine.cleanup()
-                        save_scenario_state(
+                        persist_scenario(
                             chapter=chapter_num,
                             current_index=current_index + 1,
                             completed=completed,
@@ -1295,7 +1307,7 @@ def interactive_scenarios(
 
             if user_input.lower() in ("q", "quit", "b", "back"):
                 # Save state before quitting
-                save_scenario_state(
+                persist_scenario(
                     chapter=chapter_num,
                     current_index=current_index,
                     completed=completed,
@@ -1307,14 +1319,22 @@ def interactive_scenarios(
                 return "quit"
 
             if user_input.lower() in ("s", "skip"):
+                console.print("[warning]Skip this scenario? It will remain available to retry. [y/N][/warning]")
+                try:
+                    confirmed = input("> ").strip().lower() in {"y", "yes"}
+                except (EOFError, KeyboardInterrupt):
+                    confirmed = False
+                if not confirmed:
+                    continue
                 record_scenario_attempt(
                     chapter_num, scenario["id"], skipped=True,
                     hints_used=engine.current_context.hint_manager.hints_used,
                     ai_hints_used=engine.current_context.hint_manager.ai_hints_used,
                 )
                 engine.skip_scenario()
+                skipped_ids.add(scenario_ids[current_index])
                 # Save state after skipping (no current_scenario)
-                save_scenario_state(
+                persist_scenario(
                     chapter=chapter_num,
                     current_index=current_index + 1,  # Move to next
                     completed=completed,
@@ -1342,11 +1362,12 @@ def interactive_scenarios(
                         console=console,
                     )
                     completed.add(current_index)
+                    skipped_ids.discard(scenario_ids[current_index])
                     total_points += points
                     engine.cleanup()
 
                     # Save state after completing scenario (no current_scenario)
-                    save_scenario_state(
+                    persist_scenario(
                         chapter=chapter_num,
                         current_index=current_index + 1,  # Move to next
                         completed=completed,
@@ -1376,7 +1397,7 @@ def interactive_scenarios(
                         console,
                     )
                     # Save state after using hint
-                    save_scenario_state(
+                    persist_scenario(
                         chapter=chapter_num,
                         current_index=current_index,
                         completed=completed,
@@ -1412,7 +1433,7 @@ def interactive_scenarios(
                         for cmd in ai_hint.suggested_commands[:3]:
                             console.print(f"  [success]$ {cmd}[/success]")
                     # Save state after using AI hint
-                    save_scenario_state(
+                    persist_scenario(
                         chapter=chapter_num,
                         current_index=current_index,
                         completed=completed,
@@ -1433,7 +1454,7 @@ def interactive_scenarios(
                     console.print(f"[error]{result.message}[/error]")
 
                 # Save state after each command
-                save_scenario_state(
+                persist_scenario(
                     chapter=chapter_num,
                     current_index=current_index,
                     completed=completed,
@@ -1453,7 +1474,8 @@ def interactive_scenarios(
         console.print(f"[points]Total: {total_points} points[/points]")
 
         # Update gamification
-        gamification_result = update_gamification_data(total_points)
+        new_points = record_section_points(chapter_num, "scenarios", total_points)
+        gamification_result = update_gamification_data(new_points) if new_points else {}
         if gamification_result.get("level_up"):
             input("\nPress Enter to continue...")
             clear_screen()

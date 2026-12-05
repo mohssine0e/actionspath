@@ -428,6 +428,45 @@ class TestPracticeCommand:
 class TestInteractivePractice:
     """Tests for interactive_practice function."""
 
+    def test_completed_last_step_advances_after_earlier_skip(self):
+        from actionspath.cli import interactive_practice
+
+        practices = [
+            {"title": "First", "instructions": "Test", "command_hint": "echo first", "points": 10},
+            {"title": "Status", "instructions": "Test", "command_hint": "git status -s",
+             "validation": {"type": "command_output", "command": "git status -s",
+                            "expected_contains": "example.txt"}, "points": 10},
+        ]
+        result = MagicMock(success=True, output="?? example.txt", message="OK")
+        with patch("actionspath.cli.load_practice_state", return_value=None), \
+             patch("actionspath.cli.save_practice_state"), \
+             patch("actionspath.cli.clear_practice_state") as clear, \
+             patch("actionspath.cli.WorkspaceManager"), \
+             patch("actionspath.cli.prepare_practice_workspace"), \
+             patch("actionspath.cli.get_console", return_value=MagicMock()), \
+             patch("actionspath.cli.get_command_input", side_effect=["s", "git status -s"]), \
+             patch("actionspath.cli.execute_command", return_value=result), \
+             patch("actionspath.cli.update_gamification_data", return_value={}) as award, \
+             patch("builtins.input", return_value=""):
+            assert interactive_practice(0, practices, {"title": "Test"}) == "skipped"
+        clear.assert_called_once_with(0)
+        award.assert_called_once_with(10)
+
+    def test_resumed_completed_last_step_advances(self):
+        from actionspath.cli import interactive_practice
+
+        practices = [{"title": "First"}, {"title": "Last"}]
+        prior = {"current_index": 1, "completed": [1], "skipped": [0], "total_points": 10}
+        with patch("actionspath.cli.load_practice_state", return_value=prior), \
+             patch("actionspath.cli.clear_practice_state") as clear, \
+             patch("actionspath.cli.get_console", return_value=MagicMock()), \
+             patch("actionspath.cli.get_command_input") as command, \
+             patch("actionspath.cli.update_gamification_data", return_value={}), \
+             patch("builtins.input", return_value=""):
+            assert interactive_practice(0, practices, {"title": "Test"}) == "skipped"
+        command.assert_not_called()
+        clear.assert_called_once_with(0)
+
     def test_quits_on_q(self):
         """Test that 'q' quits the practice loop."""
         from actionspath.cli import interactive_practice

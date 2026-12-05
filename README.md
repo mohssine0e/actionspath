@@ -6,7 +6,7 @@ ActionsPath combines short explanations, decision and local command practice, ed
 
 ## Learning flow
 
-Each chapter follows **concepts → practice → scenarios → quiz**. Practice asks you to make a workflow decision; optional Chapter 0 also teaches local commands. Quizzes begin with recall, then application, then required transfer questions. You can ask for hints, skip an item, and return later. Chapter and lab workspaces preserve edits so you can resume. A skipped or failed section does not count as mastery.
+Each chapter follows **concepts → practice → scenarios → quiz**. Practice asks you to make a workflow decision; optional Chapter 0 also teaches local commands. Quizzes begin with recall, then application, then required transfer questions. You can ask for hints, skip an item, and return later. Skipping a scenario requires confirmation, and `actionspath scenarios <num>` reopens skipped scenarios for another try. Chapter and lab workspaces preserve edits so you can resume. A skipped or failed section does not count as mastery.
 
 - **Finished** means you reached the end of a chapter.
 - **Mastered** means you passed its practice, scenarios, and quiz.
@@ -17,7 +17,7 @@ Missed quiz questions enter a review queue for later recall. Quizzes include mul
 ## Install and start
 
 ```bash
-uv tool install git+https://github.com/mohssine0e/actionspath.git
+uv tool install https://github.com/mohssine0e/actionspath/releases/download/v0.3.0/actionspath-0.3.0-py3-none-any.whl
 actionspath doctor
 actionspath start 0
 ```
@@ -32,6 +32,8 @@ uv run actionspath
 ```
 
 Chapter 0 is optional. Run `actionspath start 1` to begin the core course.
+For a later release, install its wheel URL with `uv tool install --force`.
+Progress stays in `~/.actionspath` when the tool is updated.
 
 ## Commands
 

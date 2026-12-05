@@ -1422,9 +1422,9 @@ def render_course_progress(
     table.add_column()  # Status text
 
     table.add_row(
-        Text("Course Progress:", style="cyan"),
+        Text("Course path:", style="cyan"),
         progress_bar,
-        Text(f"{percentage}% ({completed_chapters}/{total_chapters} chapters)", style="dim"),
+        Text(f"{percentage}% through ({completed_chapters}/{total_chapters} chapters finished)", style="dim"),
     )
 
     console.print(table)
@@ -1487,9 +1487,9 @@ def render_chapter_progress(
     table.add_column()  # Status text
 
     table.add_row(
-        Text("Chapter:", style="green"),
+        Text("Chapter path:", style="green"),
         progress_bar,
-        Text(f"{percentage}% ({section_display})", style="dim"),
+        Text(f"{percentage}% through ({section_display})", style="dim"),
     )
 
     console.print(table)

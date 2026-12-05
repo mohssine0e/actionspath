@@ -365,6 +365,7 @@ def record_scenario_attempt(chapter: int, scenario_id: str, passed: bool = False
         if not metric["passed"]:
             metric["first_try_passed"] = metric["attempts"] == 1
         metric["passed"] = True
+        metric["skipped"] = False
     if skipped:
         metric["skipped"] = True
     metric["hints_used"] = max(metric["hints_used"], hints_used)
@@ -495,6 +496,8 @@ def save_scenario_state(
     hints_used: int = 0,
     ai_hints_used: int = 0,
     command_history: list[dict] | None = None,
+    scenario_ids: list[str] | None = None,
+    skipped_ids: set[str] | None = None,
 ) -> None:
     """Save scenario progress for a chapter.
 
@@ -519,15 +522,20 @@ def save_scenario_state(
     if chapter_key not in progress["chapters"]:
         progress["chapters"][chapter_key] = {}
 
-    progress["chapters"][chapter_key]["scenario_state"] = {
+    state = {
         "current_index": current_index,
-        "completed": list(completed),
+        "completed": sorted(completed),
         "total_points": total_points,
         "current_scenario": {
             "hints_used": hints_used,
             "ai_hints_used": ai_hints_used,
         },
     }
+    if scenario_ids is not None:
+        state["current_id"] = scenario_ids[current_index] if current_index < len(scenario_ids) else None
+        state["completed_ids"] = [scenario_ids[i] for i in sorted(completed) if 0 <= i < len(scenario_ids)]
+        state["skipped_ids"] = sorted(skipped_ids or set())
+    progress["chapters"][chapter_key]["scenario_state"] = state
 
     progress_file = get_progress_file()
     _write_progress(progress)
@@ -555,6 +563,82 @@ def load_scenario_state(chapter: int) -> dict[str, Any] | None:
 
     chapter_data = progress["chapters"].get(chapter_key, {})
     return chapter_data.get("scenario_state")
+
+
+def resolve_scenario_state(
+    state: dict[str, Any] | None,
+    scenario_ids: list[str],
+    metrics: dict[str, dict] | None = None,
+) -> tuple[int, set[int], set[str], int, dict | None]:
+    """Resume by ID and revisit skipped or newly inserted scenarios."""
+    if not isinstance(state, dict):
+        return 0, set(), set(), 0, None
+    total = len(scenario_ids)
+    if isinstance(state.get("completed_ids"), list):
+        completed = {i for i, item_id in enumerate(scenario_ids)
+                     if item_id in state["completed_ids"]}
+    else:
+        completed = {i for i in state.get("completed", [])
+                     if type(i) is int and 0 <= i < total}
+
+    if isinstance(state.get("skipped_ids"), list):
+        skipped_ids = set(state["skipped_ids"]) & set(scenario_ids)
+    else:
+        skipped_ids = {item_id for item_id, item in (metrics or {}).items()
+                       if isinstance(item, dict) and item.get("skipped") and not item.get("passed")}
+    skipped_ids -= {scenario_ids[i] for i in completed}
+
+    current_id = state.get("current_id")
+    if "current_id" in state:
+        current = scenario_ids.index(current_id) if current_id in scenario_ids else total
+    else:
+        saved_index = state.get("current_index", 0)
+        current = saved_index if type(saved_index) is int and 0 <= saved_index <= total else 0
+
+    # New course items before the saved cursor must still be taught.
+    untouched = [i for i, item_id in enumerate(scenario_ids)
+                 if i not in completed and item_id not in skipped_ids]
+    earlier = [i for i in untouched if i < current]
+    if earlier:
+        current = earlier[0]
+    elif current >= total or current in completed or scenario_ids[current] in skipped_ids:
+        current = untouched[0] if untouched else next(
+            (i for i, item_id in enumerate(scenario_ids) if item_id in skipped_ids), total
+        )
+    resume = state.get("current_scenario") if (
+        (current_id == scenario_ids[current] if "current_id" in state and current < total else
+         current == state.get("current_index")) and
+        current < total and scenario_ids[current] not in skipped_ids
+    ) else None
+    points = state.get("total_points", 0)
+    return current, completed, skipped_ids, points if type(points) is int and points >= 0 else 0, resume
+
+
+def seed_section_points(chapter: int, section: str, previous_points: int) -> None:
+    """Preserve points already awarded before the score ledger existed."""
+    data = load_progress()
+    item = data.setdefault("chapters", {}).setdefault(str(chapter), {})
+    key = f"{section}_best_score"
+    if key not in item and item.get(f"{section}_completed"):
+        item[key] = max(0, previous_points)
+        _write_progress(data)
+
+
+def record_section_points(chapter: int, section: str, points: int) -> int:
+    """Return only the increase over a section's previously awarded score."""
+    if section not in {"practice", "scenarios"} or type(points) is not int or points < 0:
+        raise ValueError("Invalid section score")
+    data = load_progress()
+    item = data.setdefault("chapters", {}).setdefault(str(chapter), {})
+    key = f"{section}_best_score"
+    previous = item.get(key)
+    # Existing completed sections without a checkpoint already received XP.
+    if type(previous) is not int:
+        previous = points if item.get(f"{section}_completed") else 0
+    delta = max(0, points - previous)
+    item[key] = max(previous, points)
+    _write_progress(data)
+    return delta
 
 
 def clear_scenario_state(chapter: int) -> None:
