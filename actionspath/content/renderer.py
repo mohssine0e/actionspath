@@ -3,7 +3,7 @@
 from typing import Any
 
 from rich.columns import Columns
-from rich.console import Console
+from rich.console import Console, Group
 from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.progress_bar import ProgressBar
@@ -398,8 +398,12 @@ def render_key_points(key_points: list[str], console: Console | None = None) -> 
         console = get_console()
 
     console.print("[success]Key Points:[/success]")
+    bullets = Table.grid(expand=True, padding=(0, 1))
+    bullets.add_column(width=1, no_wrap=True)
+    bullets.add_column(ratio=1, overflow="fold")
     for point in key_points:
-        console.print(f"  [success]•[/success] {point}")
+        bullets.add_row(Text("•", style="success"), Text(point))
+    console.print(bullets)
 
 
 def render_compact_breadcrumb(
@@ -591,9 +595,10 @@ def render_command_practice(
     console.print(panel)
 
     if practice.get("kind") == "decision":
-        for index, option in enumerate(practice["validation"]["options"]):
-            console.print(f"  [info]{chr(65 + index)}.[/info] {option}")
-        console.print("[hint]Choose A–D. Use 'hint' for a clue or 'solution' to reveal the reasoning.[/hint]")
+        options = practice["validation"]["options"]
+        console.print(_labeled_options(options))
+        last_letter = chr(64 + len(options))
+        console.print(f"[hint]Choose A–{last_letter}. Use 'hint' for a clue or 'solution' to reveal the reasoning.[/hint]")
     else:
         console.print("[hint]Use 'hint' for a clue or 'solution' for an example command.[/hint]")
 
@@ -1147,6 +1152,16 @@ def render_scenario_result(
 # =============================================================================
 
 
+def _labeled_options(options: list[str]) -> Table:
+    """Keep answer letters aligned while allowing long choices to wrap."""
+    table = Table.grid(expand=True, padding=(0, 1))
+    table.add_column(width=3, no_wrap=True)
+    table.add_column(ratio=1, overflow="fold")
+    for index, option in enumerate(options):
+        table.add_row(Text(f"{chr(65 + index)}.", style="bold cyan"), Text(str(option)))
+    return table
+
+
 def render_quiz_header(
     passing_score: int = 70,
     total_questions: int = 0,
@@ -1199,20 +1214,14 @@ def render_quiz_question(
 
     # Build question content based on type
     if q_type == "multiple_choice":
-        options = question.get("options", [])
-        content_parts = [q_text, ""]
-        for i, opt in enumerate(options):
-            content_parts.append(f"  [{chr(65 + i)}] {opt}")
-        content = "\n".join(content_parts)
+        content = Group(Markdown(q_text), Text(""), _labeled_options(question.get("options", [])))
 
     elif q_type == "true_false":
-        content = f"{q_text}\n\n  [A] True\n  [B] False"
+        content = Group(Markdown(q_text), Text(""), _labeled_options(["True", "False"]))
 
     elif q_type == "command_challenge":
         hint = question.get("hint", "")
-        content = q_text
-        if hint:
-            content += f"\n\n[hint]Hint: {hint}[/hint]"
+        content = Group(Markdown(q_text), Text(f"Hint: {hint}", style="hint")) if hint else Markdown(q_text)
 
     elif q_type == "fill_yaml":
         template = question.get("yaml_template", "")
@@ -1228,20 +1237,25 @@ def render_quiz_question(
                    "Evidence: simulated dependency model; no workflow ran.")
 
     elif q_type == "log_diagnosis":
-        causes = "\n".join(f"  {chr(65 + i)}. {choice}" for i, choice in enumerate(question.get("cause_options", [])))
-        evidence = "\n".join(f"  {chr(65 + i)}. {choice}" for i, choice in enumerate(question.get("evidence_options", [])))
-        fixes = "\n".join(f"  {chr(65 + i)}. {choice}" for i, choice in enumerate(question.get("fix_options", [])))
-        content = (f"{q_text}\n\n```text\n{question.get('log', '').strip()}\n```\n\n"
-                   f"**Root cause**\n{causes}\n\n"
-                   + (f"**Supporting evidence**\n{evidence}\n\n" if evidence else "")
-                   + f"**Repair**\n{fixes}\n\n"
-                   "Evidence: synthetic log; no workflow ran.")
+        parts = [
+            Markdown(q_text),
+            Panel(Text(question.get("log", "").strip()), title="CI log", border_style="dim", padding=(0, 1)),
+            Text("Root cause", style="bold cyan"),
+            _labeled_options(question.get("cause_options", [])),
+        ]
+        if question.get("evidence_options"):
+            parts.extend((Text("Supporting evidence", style="bold cyan"),
+                          _labeled_options(question["evidence_options"])))
+        parts.extend((Text("Repair", style="bold cyan"),
+                      _labeled_options(question.get("fix_options", [])),
+                      Text("Synthetic log; no workflow ran.", style="dim")))
+        content = Group(*parts)
 
     else:
         content = q_text
 
     panel = Panel(
-        Markdown(content) if q_type in ["command_challenge", "fill_yaml", "predict_execution", "log_diagnosis"] else content,
+        Markdown(content) if q_type in ["fill_yaml", "predict_execution"] else content,
         title=panel_title,
         title_align="left",
         border_style="magenta",
@@ -1303,7 +1317,7 @@ def render_quiz_result(
 
     if explanation:
         console.print()
-        console.print(f"[hint]{explanation}[/hint]")
+        console.print(Text(explanation, style="hint"))
 
 
 def render_quiz_summary(
@@ -1356,7 +1370,7 @@ def render_quiz_navigation_help(
         console = get_console()
 
     console.print()
-    console.print("[hint]Press Enter to continue, or 'q' to quit[/hint]")
+    console.print("[hint]? for a hint  •  s to skip  •  q to save and quit[/hint]")
 
 
 # =============================================================================

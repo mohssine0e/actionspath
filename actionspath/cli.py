@@ -887,7 +887,9 @@ def interactive_practice(
         hint = practice.get("command_hint", "")
         decision = practice.get("kind") == "decision"
         if decision:
-            console.print("[info]Enter A–D ('hint', 'solution', 's' skips, 'q' quits):[/info]")
+            last_letter = chr(64 + len(practice["validation"]["options"]))
+            previous = ", p previous" if current_index > 0 else ""
+            console.print(f"[info]Enter A–{last_letter} (hint, solution{previous}, s skip, q quit):[/info]")
         else:
             console.print(f"[dim]📁 Workspace: {workspace_path}[/dim]")
             render_command_prompt(hint, console)
@@ -1689,8 +1691,11 @@ def interactive_quiz(
 
         # Get input
         q_type = question.get("type", "multiple_choice")
-        if q_type in ("multiple_choice", "true_false"):
-            console.print("[info]Enter your answer (A, B, C, D):[/info]")
+        if q_type == "multiple_choice":
+            last_letter = chr(64 + len(question.get("options", [])))
+            console.print(f"[info]Enter one letter (A–{last_letter}):[/info]")
+        elif q_type == "true_false":
+            console.print("[info]Enter A for True or B for False:[/info]")
         elif q_type == "command_challenge":
             console.print("[info]Enter your command:[/info]")
         elif q_type == "fill_yaml":

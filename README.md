@@ -17,7 +17,7 @@ Missed quiz questions enter a review queue for later recall. Quizzes include mul
 ## Install and start
 
 ```bash
-uv tool install https://github.com/mohssine0e/actionspath/releases/download/v0.3.3/actionspath-0.3.3-py3-none-any.whl
+uv tool install https://github.com/mohssine0e/actionspath/releases/download/v0.3.4/actionspath-0.3.4-py3-none-any.whl
 actionspath doctor
 actionspath start 0
 ```
