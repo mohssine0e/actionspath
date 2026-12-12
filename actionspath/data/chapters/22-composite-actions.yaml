@@ -84,16 +84,24 @@ concepts:
   content: |
     You can consume composite actions locally from the same repository or publish them to a standalone repository.
 
+    A **local action** is read from the checked-out workspace. Put
+    `actions/checkout` before its `uses: ./...` step or the action files
+    will not be present on the runner. A **remote action** is fetched from
+    another repository; `@v1` is a Git ref (a tag or branch). For a stronger
+    supply-chain guarantee, pin a reviewed commit SHA instead of a movable
+    tag.
+
     **1. Local Repository Actions:**
     Store in `.github/actions/<action-name>/action.yml` and invoke via relative path:
     ```yaml
+    - uses: actions/checkout@v4
     - uses: ./.github/actions/setup-toolchain
       with:
         python-version: '3.11'
     ```
 
     **2. Remote Shared Actions:**
-    Store in a dedicated repository (e.g. `github.com/my-org/custom-actions`) and invoke via versioned ref:
+    Store in a dedicated repository (e.g. `github.com/my-org/custom-actions`) and invoke via a Git ref:
     ```yaml
     - uses: my-org/custom-actions/setup-toolchain@v1
     ```

@@ -9,6 +9,8 @@ concepts:
   content: |
     Historically, deploying to AWS or GCP required creating permanent IAM access keys (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY`) and pasting them into GitHub Secrets.
 
+    **Names in this chapter:** IAM (Identity and Access Management) controls what a cloud identity may do. An IAM role is a set of permissions a job can temporarily assume. A token is signed proof of the job's identity; its **claims** are fields such as repository and ref. A cloud Security Token Service (STS) exchanges an accepted identity token for short-lived cloud credentials. A trust policy decides which token claims are accepted before any permissions are granted.
+
     **The Doormat Key vs Biometric Smart Lock Analogy**
 
     Hiding a physical metal key under the front doormat (static cloud secrets) means anyone who finds it can unlock your house forever.

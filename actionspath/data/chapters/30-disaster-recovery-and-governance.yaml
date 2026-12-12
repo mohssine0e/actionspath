@@ -108,6 +108,9 @@ command_practice:
 scenarios:
 - id: "configure-workflow-dispatch-runbook"
   title: "Configure Emergency Rollback Dispatch Trigger"
+  debrief:
+    cause: "The rollback workflow lacked a manual trigger and a target version input."
+    fix: "Add workflow_dispatch with target_version input and reference that input in the rollback job."
   description: |
     Create a manual disaster recovery trigger in `.github/workflows/ci.yml` using `workflow_dispatch:` with an input parameter for `target_version`.
   manifest: |

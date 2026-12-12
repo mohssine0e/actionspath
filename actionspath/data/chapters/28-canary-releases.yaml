@@ -12,7 +12,7 @@ concepts:
     **The Coal Mine Analogy**
 
     In early mining, miners carried a caged canary bird deep underground. Canaries are biologically more sensitive to toxic odorless carbon monoxide than humans. If the canary fainted, miners evacuated immediately before any human was harmed.
-    A canary might route 5% of requests to the new version. The other requests usually continue to the stable version, though shared databases, queues or downstream systems can still affect more users.
+    A canary might route 5% of requests to the new version. The other requests usually continue to the stable version, though shared databases, queues or downstream systems can still affect more users. **APM** means application performance monitoring: measurements such as request errors and latency that help decide whether the canary is healthy.
 
     ```
     STAGE 1: 10% CANARY

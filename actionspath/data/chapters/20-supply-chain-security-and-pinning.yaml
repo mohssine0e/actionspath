@@ -107,6 +107,9 @@ command_practice:
 scenarios:
 - id: "pin-action-to-sha"
   title: "Pin Mutable Action Tag to Commit SHA"
+  debrief:
+    cause: "A version tag can be moved, so actions/checkout@v4 does not identify immutable action code."
+    fix: "Replace the tag with the required full commit SHA; an optional version comment helps reviewers identify the release."
   description: |
     A security audit flagged that `actions/checkout@v4` uses a mutable tag.
     Update `.github/workflows/ci.yml` to pin `actions/checkout` to the immutable commit SHA:
@@ -134,6 +137,9 @@ scenarios:
 
 - id: "add-harden-runner-step"
   title: "Install Harden-Runner in Audit Mode"
+  debrief:
+    cause: "The workflow did not include the security step before other actions began running."
+    fix: "Put step-security/harden-runner first and set egress-policy to audit so outbound traffic is observed."
   description: |
     Add `step-security/harden-runner@v2` as the very first step before `actions/checkout` with:
     ```yaml

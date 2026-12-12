@@ -7,6 +7,8 @@ chapter:
 concepts:
 - title: "Job-Level Containers"
   content: |
+    A **Docker image** is a packaged filesystem and runtime configuration, such as `node:20-bookworm`. A **container** is a running instance of an image. A **registry** stores images for download. The runner machine still exists outside the container and supplies the Docker engine, workspace mounts, and network.
+
     A **job container** runs ordinary `run` steps inside a chosen image. Docker container actions used in that job run as sibling containers with shared mounts and network, rather than inside the job container itself.
 
     **The Hazmat Cleanroom Analogy**
@@ -83,7 +85,7 @@ concepts:
     **Comparing Approaches:**
     1. **Whole-Job Container (`container:`):** Best when every step uses the same runtime (e.g. all steps require Rust or Go).
     2. **Docker Action Step (`uses: docker://...`):** Runs one action in a container alongside the host job or job container.
-    3. **Direct CLI (`docker run ...`):** Useful when a Linux runner has Docker and the workflow needs control that action inputs do not provide.
+    3. **Direct CLI (`docker run ...`):** CLI means command-line interface. Run Docker directly when a Linux runner has Docker and the workflow needs control that action inputs do not provide.
 
     ```yaml
     steps:

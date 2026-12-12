@@ -7,7 +7,11 @@ chapter:
 concepts:
 - title: "What is CodeQL? Treating Code as Data"
   content: |
-    Finding vulnerabilities before code reaches production is the core goal of DevSecOps. **CodeQL** is GitHub's industry-leading semantic code analysis engine.
+    Finding vulnerabilities before code reaches production is a goal of DevSecOps: bringing security checks into development and operations. **CodeQL** is GitHub's semantic code analysis engine.
+
+    **Static analysis** inspects source code without executing the application. **SAST** means static application security testing: rules look for patterns that may be vulnerabilities. CodeQL can also follow how data moves through code, such as a user input reaching a database query. A finding is a lead to investigate, not proof that an exploit happened.
+
+    The scanner writes findings in **SARIF** (Static Analysis Results Interchange Format), a JSON report format that GitHub code scanning can display. **AST** below means abstract syntax tree, a structured representation of source code. **SQL injection** means untrusted input changes a database query; **XSS** means untrusted content runs as script in a browser.
 
     **The Blueprint Building Inspector Analogy**
 

@@ -12,7 +12,15 @@ concepts:
     **The Rental Car vs Fleet Ownership Analogy**
 
     - **GitHub-hosted runners:** Like renting a car from an airport. You get a fresh job environment managed by GitHub instead of maintaining the machine yourself.
-    - **Self-hosted runners:** Like maintaining your company's private fleet. You pay for gas and maintenance, install custom engines (GPUs/ARM), and drive inside your private gated garage (VPC), but you must clean up after yourself.
+    - **Self-hosted runners:** Like maintaining your company's private fleet. You pay for gas and maintenance, install custom engines, and drive inside your private network, but you must clean up after yourself.
+
+    Here **VM** means virtual machine: a software-defined computer. **AWS**
+    (Amazon Web Services) and **GCP** (Google Cloud Platform) are cloud
+    providers that rent VMs. A **VPC** (virtual private cloud) is a private
+    network within a cloud provider. **GPU** is a graphics processor often
+    used for compute work; **ARM** names a CPU architecture.
+
+    A **fork** is someone's copy of a repository under another account. They can open a PR from their fork's branch into your repository. If that PR's code runs on a self-hosted runner, it may be able to read files or reach networks on the machine you operate. Treat outside PR code as untrusted and control which workflows may use self-hosted runners.
 
     ```
     ┌────────────────────────────────────────────────────────┐

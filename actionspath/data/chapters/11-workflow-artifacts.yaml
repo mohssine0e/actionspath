@@ -11,6 +11,10 @@ concepts:
 
     **The Safe Deposit Box Analogy**
 
+    In the diagram, **S3** means Amazon Simple Storage Service, an object
+    storage service used as a deployment destination. The artifact store in
+    the middle is GitHub's storage; it is a separate service from S3.
+
     Imagine a chef (Job 1) baking a gourmet cake in a kitchen that will be demolished at the end of the shift. If the chef leaves the cake on the kitchen table, the delivery driver (Job 2) arriving at the next kitchen has nothing to deliver!
     The chef must put the cake in a climate-controlled bank safe deposit box (GitHub Artifact storage) so the driver can retrieve it.
 

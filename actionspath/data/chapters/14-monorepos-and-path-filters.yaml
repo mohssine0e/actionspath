@@ -31,6 +31,8 @@ concepts:
     ```
 
     **Trigger-Level Path Filters:**
+    GitHub decides whether to start a workflow by comparing changed files. On a push to an existing branch, it compares the previous and new commits. On a PR, it compares the source branch with the point where it diverged from the target branch. This is why a PR's changed-file list can differ from one recent push's list. A path filter reads that event's diff; it does not scan every file currently in the repository.
+
     ```yaml
     on:
       push:

@@ -85,6 +85,8 @@ concepts:
     act pull_request -e event.json
     ```
 
+    The JSON file is a simulated event payload. It can provide PR fields for local expressions, but `act` cannot create GitHub's real temporary PR merge ref or reproduce every hosted permission and review rule. Compare a local result with a real `pull_request` run before relying on event-specific behavior.
+
     **Key insight:** Use disposable synthetic values for course exercises. A local `act` run executes workflow commands on your machine through Docker; an ignored `.secrets` file is still a real credential file that needs protection.
   key_points:
   - "Pass synthetic test values via 'act -s KEY=val' or '--secret-file .secrets'"

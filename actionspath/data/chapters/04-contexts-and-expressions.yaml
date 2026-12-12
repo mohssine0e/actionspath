@@ -14,18 +14,21 @@ concepts:
     When an airplane takes flight, the crew receives a **flight manifest**: passenger names, destination, fuel levels, and current weather. The crew doesn't invent this data; the airline supplies it.
 
     ```
+    Example values for a push to main:
     ┌────────────────────────────────────────────────────────┐
     │               GITHUB CONTEXT (Flight Manifest)         │
     │                                                        │
     │  github.actor      ──► "octocat" (who triggered it)    │
-    │  github.ref_name   ──► "main" (branch name)            │
-    │  github.sha        ──► "e3b0c442..." (commit hash)     │
-    │  github.event_name ──► "pull_request" (event type)     │
+    │  github.ref_name   ──► "main" (short run ref)          │
+    │  github.sha        ──► "a1b2c3d4..." (run commit ID)   │
+    │  github.event_name ──► "push" (event type)             │
     │  runner.os         ──► "Linux" (host OS)               │
     └────────────────────────────────────────────────────────┘
     ```
 
     **Contexts** are collections of information that GitHub Actions provides to your workflow. You access context data using the expression syntax: `${{ <context>.<property> }}`.
+
+    Connect this to Chapter 1: a **ref** names a Git branch, tag, or PR merge result; a **SHA** identifies a commit. A `push` and a `pull_request` can therefore give the same context property different meanings. GitHub fills in context values when the run starts; you do not type a real SHA into the workflow file.
 
     **Common Context Types:**
     - `github`: Information about the workflow run and repository.
@@ -44,6 +47,16 @@ concepts:
   content: |
     The `github` context is the most frequently used source of truth in your CI/CD pipelines.
 
+    **First picture the PR:** `feature/login` is the source/head branch; `main` is the target/base branch. For an open, mergeable PR, GitHub prepares `refs/pull/42/merge` and a temporary merge commit so CI can test the combined code. That test commit is separate from both the source branch's latest commit and any final merge later placed on `main`.
+
+    | Event | `github.ref` | `github.ref_name` | `github.sha` |
+    | --- | --- | --- | --- |
+    | Push to `main` | `refs/heads/main` | `main` | Pushed commit |
+    | Push tag `v1.0.0` | `refs/tags/v1.0.0` | `v1.0.0` | Commit associated with the tag |
+    | Open PR #42 | `refs/pull/42/merge` | `42/merge` | Temporary test merge commit |
+
+    For a PR, use `github.head_ref` for the source branch and `github.base_ref` for the target branch. `github.event.pull_request.head.sha` identifies the source branch's latest commit. These PR properties are not general substitutes for push refs.
+
     **Essential Properties:**
     - `github.actor`: The username that triggered the initial run. On a re-run, `github.triggering_actor` may be different.
     - `github.ref_name`: The short name of the run's ref (e.g. `main` or `v1.0.0`). For an open pull request, it is typically `<number>/merge`, not the PR source branch; use `github.head_ref` for that branch.
@@ -51,13 +64,15 @@ concepts:
     - `github.sha`: The commit SHA for this run. On a `pull_request` run, it is usually the synthetic merge commit, not the PR head commit.
     - `github.repository`: The owner and repository name (e.g. `octocat/Hello-World`).
 
+    GitHub also exposes many values as default **environment variables**. For example, `GITHUB_REF` and `GITHUB_SHA` are available to a shell step. `${{ github.ref }}` is an Actions expression evaluated in the workflow; `$GITHUB_REF` is read by a shell while the step runs. Chapter 5 covers shell environment variables in detail.
+
     **Practical Usage:**
     You can interpolate contexts directly into step names and command strings:
 
     ```yaml
-    - name: Deploying commit ${{ github.sha }} by ${{ github.actor }}
+    - name: Running commit ${{ github.sha }} by ${{ github.actor }}
       run: |
-        echo "Current branch: ${{ github.ref_name }}"
+        echo "Run ref name: ${{ github.ref_name }}"
         echo "Target repo: ${{ github.repository }}"
     ```
 
@@ -66,6 +81,8 @@ concepts:
   - "github.actor identifies the user who triggered the initial run; re-runs can have a different triggering_actor"
   - "github.ref_name is the short run ref; for an open PR it is typically <number>/merge, while github.head_ref is the source branch"
   - "github.sha is the run's commit, which depends on the event; a pull_request run usually uses a merge commit"
+  - "github.head_ref and github.base_ref name the PR source and target branches"
+  - "An Actions context expression and a shell environment variable expose related metadata at different stages"
 
 - title: "Expressions and Operators"
   content: |
@@ -126,6 +143,34 @@ command_practice:
     - github.head_ref
     correct: github.head_ref
     explanation: github.head_ref names the source branch for pull_request events.
+  points: 10
+- id: cmd-02
+  kind: decision
+  title: Identify the PR target branch
+  instructions: 'A PR proposes `feature/login` into `main`. A `pull_request` trigger has `branches: [main]`. Which branch does that filter match?'
+  hint: On a PR event, the trigger's branches filter uses the base branch.
+  validation:
+    type: decision
+    options:
+    - The target/base branch, main
+    - The source/head branch, feature/login
+    - The temporary 42/merge ref
+    correct: The target/base branch, main
+    explanation: The PR branches filter matches the target/base branch. github.head_ref names its source branch.
+  points: 10
+- id: cmd-03
+  kind: decision
+  title: Identify the PR test commit
+  instructions: For an open mergeable PR, a default pull_request run checks out a temporary merge result. Which value identifies the source branch's own latest commit instead?
+  hint: The run SHA and the head commit are different for a typical PR run.
+  validation:
+    type: decision
+    options:
+    - github.event.pull_request.head.sha
+    - github.sha
+    - github.ref_name
+    correct: github.event.pull_request.head.sha
+    explanation: github.sha is the temporary merge commit on a typical pull_request run; the event's head.sha identifies the source tip.
   points: 10
 scenarios:
 - id: "fix-nested-expressions"
@@ -195,8 +240,7 @@ quiz:
   - type: "multiple_choice"
     id: "ch04-q01"
     difficulty: foundation
-    question: "Which context property returns the clean branch name without the 'refs/heads/'
-      prefix?"
+    question: "Which context property returns the short name of the run's ref without the 'refs/heads/' prefix on a branch push?"
     options:
     - "github.ref_name"
     - "github.ref"
@@ -312,4 +356,42 @@ quiz:
     explanation: |
       github.head_ref is the PR source branch. On a push, github.ref_name is
       the short name of the run ref. A single property does not express both.
+    points: 10
+
+  - type: multiple_choice
+    id: ch04-pr-base-filter
+    difficulty: application
+    question: |
+      A PR proposes `feature/login` into `main`. The workflow has
+      `on.pull_request.branches: [main]`. Why is the PR eligible to run?
+    options:
+      - "The filter matches the PR's target/base branch, main."
+      - "The filter matches the PR's source/head branch, feature/login."
+      - "The filter matches HEAD on the learner's laptop."
+      - "The filter matches the temporary merge ref's number."
+    correct: "The filter matches the PR's target/base branch, main."
+    hint: "Ask where the PR proposes to merge its changes."
+    explanation: |
+      pull_request branch filters apply to the target/base branch. The source
+      branch may have any name; github.head_ref identifies it during the run.
+    points: 10
+
+  - type: multiple_choice
+    id: ch04-pr-merge-sha
+    difficulty: transfer
+    question: |
+      An open mergeable PR run reports `github.sha` for its temporary merge
+      commit. A report needs the exact latest commit on the PR's source branch.
+      Which value should it record?
+    options:
+      - "github.event.pull_request.head.sha"
+      - "github.sha"
+      - "github.ref_name"
+      - "github.base_ref"
+    correct: "github.event.pull_request.head.sha"
+    required_for_mastery: true
+    hint: "The source/head commit lives in the pull request event payload."
+    explanation: |
+      github.event.pull_request.head.sha is the source branch tip. In a
+      typical pull_request run, github.sha names the temporary merge commit.
     points: 10

@@ -88,7 +88,7 @@ concepts:
 
 - title: "Language Package Publishing & Trusted Publishing"
   content: |
-    Traditional publishing relied on long-lived API tokens stored in repository secrets. Modern publishing uses **Trusted Publishing (OIDC)**.
+    Traditional publishing relied on long-lived API tokens stored in repository secrets. Modern publishing can use **Trusted Publishing**, which relies on **OpenID Connect (OIDC)**. OIDC lets a registry verify a short-lived identity token from a workflow instead of requiring a permanent publishing password.
 
     **How OIDC Trusted Publishing Works:**
     1. Your workflow requests a short-lived cryptographically signed token from GitHub via `permissions: id-token: write`.

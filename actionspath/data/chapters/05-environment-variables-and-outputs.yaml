@@ -36,6 +36,8 @@ concepts:
     1. Inside shell commands: Use standard shell syntax `$NODE_ENV` or `${NODE_ENV}`.
     2. Inside GitHub Actions expressions: Use `${{ env.NODE_ENV }}`.
 
+    Chapter 4's run metadata follows the same two-stage idea: `${{ github.ref }}` is evaluated by GitHub Actions when preparing a field, while `$GITHUB_REF` is a default environment variable read by the shell inside a `run:` step. For a PR, both describe the run's ref, which may be the temporary merge ref rather than the source branch. Use `github.head_ref` when you specifically need the PR source branch.
+
     **Key insight:** Step-level environment variables override job-level variables, which override workflow-level variables.
   key_points:
   - "Variables defined at workflow level apply to all jobs and steps"

@@ -7,7 +7,7 @@ chapter:
 concepts:
 - title: "The Formula 1 Pit Stop Analogy"
   content: |
-    You monitor your production microservices with traces and metrics. Why treat your CI/CD pipelines as black boxes?
+    **Telemetry** is data about how a system behaves. A **metric** is a number tracked over time, such as queue seconds or failure rate. A **trace** shows the path of one operation through stages; each timed part is a **span**. A log is a timestamped event or message. These tools also help explain why a CI/CD run was slow or failed.
 
     **The Formula 1 Pit Crew Analogy**
 
@@ -90,6 +90,9 @@ command_practice:
 scenarios:
 - id: "record-step-timing"
   title: "Measure and Print Step Duration"
+  debrief:
+    cause: "The workflow ran a step without measuring or reporting its elapsed time."
+    fix: "Capture the start time, measure elapsed seconds after the work, and print the duration for later inspection."
   description: |
     Add a step timer that captures elapsed seconds and prints duration metrics in `.github/workflows/ci.yml`.
   manifest: |

@@ -9,6 +9,8 @@ concepts:
   content: |
     Commits represent changes; a GitHub Release is a named version with notes and optional downloadable assets. A tag identifies a Git ref, but neither a tag nor a release alone proves the build is reproducible or verified.
 
+    Recall Chapter 1's pointers: `main` is a branch that moves as commits are added. `v1.0.0` is a tag meant to keep naming one chosen version. `git tag -a v1.0.0 -m "Release v1.0.0"` creates an **annotated tag** locally, with a tag object holding its message and author; a lightweight tag points straight to a commit. `git push origin v1.0.0` sends that tag to GitHub. Pushing the tag can trigger a release workflow, but it does not move GitHub's `main` branch. A tag is still a ref that a repository owner can replace, so use a commit SHA when an immutable code identity is required.
+
     **The Versioned Package Analogy**
 
     A Git tag is like a version label on a package. A GitHub Release adds notes and files for people to download. The label does not by itself certify what is inside.

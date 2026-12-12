@@ -182,6 +182,9 @@ scenarios:
 
 - id: "disable-matrix-fail-fast"
   title: "Disable Fail-Fast on Test Matrix"
+  debrief:
+    cause: "The matrix strategy cancels remaining variants after one fails because fail-fast is enabled by default."
+    fix: "Set strategy.fail-fast to false alongside the matrix definition so every variant can finish."
   description: |
     When one OS fails, other platform runs are prematurely canceled.
     Edit `.github/workflows/ci.yml` to set `fail-fast: false` under the `strategy:` block so one failing variant does not cancel the others.

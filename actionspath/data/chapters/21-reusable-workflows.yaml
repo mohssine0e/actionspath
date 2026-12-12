@@ -118,7 +118,11 @@ concepts:
 
 - title: "Returning Outputs from Called Workflows"
   content: |
-    A reusable workflow can return data back to the caller workflow:
+    A reusable workflow can return data back to the caller workflow. Follow
+    the value through three levels: a **step** writes a named value, its
+    **job** exposes that value, then `workflow_call.outputs` exposes the job
+    value to the caller. If any link is missing, the caller sees an empty
+    output.
 
     **In the Called Workflow:**
     ```yaml
@@ -141,6 +145,11 @@ concepts:
 
     **Consuming in a downstream caller job:**
     Set `needs: run-pipeline` on that job, then read `${{ needs.run-pipeline.outputs.build_version }}` in its steps.
+
+    Here `run-pipeline` is the caller's job ID, not the internal `build` job
+    ID. `needs` also makes the downstream job wait until the called workflow
+    finishes. If the called workflow has several jobs, map the output from
+    the internal job that actually produces the value.
 
     **Key insight:** Top-level outputs bridge step outputs inside the reusable workflow out to subsequent jobs in the caller repository.
   key_points:

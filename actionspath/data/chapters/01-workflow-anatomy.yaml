@@ -20,8 +20,18 @@ concepts:
     .github/workflows/<workflow-name>.yml
     ```
 
-    **Why YAML? (DevOps & Interview Trivia):**
-    YAML originally stood for *"Yet Another Markup Language"*, but was later redefined as the recursive acronym *"YAML Ain't Markup Language"*. This distinction emphasizes that YAML is built specifically for **data serialization** (hierarchical pipelines, keys, and values), not document formatting like HTML or XML.
+    **Git pointers you need for CI:** A commit is a saved snapshot with an ID (SHA). A branch such as `main` is a movable name for a commit; a new commit on that branch moves its pointer. `HEAD` usually names the local branch you currently have checked out. A tag such as `v1.0.0` names a chosen version and normally stays at that version. Git calls these names **refs**: local branches live under `refs/heads/`, and tags under `refs/tags/`.
+
+    Your laptop's `main` and GitHub's `main` are separate pointers. `origin` is the usual name for the GitHub remote; `origin/main` is your laptop's cached view of that remote branch. It can be stale until network communication such as `git fetch` updates it. `git commit` moves your local branch. `git push origin main` sends commits and updates GitHub's branch, which can create a GitHub `push` event. A local commit by itself cannot start GitHub Actions.
+
+    ```
+    HEAD -> local main -> commit C   (where your next local commit goes)
+    origin/main -------> commit B   (your last fetched view)
+    GitHub main --------> commit B   (remote branch; it may have moved since fetch)
+    tag v1.0.0 ---------> commit A   (version label)
+    ```
+
+    YAML holds the workflow's keys, lists, and values. Here you need its indentation and structure, not its name history.
 
     **Key insight:** Workflows are version-controlled alongside your application code.
 
@@ -30,7 +40,8 @@ concepts:
   - "GitHub Actions automates building, testing, and deploying code"
   - "Workflow files must live inside .github/workflows/"
   - "Workflows are triggered by configured events and run on GitHub-hosted or self-hosted runners"
-  - "YAML stands recursively for 'YAML Ain't Markup Language' (data serialization)"
+  - "A branch and tag are Git refs; HEAD usually selects the current local branch"
+  - "Local main, the cached origin/main, and GitHub's main can point to different commits"
 
   diagram:
     type: tree
@@ -57,6 +68,10 @@ concepts:
 - title: "Workflow Triggers (`on`)"
   content: |
     The `on` keyword defines **when** a workflow executes. Without a trigger, a workflow will never run.
+
+    A **push** updates a branch or tag on GitHub. A **pull request (PR)** proposes merging changes from a **source/head branch** (for example `feature/login`) into a **target/base branch** (for example `main`). Opening or updating that PR can create a `pull_request` event. Code review and CI happen before anyone actually merges the PR.
+
+    For an open, mergeable PR, GitHub also prepares a temporary merge ref such as `refs/pull/42/merge`. It represents how the source and target would combine for testing; it is not the final merge commit on `main`. By default, `actions/checkout` on a `pull_request` run checks out that test merge result. Chapter 4 shows how the event's branch names and commit IDs appear in contexts.
 
     You can listen to one event or multiple events:
     ```yaml
@@ -85,11 +100,14 @@ concepts:
     **⚠️ Production Gotcha (Duplicate Runs Trap):**
     If you define `on: [push, pull_request]` without branch filters, pushing a commit to an open pull request inside the same repository can trigger two workflow runs: one for `push` and one for `pull_request`. That uses more runner capacity and minutes.
     One way to avoid duplicate branch runs is to scope `push` to your main branch (`push: branches: [main]`) and `pull_request` to your target branch (`pull_request: branches: [main]`).
+    The two `branches: [main]` filters refer to different things: `push` filters the branch being updated, while `pull_request` filters the PR's **target/base** branch. It does not require the PR's source branch to be called `main`.
   key_points:
   - "The 'on' field specifies event triggers"
   - "Supports arrays of events or detailed filters with branches"
   - "'workflow_dispatch' enables manual triggering"
   - "Gotcha: on: [push, pull_request] without branch scoping causes duplicate workflow runs"
+  - "A PR's source/head branch supplies changes; its target/base branch receives them after merging"
+  - "For pull_request, branches filters the target branch; the temporary merge ref is for testing"
 
 - title: "Jobs, Runners, and Steps"
   content: |
@@ -105,7 +123,7 @@ concepts:
     ```
 
     1. **Jobs**: Units of execution. Independent jobs can run in **parallel** when runners are available.
-    2. **Runners (`runs-on`)**: The operating system VM or container executing the job (e.g. `ubuntu-latest`, `windows-latest`, `macos-latest`).
+    2. **Runners (`runs-on`)**: The machine executing the job (e.g. `ubuntu-latest`, `windows-latest`, `macos-latest`). A VM is a virtual machine: a software-defined computer running on a physical host.
     3. **Steps**: Sequential tasks inside a job. `run: npm test` executes a shell command; `uses: actions/checkout@v4` calls a reusable action. GitHub-owned and third-party actions both use `uses`.
   key_points:
   - "Jobs run in parallel unless dependencies are configured"
@@ -155,6 +173,20 @@ command_practice:
     - 'run: npm test'
     correct: 'uses: actions/checkout@v4'
     explanation: '`uses` selects a reusable action. The checkout action puts the project files in the runner workspace; `run` is for shell commands.'
+  points: 10
+- id: cmd-04
+  kind: decision
+  title: Trace a local commit
+  instructions: You commit on local main while offline. Which pointer moves, and can GitHub Actions see the commit yet?
+  hint: Separate the local branch from the remote branch on GitHub.
+  validation:
+    type: decision
+    options:
+    - Local main moves; GitHub cannot see it until a push
+    - GitHub main moves immediately and starts a workflow
+    - Only the tag v1.0.0 moves
+    correct: Local main moves; GitHub cannot see it until a push
+    explanation: A commit advances the checked-out local branch. GitHub receives it only after a successful push.
   points: 10
 scenarios:
 - id: "fix-missing-trigger"
@@ -318,3 +350,29 @@ quiz:
     explanation: Jobs have separate workspaces, so dependency order alone does not move files.
     points: 10
     required_for_mastery: true
+  - id: ch01-local-remote-ref
+    type: multiple_choice
+    difficulty: application
+    question: You committed locally on main but have not fetched or pushed. What does origin/main show?
+    options:
+    - Your cached view of the remote branch, which may be behind local main
+    - The new local commit automatically
+    - The version tag you last created
+    - GitHub's current branch even without network access
+    correct: Your cached view of the remote branch, which may be behind local main
+    hint: A remote-tracking ref is stored locally and needs network communication to refresh.
+    explanation: origin/main is a local remote-tracking ref. It does not automatically follow an offline commit on main.
+    points: 10
+  - id: ch01-pr-base-filter
+    type: multiple_choice
+    difficulty: transfer
+    question: A PR proposes feature/login into main. What does pull_request with branches [main] match?
+    options:
+    - The target/base branch main
+    - The source/head branch feature/login
+    - The current local HEAD
+    - Any tag named main
+    correct: The target/base branch main
+    hint: The PR is requesting a merge into its base branch.
+    explanation: A pull_request branches filter selects the target/base branch. The source may have a different name.
+    points: 10

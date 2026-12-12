@@ -9,6 +9,41 @@ chapter:
     - "Use a failed step's log to identify the root cause and direct repair."
     - "Repair invalid workflow structure and verify the result locally."
 
+recall:
+  takeaways:
+    - "Read a failed step's log before changing a workflow; the first concrete error often identifies the repair."
+    - "YAML mapping keys need a colon followed by a space, and indentation uses spaces rather than tabs."
+    - "In actions/checkout@v4, actions is GitHub's organization, checkout is its repository, and v4 selects a version of that action's code."
+    - "actions/checkout normally copies the workflow's own repository into the runner workspace."
+    - "actionlint catches local workflow syntax and expression errors, but a clean lint result does not prove a remote run succeeds."
+  commands:
+    - "actionlint .github/workflows/ci.yml"
+  traps:
+    - "An action's @ref selects the action code, not a branch of your project."
+    - "A missing @ref on a remote action reference prevents GitHub from selecting its code."
+  questions:
+    - id: ch03-action-reference
+      type: multiple_choice
+      question: "What does @v4 select in uses: actions/checkout@v4?"
+      options:
+        - "The v4 branch of your project repository."
+        - "A version tag in the actions/checkout repository."
+        - "The runner's operating system version."
+        - "The workflow run number."
+      correct: 1
+      explanation: "The owner and repository identify the reusable action; @v4 selects that action's code."
+    - id: ch03-checkout-reference
+      type: fill_yaml
+      question: "Fill in the uses value for the GitHub-owned checkout action at major tag v4."
+      yaml_template: "steps:\n  - uses: ____"
+      expected: "actions/checkout@v4"
+      explanation: "The checkout action fetches your workflow's project repository into the runner workspace."
+    - id: ch03-actionlint
+      type: command_challenge
+      question: "Write a command to lint .github/workflows/ci.yml locally."
+      expected_contains: "actionlint .github/workflows/ci.yml"
+      explanation: "actionlint checks workflow structure and expressions before a push; a clean result cannot prove the remote job succeeds."
+
 concepts:
 - title: "Common Workflow Syntax Pitfalls"
   content: |
@@ -17,6 +52,11 @@ concepts:
     1. **Spaces vs Tabs**: YAML does not allow tab characters (`\t`) for indentation. This course uses 2 spaces as a style convention.
     2. **Reserved Boolean Keys**: In YAML 1.1, unquoted `on`, `yes`, `no`, `true`, `false` are parsed as booleans. GitHub Actions triggers often use `on:`, which is valid in GitHub's parser, but values like `run: true` must be handled with care.
     3. **Colon Whitespace**: A colon followed immediately by a character (like `key:value`) is treated as a string, not a key-value mapping! Always include a space: `key: value`.
+
+    In an ActionsPath scenario, press `e` to open the exercise file in your
+    editor, `d` to inspect what changed, and `v` to check the repair. The
+    editor validates automatically when you close it. Use `tools` to review
+    the available methods without revealing the solution.
   key_points:
   - "Use spaces for YAML indentation; this course uses 2 spaces"
   - "Colons marking keys must be followed by a space"
@@ -30,6 +70,8 @@ concepts:
     - `actions` is the actual GitHub-owned organization name. It is **not** a reserved word; another action might be owned by `docker` or another user or organization.
     - `checkout` is the name of a repository in that organization: [github.com/actions/checkout](https://github.com/actions/checkout). It contains the action's code. It is **not** a special YAML command.
     - `@v4` selects a version tag in **that action repository**. The `@ref` part can also be a branch or a full commit SHA. It does not select a branch in *your* project.
+
+    This uses the Git pointer model from Chapter 1: `actions/checkout@v4` chooses **which action code** runs; `github.ref` in Chapter 4 describes **which project ref** triggered your workflow. They are independent. A tag can move if its owner replaces it, while a full commit SHA names one exact commit.
 
     What does this particular action do? By default, it checks out **your workflow's repository** into the runner's workspace. That makes files such as `package.json` or `src/` available to later `run:` steps. The action's source repository (`actions/checkout`) and your project repository are two different repositories.
 
@@ -106,6 +148,12 @@ command_practice:
 scenarios:
 - id: "fix-step-definition"
   title: "Fix Invalid Step Definition"
+  tools:
+  - "e opens the workflow in your editor"
+  - "d shows your changes; v validates the repair"
+  debrief:
+    cause: "The Run Pytest step had neither run nor uses, so GitHub Actions had nothing to execute."
+    fix: "Add run: pytest to that step, preserving its place under jobs.test.steps."
   description: |
     A workflow in `.github/workflows/ci.yml` is failing because a step does not specify either `run` or `uses`.
     Update the second step of the `test` job to run the test script: `run: pytest`.
@@ -133,6 +181,12 @@ scenarios:
 
 - id: "fix-jobs-key"
   title: "Fix Malformed Jobs Section"
+  tools:
+  - "e opens the workflow in your editor"
+  - "d shows your changes; v validates the repair"
+  debrief:
+    cause: "The jobs mapping was empty, so the workflow had no job to run."
+    fix: "Define a build job with runs-on: ubuntu-latest and a step that runs the build command."
   description: |
     A workflow has an empty or missing `jobs` block.
     Fix `.github/workflows/ci.yml` by defining a `build` job with `runs-on: ubuntu-latest` and a step that runs `echo 'Build complete'`.
