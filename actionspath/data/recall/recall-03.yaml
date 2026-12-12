@@ -1,0 +1,38 @@
+recall:
+  title: "Build once, pass an artifact"
+  task: |
+    Write a push workflow for main with build and inspect jobs. Build checks out
+    code, creates a dist directory, and uploads dist as an artifact named app.
+    Inspect depends on build, downloads app, and lists dist. Explain why the
+    second job cannot simply read the first job's filesystem.
+  workflow: ".github/workflows/ci.yml"
+  explanation_prompt: "Why are upload, needs, and download all necessary?"
+  rubric:
+    - "Jobs have separate runner filesystems; the artifact transfers files between them."
+    - "needs orders inspect after build, while upload and download carry the named artifact."
+  hints:
+    - "Give both jobs runs-on: ubuntu-latest and set inspect.needs: build."
+    - "Use actions/upload-artifact@v4 and actions/download-artifact@v4 with the same name."
+  objectives:
+    - id: trigger
+      title: "A push to main starts the workflow"
+      file: ".github/workflows/ci.yml"
+      assertions:
+        - {path: "on.push.branches", contains: main}
+    - id: build
+      title: "Build creates and uploads the app artifact"
+      file: ".github/workflows/ci.yml"
+      assertions:
+        - {path: "jobs.build.steps", has_step_using: "actions/checkout@"}
+        - {path: "jobs.build.steps", has_step_using: "actions/upload-artifact@v4"}
+        - {path: "jobs.build.steps", step_using_with: {uses: "actions/upload-artifact@v4", with_key: name, with_value_contains: app}}
+        - {path: "jobs.build.steps", step_using_with: {uses: "actions/upload-artifact@v4", with_key: path, with_value_contains: dist}}
+        - {path: "jobs.build.steps", has_step_with_run: "dist"}
+    - id: inspect
+      title: "Inspect waits for build and downloads the artifact"
+      file: ".github/workflows/ci.yml"
+      assertions:
+        - {path: "jobs.inspect.needs", equals: build}
+        - {path: "jobs.inspect.steps", has_step_using: "actions/download-artifact@v4"}
+        - {path: "jobs.inspect.steps", step_using_with: {uses: "actions/download-artifact@v4", with_key: name, with_value_contains: app}}
+        - {path: "jobs.inspect.steps", has_step_with_run: "dist"}

@@ -1,0 +1,35 @@
+recall:
+  title: "A reusable workflow"
+  task: |
+    Build a reusable workflow from an empty file. Define workflow_call with a
+    required string input called task. Give the execute job an Ubuntu runner,
+    check out the repository, and pass the task input through an environment
+    variable. In a shell case statement, allow only test and lint; reject other
+    values. Explain why a free-form caller command would be unsafe.
+  workflow: ".github/workflows/reusable.yml"
+  explanation_prompt: "How does the caller invoke this workflow, and why restrict the input to named tasks?"
+  rubric:
+    - "A caller job uses a repository or local workflow path with uses."
+    - "A free-form command would grant shell execution; an allowlist limits the caller to known tasks."
+  hints:
+    - "The entry point is on.workflow_call.inputs.task."
+    - "Use env to pass the input, then case $TASK to choose npm test or npm run lint."
+  objectives:
+    - id: interface
+      title: "The required task input is declared"
+      file: ".github/workflows/reusable.yml"
+      assertions:
+        - {path: "on.workflow_call.inputs.task.required", equals: true}
+        - {path: "on.workflow_call.inputs.task.type", equals: string}
+    - id: job
+      title: "The job checks out code and uses an environment variable"
+      file: ".github/workflows/reusable.yml"
+      assertions:
+        - {path: "jobs.execute.runs-on", equals: ubuntu-latest}
+        - {path: "jobs.execute.steps", has_step_using: "actions/checkout@"}
+        - {path: "jobs.execute.steps", has_step_with_run: "case"}
+        - {path: "jobs.execute.steps", has_step_with_run: "npm test"}
+        - {path: "jobs.execute.steps", has_step_with_run: "npm run lint"}
+        - {path: "jobs.execute.steps.1.env.TASK", contains: "inputs.task"}
+        - {path: "jobs.execute.steps.1.run", matches_regex: "(?s)case.+\\$TASK.+\\*\\).+exit 1"}
+        - {path: "jobs.execute.steps", forbid_run_text: "\\$\\{\\{\\s*inputs\\.task"}

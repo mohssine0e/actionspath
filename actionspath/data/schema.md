@@ -8,6 +8,8 @@ Legacy chapters without `schema_version` load as version 1. Chapters using the p
 
 Each chapter follows **concepts → command practice → scenarios → quiz**. A module boss lab follows its chapters. Use short explanations, a concrete example, a task that changes or inspects something observable, feedback, and later recall. A learner may skip work, but skipped work does not count as mastery.
 
+Each module also has an optional `data/recall/recall-NN.yaml` build-from-memory exercise. This is separate from the chapter and Boss Lab sequence. It contains a `recall` mapping with `title`, `task`, `workflow` (a relative path under the isolated recall workspace), `explanation_prompt`, `rubric` (short ideas to self-check), `hints` (ordered and optional to reveal), and `objectives` using the Boss Lab assertion format. Give the learner an empty file, ask for a short design explanation, and check the workflow with the same local validator as a Boss Lab. Keep objectives focused: a validator pass checks local structure, while the learner self-checks the explanation. Neither result advances chapter navigation or awards points. Record missed objective IDs and rubric item IDs for scheduled review; do not store the authored workflow or prose in progress JSON.
+
 ```yaml
 chapter:
   number: 1
@@ -77,6 +79,7 @@ quiz:
 - `concepts`: a nonempty list of `title` and Markdown `content`; optional `key_points` and structured `diagram` data.
 - `command_practice`: optional list. Each item needs a unique `id`, `title`, `instructions`, `command_hint`, `validation`, and `points`. The hint is shown only when the learner asks for it.
 - `scenarios`: optional list. Each item needs a unique `id`, `title`, `description`, `manifest`, `solution_validation`, and `points`. `hints` and supporting `files` are optional.
+- Scenario `tools` is an optional list of suggested editor, diff, or inspection methods shown before work. A `debrief` mapping with nonempty `cause` and `fix` is shown only after successful validation. Without it, the first description line and final hint provide a short fallback. Prefer authored debriefs when those lines are not enough. The `[e]` action opens the editor for scenario files.
 - `quiz.questions`: optional list. Give each question a unique stable `id`, `type`, `question`, `explanation`, and `points`. The supported types are `multiple_choice`, `true_false`, `fill_yaml`, `command_challenge`, `predict_execution`, and `log_diagnosis`. Correct values for `fill_yaml` are case sensitive.
 
 The two pilot types remain inside the quiz stage. `predict_execution` supplies a small `jobs` mapping with only `needs`, a `failed_jobs` list, and a `target_status` (`success`, `failed`, or `skipped`). Learners enter comma-separated job IDs; the checker computes final statuses from the unconditional dependency graph and accepts any ID order. Unsupported `if`, matrix, event and runner behavior must not appear in the fixture. `log_diagnosis` supplies a synthetic `log`, separate `cause_options` and `fix_options`, and letter keys `correct_cause` and `correct_fix`. Learners answer with two letters such as `B,C`. Give plausible distractors and a repair that directly addresses the logged failure. Both types need a hint and a worked explanation; incorrect answers get a targeted clue without revealing the answer immediately. Set `required_for_mastery: true` when a pilot task must be passed even if the overall quiz score is high; such a question cannot be displaced by the error bank. Existing completed chapter records remain intact.
@@ -101,3 +104,7 @@ A boss lab has one `lab` mapping containing `module`, `id`, `title`, `badge`, `b
 6. Say clearly when a local static check has not run a workflow on GitHub.
 7. On the first use of an unfamiliar name or syntax, identify what each part names, where it comes from, and what it does. For example, distinguish the `actions/checkout` action repository from the project repository it checks out; do not treat owner or repository names as reserved YAML words.
 8. Reinforce a likely mix-up with one decision or prediction task and feedback that explains the distinction.
+
+## Optional chapter Recall card
+
+A chapter may add `recall` near its metadata. `takeaways`, `commands`, and `traps` are lists of non-empty strings; include as many as the chapter needs. `questions` is a list of stable-ID quiz questions with a prompt, deterministic answer rule, and explanation. Supported types are `multiple_choice`, `true_false`, `fill_yaml`, `command_challenge`, `predict_execution`, and `log_diagnosis`. IDs must be unique within the chapter. If `recall.questions` is absent, chapter quiz questions provide a temporary fallback. Chapter Recall uses the `chapter_recall` progress key, separate from module build-from-memory `recall`.

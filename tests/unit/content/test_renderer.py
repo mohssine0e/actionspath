@@ -369,7 +369,7 @@ class TestRenderCommandPractice:
 
         result = strip_ansi(output.getvalue())
         assert "kubectl get pods" not in result
-        assert "'hint' for a clue" in result
+        assert "'hint' for a clue" not in result  # The command prompt shows controls once.
 
     def test_handles_missing_command_hint(self):
         """Test that missing command hint is handled."""

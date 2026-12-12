@@ -69,6 +69,64 @@ def get_progress_file() -> Path:
     return get_progress_dir() / "progress.json"
 
 
+def get_recall_state(module: int) -> dict[str, Any]:
+    """Return the optional module recall record without changing course navigation."""
+    state = load_progress().get("recall", {}).get(str(module), {})
+    return state if isinstance(state, dict) else {}
+
+
+def record_recall_attempt(module: int, passed: bool, missed: list[str], hints_used: int = 0) -> None:
+    """Schedule another attempt while keeping the learner's files outside progress JSON."""
+    if module not in range(1, 7):
+        raise ValueError("Module number must be between 1 and 6")
+    data = load_progress()
+    state = data.setdefault("recall", {}).setdefault(str(module), {})
+    now = datetime.now(timezone.utc)
+    prior_successes = int(state.get("successes", 0))
+    try:
+        previous_due = datetime.fromisoformat(state["due_at"])
+        if previous_due.tzinfo is None:
+            previous_due = previous_due.replace(tzinfo=timezone.utc)
+        spaced = previous_due <= now
+    except (KeyError, TypeError, ValueError):
+        spaced = True
+    successes = (prior_successes + 1 if spaced else max(1, prior_successes)) if passed else 0
+    delay = 7 if successes >= 2 else 3 if passed else 1
+    state.update({
+        "attempts": int(state.get("attempts", 0)) + 1,
+        "passed": bool(passed or state.get("passed")),
+        "last_passed": bool(passed),
+        "successes": successes,
+        "missed": sorted(set(missed)),
+        "hints_used": max(0, hints_used),
+        "last_attempt_at": now.isoformat(),
+        "due_at": (now + timedelta(days=delay)).isoformat(),
+    })
+    data["schema_version"] = SCHEMA_VERSION
+    _write_progress(data)
+
+
+def get_due_recall_modules() -> list[int]:
+    """Return attempted exercises due for a fresh try, ordered by module."""
+    now = datetime.now(timezone.utc)
+    records = load_progress().get("recall", {})
+    if not isinstance(records, dict):
+        return []
+    due = []
+    for key, state in records.items():
+        if not isinstance(state, dict) or not key.isdigit() or int(key) not in range(1, 7):
+            continue
+        try:
+            at = datetime.fromisoformat(state["due_at"])
+            if at.tzinfo is None:
+                at = at.replace(tzinfo=timezone.utc)
+            if at <= now:
+                due.append(int(key))
+        except (KeyError, TypeError, ValueError):
+            continue
+    return sorted(due)
+
+
 def _write_progress(data: dict[str, Any]) -> None:
     """Replace the progress file only after a complete JSON document is on disk."""
     progress_file = get_progress_file()
@@ -1235,17 +1293,25 @@ def get_gamification_status() -> dict[str, Any]:
 
     gamification = _get_gamification_data()
     total_score = gamification.get("total_score", 0)
+    streak = dict(gamification.get("streak", {}))
+    last = streak.get("last_active_date")
+    if last:
+        try:
+            if (datetime.now().date() - datetime.fromisoformat(last).date()).days > 1:
+                streak["current"] = 0
+        except ValueError:
+            streak["current"] = 0
 
     return {
         "total_score": total_score,
         "current_level": gamification.get("current_level", 1),
         "level_name": gamification.get("level_name", "Pod Seedling"),
         "progress_to_next": get_progress_to_next_level(total_score),
-        "streak": gamification.get("streak", {
+        "streak": streak or {
             "current": 0,
             "longest": 0,
             "last_active_date": None,
-        }),
+        },
     }
 
 

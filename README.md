@@ -2,7 +2,7 @@
 
 **Learn CI/CD and GitHub Actions in your terminal.**
 
-ActionsPath combines short explanations, decision and local command practice, editable workflow scenarios, quizzes, and six end-of-module boss labs. The optional Chapter 0 covers Git, pull requests, exit codes, and YAML before the GitHub Actions course.
+ActionsPath combines short explanations, decision and local command practice, editable workflow scenarios, quizzes, six end-of-module boss labs, and six optional build-from-memory exercises. The optional Chapter 0 covers Git, pull requests, exit codes, and YAML before the GitHub Actions course.
 
 ## Learning flow
 
@@ -11,8 +11,9 @@ Each chapter follows **concepts → practice → scenarios → quiz**. Practice 
 - **Finished** means you reached the end of a chapter.
 - **Mastered** means you passed its practice, scenarios, and quiz.
 - **Boss lab badge** means the lab's local checks passed. It is a learning badge, not a professional certification.
+- **Build from memory** is an optional exercise after each module. Start with a blank workflow, write a short explanation, check the local objectives, then compare your explanation with a rubric. It does not affect chapter completion or points.
 
-Missed quiz questions enter a review queue for later recall. Quizzes include multiple-choice, true/false, fill-YAML, dependency prediction, and synthetic-log diagnosis questions with explanations. Chapters 2 and 3 now have ten questions each, progressing from Foundation to Application to Transfer; the later diagnosis items ask for a cause, supporting evidence, and repair. The progress screen distinguishes chapter completion, mastery, lab badges, and review due.
+Missed quiz questions enter a review queue for later recall. Build-from-memory exercises also schedule a later retry: one day after a missed objective or idea, three days after a pass, and seven days after a second consecutive pass. They show the specific objectives or explanation points you marked weak. A scheduled retry after a pass starts from blank files; the previous solution is archived in that exercise's workspace. Quizzes include multiple-choice, true/false, fill-YAML, dependency prediction, and synthetic-log diagnosis questions with explanations. Chapters 2 and 3 now have ten questions each, progressing from Foundation to Application to Transfer; the later diagnosis items ask for a cause, supporting evidence, and repair. The progress screen distinguishes chapter completion, mastery, lab badges, and review due.
 
 ## Install and start
 
@@ -50,6 +51,8 @@ If no skips were tracked, the same menu lets you replay any scenario.
 | `actionspath practice <num>` | Open practice |
 | `actionspath scenarios <num>` | Open editable scenarios |
 | `actionspath lab <module>` | Open a boss lab (1–6) |
+| `actionspath recall <module>` | Write a workflow and explanation from memory (1–6) |
+| `actionspath recall due` | Revisit scheduled build-from-memory exercises |
 | `actionspath review` | Recall due questions from earlier mistakes |
 | `actionspath stats` | Show finished and mastered chapters, badges, and due review |
 | `actionspath list` | List chapters and labs |
@@ -59,7 +62,7 @@ If no skips were tracked, the same menu lets you replay any scenario.
 
 ## What validation proves
 
-Scenario and lab checks parse YAML, inspect workflow structure and job dependencies, evaluate task assertions, and use `actionlint` when it is installed. These checks do **not** execute a workflow on GitHub or prove a deployment is safe. Practice commands run locally with your user permissions; their working directory is not a sandbox.
+Scenario, lab, and recall checks parse YAML, inspect workflow structure and job dependencies, evaluate task assertions, and use `actionlint` when it is installed. These checks do **not** execute a workflow on GitHub or prove a deployment is safe. Recall explanations use a self-check rubric; the app does not automatically grade prose. Recall files are saved under `~/.actionspath/recall/` so you can resume. Practice commands run locally with your user permissions; their working directory is not a sandbox.
 
 Chapter 0 command practice accepts the shown command or supported simple alternatives. Decision practice grades a choice without running it as a command. The scenario prompt accepts local inspection commands; edit workflow files through the editor control. Command and scenario restrictions reduce accidental command execution but do not isolate processes from your account.
 

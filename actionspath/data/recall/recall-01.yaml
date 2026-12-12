@@ -1,0 +1,28 @@
+recall:
+  title: "A clean first CI workflow"
+  task: |
+    From an empty file, create a workflow for a small app. Run on pushes and pull requests
+    to main. Use one Ubuntu job that checks out the repository and runs npm test.
+    Then explain when the workflow runs and why checkout is needed.
+  workflow: ".github/workflows/ci.yml"
+  explanation_prompt: "Why do the trigger filters and checkout step matter?"
+  rubric:
+    - "Both event types target main; a PR trigger checks proposed changes before merge."
+    - "actions/checkout places repository files in the runner workspace so npm test can read them."
+  hints:
+    - "Start with name, on, and jobs. The job needs runs-on and steps."
+    - "Use on.push.branches and on.pull_request.branches, each containing main."
+  objectives:
+    - id: triggers
+      title: "Both events target main"
+      file: ".github/workflows/ci.yml"
+      assertions:
+        - {path: "on.push.branches", contains: main}
+        - {path: "on.pull_request.branches", contains: main}
+    - id: test-job
+      title: "An Ubuntu job checks out code and runs tests"
+      file: ".github/workflows/ci.yml"
+      assertions:
+        - {path: "jobs.test.runs-on", equals: ubuntu-latest}
+        - {path: "jobs.test.steps", has_step_using: "actions/checkout@"}
+        - {path: "jobs.test.steps", has_step_with_run: "npm test"}

@@ -41,6 +41,8 @@ from actionspath.content import (
     render_hint,
     render_command_prompt,
     render_scenario,
+    render_scenario_debrief,
+    render_scenario_tools,
     render_scenario_deployed,
     render_scenario_hint,
     render_scenario_navigation_help,
@@ -49,6 +51,7 @@ from actionspath.content import (
     render_quiz_question,
     render_quiz_result,
     render_quiz_summary,
+    render_quiz_takeaways,
     render_quiz_navigation_help,
     render_course_progress,
     render_chapter_progress,
@@ -233,6 +236,7 @@ def get_command_input(preview_commands: list[str] | None = None) -> str:
         if command and command.lower() not in {
             "q", "quit", "s", "skip", "n", "next", "p", "prev", "previous",
             "h", "hint", "v", "verify", "?", "e", "edit", "d", "diff", "r", "reset",
+            "task", "clear", "cls", "t", "tools",
         }:
             _recent_commands.append(command)
             del _recent_commands[:-20]
@@ -413,6 +417,8 @@ def show_main_menu() -> tuple[str, int | None]:
             return ("browse", None)
         elif user_input == "v":
             return ("review", None)
+        elif user_input == "k":
+            return ("chapter_recall", None)
         elif user_input == "h":
             return ("configure_hands_on", None)
         elif user_input == "e":
@@ -1280,6 +1286,21 @@ def interactive_scenarios(
 
         preview_commands: list[str] = []
 
+        def show_task(redraw: bool = False) -> None:
+            if redraw:
+                clear_screen()
+                render_compact_breadcrumb(
+                    chapter_num=chapter_num,
+                    chapter_title=chapter_meta.get("title", ""),
+                    section="Scenarios",
+                    current=current_index + 1,
+                    total=total,
+                    console=console,
+                )
+            render_scenario(scenario, current_index + 1, total, console)
+            if engine.current_context and engine.current_context.workflow_path:
+                console.print(f"[dim]Working file: {engine.current_context.workflow_path}[/dim]")
+
         # Main scenario loop
         while True:
             # Show unified action toolbar
@@ -1287,10 +1308,22 @@ def interactive_scenarios(
             total_hints = len(scenario.get("hints", []))
             show_ai = bool(GEMINI_AVAILABLE and is_gemini_configured())
 
+            console.print(f"\n[chapter]Scenario {current_index + 1}/{total}: {scenario.get('title', 'Untitled')}[/chapter]  [dim]task = description · clear = redraw[/dim]")
             render_scenario_navigation_help(
                 current_index + 1, total, hints_used, total_hints, console, show_ai=show_ai
             )
-            user_input = get_command_input(preview_commands)
+            while not (user_input := get_command_input(preview_commands)):
+                pass
+
+            if user_input.lower() in {"task", "?"}:
+                show_task()
+                continue
+            if user_input.lower() in {"clear", "cls"}:
+                show_task(redraw=True)
+                continue
+            if user_input.lower() in {"t", "tools"}:
+                render_scenario_tools(scenario, console)
+                continue
 
             # Handle navigation and editor keys
             if user_input.lower() in ("e", "edit"):
@@ -1315,6 +1348,7 @@ def interactive_scenarios(
                             hint_penalty=scenario.get("hint_penalty", 5),
                             console=console,
                         )
+                        render_scenario_debrief(scenario, console)
                         completed.add(current_index)
                         skipped_ids.discard(scenario_ids[current_index])
                         total_points += points
@@ -1414,6 +1448,7 @@ def interactive_scenarios(
                         hint_penalty=scenario.get("hint_penalty", 5),
                         console=console,
                     )
+                    render_scenario_debrief(scenario, console)
                     completed.add(current_index)
                     skipped_ids.discard(scenario_ids[current_index])
                     total_points += points
@@ -1830,6 +1865,7 @@ def interactive_quiz(
         passing_score=passing_score,
         console=console,
     )
+    render_quiz_takeaways(engine.questions, console)
     if not summary["passed"]:
         missed = [engine.questions[index].get("question", "") for index in sorted(engine.wrong_attempts)
                   if index < len(engine.questions)]
@@ -1860,6 +1896,15 @@ def interactive_quiz(
                 console,
             )
             _handle_share_prompt(level_up["level"], level_up["name"], console)
+            clear_screen()
+            print_banner()
+            render_chapter_header(chapter_meta, console)
+            render_quiz_summary(
+                score=summary["score"], max_score=summary["max_score"],
+                correct_count=summary["correct"], total_questions=summary["total"],
+                passed=summary["passed"], passing_score=passing_score, console=console,
+            )
+            render_quiz_takeaways(engine.questions, console)
 
     save_section_result(chapter_num, "quiz", "passed" if summary["passed"] else "failed",
                         score=summary["score"], max_score=summary["max_score"],
@@ -1873,7 +1918,8 @@ def interactive_quiz(
     # Clear quiz state
     clear_quiz_state(chapter_num)
 
-    input("\nPress Enter to continue...")
+    if summary["passed"]:
+        input("\nPress Enter to continue to chapter completion...")
     return QuizRunOutcome("passed" if summary["passed"] else "failed",
                           summary["score"], summary["max_score"])
 
@@ -2100,15 +2146,20 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
             if result.status == "quit":
                 return
             elif result.status == "failed":
-                console.print("[hint]Choose [r] retake quiz, [l] revisit lesson, or [c] finish for now.[/hint]")
-                choice = get_user_input()
-                if choice == "r":
-                    continue
-                if choice == "l":
-                    section = "concepts"
-                    continue
-                mark_section_completed(chapter_num, "quiz")
-                section = "completed"
+                while True:
+                    console.print("\n[hint][r] retry quiz  [s] restart chapter from scratch  [q] menu[/hint]")
+                    choice = get_user_input()
+                    if choice == "r":
+                        break
+                    if choice == "s":
+                        clear_progress(chapter_num)
+                        section = "concepts"
+                        start_from_last = False
+                        env_check_passed = False
+                        break
+                    if choice == "q":
+                        return
+                continue
             elif result.status == "passed":
                 mark_section_completed(chapter_num, "quiz")
                 section = "completed"
@@ -2118,6 +2169,11 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
             clear_screen()
             print_banner()
             render_chapter_complete(chapter_meta, mastered=get_chapter_learning_status(chapter_num)["mastered"], console=console)
+
+            module_end = {5: 1, 10: 2, 15: 3, 20: 4, 25: 5, 30: 6}
+            recall_module = module_end.get(chapter_num)
+            if recall_module:
+                console.print(f"[hint]Optional: build a workflow from memory for Module {recall_module}. Type 'recall' here or run actionspath recall {recall_module} later.[/hint]")
 
             # Check for next chapter
             next_chapter = get_next_chapter(chapter_num)
@@ -2131,7 +2187,15 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 render_next_chapter_prompt(next_chapter, next_title, console)
                 console.print()
 
-                user_input = get_user_input()
+                try:
+                    user_input = input("> ").strip().lower()
+                except (EOFError, KeyboardInterrupt):
+                    user_input = "q"
+
+                if user_input == "recall" and recall_module:
+                    from actionspath.cicd.recall import run_recall
+                    run_recall(recall_module)
+                    continue
 
                 if user_input == "n":
                     chapter_num = next_chapter
@@ -2153,8 +2217,10 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
                 console.print("[success]🎉 Congratulations![/success]")
                 console.print("[success]You've completed all available chapters![/success]")
                 console.print()
-                console.print("[hint]Press Enter to return to menu...[/hint]")
-                input()
+                console.print("[hint]Type 'recall' for the optional Module 6 exercise, or press Enter to return.[/hint]")
+                if input("> ").strip().lower() == "recall":
+                    from actionspath.cicd.recall import run_recall
+                    run_recall(6)
                 clear_active_session()
                 return
 
@@ -2574,9 +2640,9 @@ def browse_chapters():
                 retry_label = f" [warning]({skipped_count} skipped · r {ch_num})[/warning]" if skipped_count else ""
                 console.print(f"    {status} [info]\\[{ch_num}][/info] {title}{retry_label}")
 
-            # Boss Lab indicator for this module
+            # Boss Lab and optional recall indicators for this module
+            mod_idx = module.get("id") or (modules.index(module) + 1)
             try:
-                mod_idx = module.get("id") or (modules.index(module) + 1)
                 from actionspath.utils.progress import is_lab_completed
                 lab_done = is_lab_completed(mod_idx)
                 lab_icon = "[bold green]✓[/bold green]" if lab_done else "[bold yellow]👑[/bold yellow]"
@@ -2584,9 +2650,15 @@ def browse_chapters():
             except Exception:
                 pass
 
+            from actionspath.utils.progress import get_due_recall_modules, get_recall_state
+            recall_state = get_recall_state(mod_idx)
+            recall_mark = "[success]✓[/success]" if recall_state.get("passed") else "[hint]○[/hint]"
+            due_label = " [warning](due)[/warning]" if mod_idx in get_due_recall_modules() else ""
+            console.print(f"    {recall_mark} [info]\\[recall {mod_idx}][/info] Build from memory{due_label}")
+
             console.print()
 
-        console.print("[hint]Enter chapter number, 'r <chapter>' to retry skipped scenarios, or 'q' to go back:[/hint]")
+        console.print("[hint]Enter chapter number, 'card <chapter>' for recall notes, 'k <chapter>' to practice, 'recall <module>', 'r <chapter>' for skipped scenarios, or 'q':[/hint]")
 
         try:
             user_input = input("> ").strip().lower()
@@ -2596,12 +2668,32 @@ def browse_chapters():
         if user_input == "q" or user_input == "":
             return
 
+        if user_input.startswith(("card ", "k ")):
+            command, chapter_text = user_input.split(" ", 1)
+            if chapter_text.isdigit() and int(chapter_text) in chapters:
+                from actionspath.content.chapter_recall import run_recall
+                run_recall(int(chapter_text), card=command == "card")
+            else:
+                console.print("[warning]Choose a listed chapter number.[/warning]")
+            input("Press Enter to return to chapters...")
+            continue
+
         if user_input.startswith("r "):
             chapter_text = user_input[2:].strip()
             if chapter_text.isdigit() and int(chapter_text) in chapters:
                 retry_skipped_scenarios(int(chapter_text))
                 continue
             console.print("[warning]Choose a listed chapter number.[/warning]")
+            input("Press Enter...")
+            continue
+
+        if user_input.startswith("recall "):
+            module_text = user_input[7:].strip()
+            if module_text.isdigit() and 1 <= int(module_text) <= 6:
+                from actionspath.cicd.recall import run_recall
+                run_recall(int(module_text))
+                continue
+            console.print("[warning]Choose a module from 1 to 6.[/warning]")
             input("Press Enter...")
             continue
 
@@ -2662,14 +2754,9 @@ def main(ctx: typer.Context):
     if not is_hands_on_configured():
         prompt_hands_on_mode_choice()
 
-    # Record activity for streak tracking
-    console = get_console()
-    streak_milestone = record_activity()
-    if streak_milestone:
-        clear_screen()
-        print_banner()
-        render_streak_milestone(streak_milestone["milestone"], console)
-        _handle_streak_share_prompt(streak_milestone["milestone"], console)
+    # Opening the menu is not a learning action. Offer a catch-up before resuming.
+    from actionspath.content.chapter_recall import offer_comeback
+    offer_comeback()
 
     # Check for active session
     session = get_active_session()
@@ -2687,6 +2774,11 @@ def main(ctx: typer.Context):
                     browse_chapters()
                 elif action == "review":
                     interactive_review()
+                elif action == "chapter_recall":
+                    from actionspath.content.chapter_recall import run_recall
+                    run_recall()
+                    get_console().print("[dim]Press Enter to return to the menu.[/dim]")
+                    get_user_input()
                 elif action == "configure_hands_on":
                     interactive_configure_hands_on()
                 elif action == "doctor":
@@ -2708,6 +2800,11 @@ def main(ctx: typer.Context):
             browse_chapters()
         elif action == "review":
             interactive_review()
+        elif action == "chapter_recall":
+            from actionspath.content.chapter_recall import run_recall
+            run_recall()
+            get_console().print("[dim]Press Enter to return to the menu.[/dim]")
+            get_user_input()
         elif action == "configure_hands_on":
             interactive_configure_hands_on()
         elif action == "doctor":
@@ -2856,6 +2953,39 @@ def lab(
 
 
 @app.command()
+def chapter_recall(
+    chapter: int | None = typer.Argument(None, help="Chapter number; omit for due questions"),
+    card: bool = typer.Option(False, "--card", help="Read the chapter reference without changing progress"),
+    exam: bool = typer.Option(False, "--exam", help="Take an optional cumulative check"),
+):
+    """Revisit chapter ideas and answer scheduled questions."""
+    from actionspath.content.chapter_recall import run_recall
+    run_recall(chapter, card=card, exam=exam)
+
+
+@app.command()
+def recall(
+    module: str = typer.Argument("due", help="Module number (1-6), or 'due' for scheduled recall"),
+):
+    """Build a workflow from memory without changing chapter progress."""
+    from actionspath.cicd.recall import run_recall
+    from actionspath.utils.progress import get_due_recall_modules
+    if module == "due":
+        due = get_due_recall_modules()
+        if not due:
+            get_console().print("[info]No build-from-memory exercises are due. Choose a module with 'actionspath recall 1'.[/info]")
+            return
+        for number in due:
+            if not run_recall(number):
+                break
+        return
+    if not module.isdigit() or int(module) not in range(1, 7):
+        get_console().print("[warning]Choose a module from 1 to 6, or 'due'.[/warning]")
+        return
+    run_recall(int(module))
+
+
+@app.command()
 def stats():
     """Display course progress, score, level, streaks, and Boss Lab completions."""
     console = get_console()
@@ -2891,6 +3021,10 @@ def stats():
     console.print(f"[info]Chapters finished: {finished}/{total_chapters}  Mastered: {mastered}/{total_chapters}[/info]")
     console.print(f"[info]Boss labs passed: {', '.join(map(str, labs)) if labs else 'none'}[/info]")
     console.print(f"[info]Weak-area questions due: {get_due_review_count()}[/info]")
+    from actionspath.content.chapter_recall import due_items
+    console.print(f"[info]Chapter recall questions due: {len(due_items())}[/info]")
+    from actionspath.utils.progress import get_due_recall_modules
+    console.print(f"[info]Build-from-memory exercises due: {len(get_due_recall_modules())}[/info]")
     console.print(f"[info]Weak-area questions recalled later: {get_later_recall_count()}[/info]")
     first_try = get_first_try_summary()
     if first_try["total"]:

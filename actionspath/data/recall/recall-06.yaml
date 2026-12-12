@@ -1,0 +1,33 @@
+recall:
+  title: "A deployment gate you can explain"
+  task: |
+    Write a manual workflow that deploys to a production environment. Use
+    concurrency group production-deployment with cancel-in-progress: false.
+    Make a deploy job run on Ubuntu, reference environment production, and
+    include a pre-deployment smoke check step running `echo smoke-check` before
+    a simulated deployment step running `echo deploy-simulation`. Use echo
+    commands only: this exercise must not deploy anything.
+  workflow: ".github/workflows/deploy.yml"
+  explanation_prompt: "What does concurrency protect, and what must be configured outside this YAML for approvals?"
+  rubric:
+    - "Concurrency serializes runs in one group; disabling cancellation lets an active deployment finish."
+    - "Environment approvals and protection rules are configured in repository settings, not created by YAML alone."
+    - "A smoke check can detect a problem before deployment, but an echo step proves no deployment occurred."
+  hints:
+    - "Use on: workflow_dispatch, concurrency, and jobs.deploy.environment."
+    - "Place echo smoke-check before echo deploy-simulation."
+  objectives:
+    - id: gate
+      title: "Production concurrency and environment are declared"
+      file: ".github/workflows/deploy.yml"
+      assertions:
+        - {path: "concurrency.group", equals: production-deployment}
+        - {path: "concurrency.cancel-in-progress", equals: false}
+        - {path: "jobs.deploy.environment", equals: production}
+    - id: steps
+      title: "A smoke check and simulated deployment are present"
+      file: ".github/workflows/deploy.yml"
+      assertions:
+        - {path: "jobs.deploy.steps", step_run_order: {before: "echo smoke-check", after: "echo deploy-simulation"}}
+        - {path: "jobs.deploy.steps.0.run", equals: "echo smoke-check"}
+        - {path: "jobs.deploy.steps.1.run", equals: "echo deploy-simulation"}

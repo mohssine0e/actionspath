@@ -1,5 +1,6 @@
 """Content renderer for ActionsPath using Rich."""
 
+import re
 from typing import Any
 
 from rich.columns import Columns
@@ -13,6 +14,77 @@ from rich.text import Text
 from rich.tree import Tree
 
 from actionspath.console import get_console
+
+
+_BOX_CHARS = "┌┐└┘├┤┬┴┼│─╔╗╚╝╠╣║═╭╮╰╯"
+_FENCED_BLOCK = re.compile(r"(^[ \t]*```[^\n]*\n.*?^[ \t]*```[ \t]*$)", re.MULTILINE | re.DOTALL)
+
+
+def _align_box_edges(body: str) -> str:
+    """Correct small spacing errors on nested box edges."""
+    aligned = []
+    active = []
+    for line in body.splitlines():
+        active.extend((m.start(), m.end() - 1) for m in re.finditer(r"┌─+┐", line))
+        for left, right in sorted(active, reverse=True):
+            if left >= len(line) or line[left] != "│":
+                continue
+            candidates = [pos for pos in range(max(left + 1, right - 3), min(len(line), right + 4))
+                          if line[pos] == "│"]
+            if candidates:
+                pos = min(candidates, key=lambda value: abs(value - right))
+                if pos > right and line[right:pos].strip():
+                    continue
+                if pos < right and line[pos + 1:right + 1].strip():
+                    continue
+                line = line[:pos] + " " * max(0, right - pos) + line[pos:] if pos < right else line[:right] + line[pos:]
+        active = [(left, right) for left, right in active
+                  if not (left < len(line) and line[left] == "└" and
+                          abs(line.find("┘", left) - right) <= 3)]
+        aligned.append(line)
+    return "\n".join(aligned)
+
+
+def _diagram_outline(body: str) -> str:
+    """Keep labels readable when a boxed diagram is wider than the terminal."""
+    lines = []
+    for line in body.splitlines():
+        cells = []
+        for cell in re.split(r"[│║┃]", line):
+            readable = cell.strip(" " + _BOX_CHARS)
+            readable = re.sub(r"[─═-]*[►▶>][─═-]*", " → ", readable).strip()
+            if readable and not all(char in _BOX_CHARS + " +-<>vV" for char in readable):
+                cells.append(readable)
+        if cells:
+            lines.append(" → ".join(cells))
+    return "\n".join(lines)
+
+
+def _concept_content(content: str, console: Console, has_structured_diagram: bool = False) -> Any:
+    """Avoid Markdown wrapping border glyphs in fenced diagrams."""
+    parts = []
+    cursor = 0
+    found_diagram = False
+    for match in _FENCED_BLOCK.finditer(content):
+        block = match.group(0)
+        if not any(char in block for char in _BOX_CHARS):
+            continue
+        found_diagram = True
+        if match.start() > cursor:
+            parts.append(Markdown(content[cursor:match.start()].strip()))
+        if not has_structured_diagram:
+            body = block.split("\n", 1)[1].rsplit("\n", 1)[0]
+            if max(map(len, body.splitlines()), default=0) > (console.width or 80) - 8:
+                body = _diagram_outline(body)
+            else:
+                body = _align_box_edges(body)
+            parts.append(Text(body, style="cyan", overflow="fold"))
+        cursor = match.end()
+    if not found_diagram:
+        return Markdown(content)
+    if content[cursor:].strip():
+        parts.append(Markdown(content[cursor:].strip()))
+    return Group(*parts)
 
 
 def render_concepts(concepts: list[dict[str, Any]], console: Console | None = None) -> None:
@@ -55,7 +127,7 @@ def render_concept(
     panel_title = f"[chapter]{index}/{total}[/chapter] {title}"
 
     # Render content as markdown
-    md_content = Markdown(content)
+    md_content = _concept_content(content, console, bool(concept.get("diagram")))
 
     # Create panel with content
     panel = Panel(
@@ -378,6 +450,9 @@ def render_ascii_diagram(
     if not diag_body.strip():
         return
 
+    if max(map(len, diag_body.splitlines()), default=0) > (console.width or 80) - 8:
+        diag_body = _diagram_outline(diag_body)
+
     panel = Panel(
         Text(diag_body, style="bold cyan"),
         title=f"[bold green]{diag_title}[/bold green]",
@@ -419,14 +494,21 @@ def render_compact_breadcrumb(
         console = get_console()
 
     part = f"({current}/{total})" if current is not None and total is not None else ""
-    line = Text.assemble(
-        ("ActionsPath", "bold cyan"),
-        (" › ", "dim"),
-        (f"Chapter {chapter_num}: {chapter_title}", "bold magenta"),
-        (" › ", "dim"),
-        (f"{section} {part}".strip(), "yellow"),
-    )
-    console.print(Panel(line, border_style="cyan", padding=(0, 1)))
+    if console.width < 70:
+        line = Text.assemble(
+            (f"Chapter {chapter_num}: {chapter_title}", "bold magenta"),
+            ("\n", ""),
+            (f"{section} {part}".strip(), "yellow"),
+        )
+    else:
+        line = Text.assemble(
+            ("ActionsPath", "bold cyan"),
+            (" › ", "dim"),
+            (f"Chapter {chapter_num}: {chapter_title}", "bold magenta"),
+            (" › ", "dim"),
+            (f"{section} {part}".strip(), "yellow"),
+        )
+    console.print(Panel(line, border_style="cyan", padding=(0, 1), width=console.width))
 
 
 def render_chapter_header(
@@ -543,8 +625,8 @@ def _clean_practice_instructions(instructions: str) -> str:
 
     # Strip rigid labels like "**What we're doing:**"
     text = re.sub(r"\*\*What we(?:'re| are) doing:\*\*\s*", "", instructions, flags=re.IGNORECASE)
-    # Convert any lingering "**Why this matters:**" to natural phrasing
-    text = re.sub(r"\*\*Why this matters:\*\*\s*", "This is useful: ", text, flags=re.IGNORECASE)
+    # Preserve the explanation as a natural paragraph.
+    text = re.sub(r"\*\*Why this matters:\*\*\s*", "", text, flags=re.IGNORECASE)
     # Strip trailing redundant "Run this command:" prompts
     text = re.sub(r"\n+Run this command:\s*$", "", text, flags=re.IGNORECASE)
     return text.strip()
@@ -595,12 +677,7 @@ def render_command_practice(
     console.print(panel)
 
     if practice.get("kind") == "decision":
-        options = practice["validation"]["options"]
-        console.print(_labeled_options(options))
-        last_letter = chr(64 + len(options))
-        console.print(f"[hint]Choose A–{last_letter}. Use 'hint' for a clue or 'solution' to reveal the reasoning.[/hint]")
-    else:
-        console.print("[hint]Use 'hint' for a clue or 'solution' for an example command.[/hint]")
+        console.print(_labeled_options(practice["validation"]["options"]))
 
 
 def render_practice_navigation_help(
@@ -713,6 +790,7 @@ def render_main_menu(
 
     options.append("[info]\\[b][/info] Browse Chapters")
     options.append("[info]\\[v][/info] Review Weak Areas")
+    options.append("[info]\\[k][/info] Chapter Recall [dim](due questions)[/dim]")
 
     # Hands-on mode toggle with status
     if hands_on_mode:
@@ -1016,9 +1094,42 @@ def render_scenario(
         title=panel_title,
         title_align="left",
         border_style="yellow",
-        padding=(1, 2),
+        padding=(0, 1),
+        width=min(console.width, 100),
     )
     console.print(panel)
+    tools = scenario.get("tools", [])
+    if tools:
+        console.print(Text("Suggested tools:", style="dim"))
+        for tool in tools:
+            console.print(Text(f"  • {tool}", style="dim"))
+
+
+def render_scenario_debrief(scenario: dict[str, Any], console: Console | None = None) -> None:
+    """Explain the cause and repair only after a scenario is solved."""
+    if console is None:
+        console = get_console()
+    debrief = scenario.get("debrief", {})
+    cause = debrief.get("cause") or " ".join(scenario.get("description", "").strip().split("\n\n", 1)[0].split())
+    fix = debrief.get("fix") or (scenario.get("hints") or [""])[-1]
+    console.print()
+    console.print(Text("Problem", style="bold cyan"))
+    console.print(Text(str(cause).strip()))
+    console.print(Text("Resolution", style="bold green"))
+    console.print(Text(str(fix).strip()))
+
+
+def render_scenario_tools(scenario: dict[str, Any], console: Console | None = None) -> None:
+    """Show editing and inspection methods without revealing the repair."""
+    if console is None:
+        console = get_console()
+    console.print("[info]Useful methods[/info]")
+    for tool in scenario.get("tools") or [
+        "e opens the scenario file in your editor",
+        "d shows changes from the starter; v checks your repair",
+        "Use the file path in the task when inspecting the workspace",
+    ]:
+        console.print(Text(f"  • {tool}"))
 
 
 def render_scenario_deployed(
@@ -1094,6 +1205,7 @@ def render_scenario_navigation_help(
         "[bold cyan]\\[d][/bold cyan] Diff",
         "[bold cyan]\\[v][/bold cyan] Verify",
         "[bold cyan]\\[r][/bold cyan] Reset",
+        "[bold cyan]\\[t][/bold cyan] Tools",
     ]
 
     if total_hints > 0:
@@ -1356,6 +1468,18 @@ def render_quiz_summary(
     console.print()
     console.print(f"Score: [points]{score}/{max_score} points ({percentage}%)[/points]")
     console.print(f"Correct: {correct_count}/{total_questions} questions")
+
+
+def render_quiz_takeaways(questions: list[dict], console: Console | None = None) -> None:
+    """Show every explanation from the completed quiz for review."""
+    if console is None:
+        console = get_console()
+    console.print()
+    console.print("[bold]Quiz takeaways[/bold]")
+    for number, question in enumerate(questions, 1):
+        explanation = question.get("explanation", "").strip()
+        if explanation:
+            console.print(Text(f"{number}. {explanation}"))
 
 
 def render_quiz_navigation_help(

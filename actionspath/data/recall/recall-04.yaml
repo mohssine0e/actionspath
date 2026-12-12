@@ -1,0 +1,37 @@
+recall:
+  title: "Keyless cloud authentication"
+  task: |
+    Write a manual workflow with one Ubuntu deploy job. Grant contents: read
+    and id-token: write, check out the repository, then use
+    aws-actions/configure-aws-credentials@v4 with a role ARN and region.
+    Use a clearly fake example ARN. Do not put a static access key in the file.
+  workflow: ".github/workflows/deploy.yml"
+  explanation_prompt: "Why is id-token: write needed, and what trust rule must the cloud role enforce?"
+  rubric:
+    - "GitHub can request a short-lived OIDC token only with id-token: write."
+    - "The cloud role trust policy must restrict repository, ref, and intended audience."
+    - "No long-lived AWS access key is stored in the workflow."
+  hints:
+    - "Use an on.workflow_dispatch mapping and top-level permissions."
+    - "Set role-to-assume and aws-region under configure-aws-credentials with."
+  objectives:
+    - id: trigger
+      title: "The workflow starts manually"
+      file: ".github/workflows/deploy.yml"
+      assertions:
+        - {path: "on.workflow_dispatch", exists: true}
+    - id: permissions
+      title: "Minimum permissions for checkout and OIDC"
+      file: ".github/workflows/deploy.yml"
+      assertions:
+        - {path: "permissions.contents", equals: read}
+        - {path: "permissions.id-token", equals: write}
+    - id: authentication
+      title: "The deploy job uses an OIDC role"
+      file: ".github/workflows/deploy.yml"
+      assertions:
+        - {path: "jobs.deploy.steps", has_step_using: "actions/checkout@"}
+        - {path: "jobs.deploy.steps", has_step_using: "aws-actions/configure-aws-credentials@v4"}
+        - {path: "jobs.deploy.steps", step_using_with: {uses: "aws-actions/configure-aws-credentials@v4", with_key: role-to-assume, with_value_contains: "arn:aws:iam::"}}
+        - {path: "jobs.deploy.steps", step_using_with: {uses: "aws-actions/configure-aws-credentials@v4", with_key: aws-region}}
+        - {path: "jobs.deploy", forbid_text_recursive: "aws-access-key-id|aws-secret-access-key"}

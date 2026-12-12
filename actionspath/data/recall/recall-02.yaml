@@ -1,0 +1,33 @@
+recall:
+  title: "A small test matrix"
+  task: |
+    Create a workflow from scratch that runs on pull requests. Test on both
+    ubuntu-latest and windows-latest using a matrix. Keep all matrix jobs running
+    when one fails. Checkout the code and run npm test.
+  workflow: ".github/workflows/ci.yml"
+  explanation_prompt: "What does the matrix expand into, and why disable fail-fast?"
+  rubric:
+    - "The matrix creates a separate job run for each operating system."
+    - "fail-fast: false allows the other matrix run to finish after one fails."
+  hints:
+    - "Use an on.pull_request mapping, then put os under jobs.test.strategy.matrix."
+    - "The runner can be selected with ${{ matrix.os }}."
+  objectives:
+    - id: trigger
+      title: "Pull requests start the workflow"
+      file: ".github/workflows/ci.yml"
+      assertions:
+        - {path: "on.pull_request", exists: true}
+    - id: matrix
+      title: "Two operating systems and fail-fast disabled"
+      file: ".github/workflows/ci.yml"
+      assertions:
+        - {path: "jobs.test.strategy.matrix.os", contains: [ubuntu-latest, windows-latest]}
+        - {path: "jobs.test.strategy.fail-fast", equals: false}
+        - {path: "jobs.test.runs-on", contains: "matrix.os"}
+    - id: steps
+      title: "Checkout and test are present"
+      file: ".github/workflows/ci.yml"
+      assertions:
+        - {path: "jobs.test.steps", has_step_using: "actions/checkout@"}
+        - {path: "jobs.test.steps", has_step_with_run: "npm test"}
