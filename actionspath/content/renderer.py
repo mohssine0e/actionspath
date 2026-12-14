@@ -494,7 +494,10 @@ def render_compact_breadcrumb(
         console = get_console()
 
     part = f"({current}/{total})" if current is not None and total is not None else ""
-    if console.width < 70:
+    console_width = getattr(console, "width", 80)
+    if not isinstance(console_width, int):
+        console_width = 80
+    if console_width < 70:
         line = Text.assemble(
             (f"Chapter {chapter_num}: {chapter_title}", "bold magenta"),
             ("\n", ""),
@@ -508,7 +511,7 @@ def render_compact_breadcrumb(
             (" › ", "dim"),
             (f"{section} {part}".strip(), "yellow"),
         )
-    console.print(Panel(line, border_style="cyan", padding=(0, 1), width=console.width))
+    console.print(Panel(line, border_style="cyan", padding=(0, 1), width=console_width))
 
 
 def render_chapter_header(
@@ -605,7 +608,7 @@ def render_navigation_help(
     if index > 1:
         nav_parts.append("[info]\\[p][/info]rev")
     if index < total:
-        nav_parts.append("[info]\\[n][/info]ext")
+        nav_parts.append("[info]\\[n][/info]xt")
     else:
         # Last concept - show continue to practice
         nav_parts.append("[info]\\[c][/info]ontinue")
@@ -768,7 +771,7 @@ def render_main_menu(
         section_labels = {
             "concepts": "Concepts",
             "practice": "Practice",
-            "scenarios": "Scenarios",
+            "scenarios": "Debugging Scenarios",
             "quiz": "Quiz",
         }
         section_label = section_labels.get(section, section.capitalize())

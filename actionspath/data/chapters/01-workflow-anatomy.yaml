@@ -352,7 +352,7 @@ quiz:
     required_for_mastery: true
   - id: ch01-local-remote-ref
     type: multiple_choice
-    difficulty: application
+    difficulty: transfer
     question: You committed locally on main but have not fetched or pushed. What does origin/main show?
     options:
     - Your cached view of the remote branch, which may be behind local main
@@ -363,6 +363,7 @@ quiz:
     hint: A remote-tracking ref is stored locally and needs network communication to refresh.
     explanation: origin/main is a local remote-tracking ref. It does not automatically follow an offline commit on main.
     points: 10
+    required_for_mastery: true
   - id: ch01-pr-base-filter
     type: multiple_choice
     difficulty: transfer
@@ -376,3 +377,4 @@ quiz:
     hint: The PR is requesting a merge into its base branch.
     explanation: A pull_request branches filter selects the target/base branch. The source may have a different name.
     points: 10
+    required_for_mastery: true

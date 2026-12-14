@@ -360,7 +360,7 @@ quiz:
 
   - type: multiple_choice
     id: ch04-pr-base-filter
-    difficulty: application
+    difficulty: transfer
     question: |
       A PR proposes `feature/login` into `main`. The workflow has
       `on.pull_request.branches: [main]`. Why is the PR eligible to run?
@@ -370,6 +370,7 @@ quiz:
       - "The filter matches HEAD on the learner's laptop."
       - "The filter matches the temporary merge ref's number."
     correct: "The filter matches the PR's target/base branch, main."
+    required_for_mastery: true
     hint: "Ask where the PR proposes to merge its changes."
     explanation: |
       pull_request branch filters apply to the target/base branch. The source
