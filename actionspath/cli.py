@@ -420,6 +420,8 @@ def show_main_menu() -> tuple[str, int | None]:
 
         while True:
             user_input = get_user_input()
+            if user_input == "":
+                break
             if user_input == "c" and session:
                 return ("continue", session["chapter"])
             elif user_input == "0" and 0 in chapters:
@@ -640,10 +642,10 @@ def interactive_concepts(
         # Render navigation help
         render_navigation_help(current_index + 1, total, console)
 
-        # Get user input; empty/unknown keys re-prompt without redrawing.
+        # Empty Enter redraws the screen; unknown keys re-prompt in place.
         while True:
             user_input = get_user_input()
-            if user_input in {"b", "n", "c", "p", "q", "r", "?"}:
+            if user_input == "" or user_input in {"b", "n", "c", "p", "q", "r", "?"}:
                 break
             if user_input:
                 console.print("[hint]Use the keys shown above.[/hint]")
@@ -919,19 +921,16 @@ def interactive_practice(
             console.print(f"[dim]📁 Workspace: {workspace_path}[/dim]")
             render_command_prompt(hint, console)
 
-        # Get command input from user; empty Enter re-prompts without redrawing.
+        # Empty Enter redraws the current screen.
         if decision:
-            while True:
-                try:
-                    user_command = input("> ").strip()
-                except (EOFError, KeyboardInterrupt):
-                    user_command = "q"
-                if user_command:
-                    break
+            try:
+                user_command = input("> ").strip()
+            except (EOFError, KeyboardInterrupt):
+                user_command = "q"
         else:
             user_command = get_command_input([hint] if hint else None)
-            while not user_command:
-                user_command = get_command_input([hint] if hint else None)
+        if not user_command:
+            continue
 
         # Handle special inputs
         if user_command.lower() in (("q", "quit", "exit", "back") if decision else
@@ -1320,8 +1319,10 @@ def interactive_scenarios(
         # Main scenario loop
         while True:
             hints_used = engine.current_context.hint_manager.hints_used if engine.current_context else 0
-            while not (user_input := get_command_input(preview_commands)):
-                pass
+            user_input = get_command_input(preview_commands)
+            if not user_input:
+                show_task(redraw=True)
+                continue
 
             if user_input.lower() == "task":
                 show_task(redraw=True)
@@ -2649,8 +2650,10 @@ def browse_chapters():
         except (EOFError, KeyboardInterrupt):
             return
 
-        if user_input == "q" or user_input == "":
+        if user_input == "q":
             return
+        if user_input == "":
+            continue
 
         if user_input.startswith(("card ", "k ")):
             command, chapter_text = user_input.split(" ", 1)
