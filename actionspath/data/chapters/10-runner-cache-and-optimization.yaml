@@ -4,6 +4,42 @@ chapter:
   description: "Accelerate pipeline speeds with actions/cache, dependency key hashing,
     restore-keys fallback, and cache scoping rules."
 
+recall:
+  takeaways:
+    - "Caching stores dependency and build files across workflow runs to reduce repeated work."
+    - "hashFiles() hashes matched files and returns an empty string when nothing matches."
+    - "Include runner.os in cache keys to prevent cross-OS cache collisions."
+    - "setup-node, setup-python, and setup-go can enable built-in dependency caching."
+  traps:
+    - "A cache key that ignores runner.os can restore incompatible binaries on another OS."
+    - "Pull requests can restore caches from their base branch; branch scope matters."
+  questions:
+    - id: ch10-hashfiles-empty
+      type: multiple_choice
+      question: "What does hashFiles('missing.lock') return when no files match?"
+      options:
+        - "An empty string"
+        - "A random hash"
+        - "The job fails automatically"
+        - "The workflow file hash"
+      correct: 0
+      explanation: "hashFiles returns an empty string when the pattern matches no files."
+    - id: ch10-runner-os-key
+      type: true_false
+      question: "Including runner.os in a cache key helps avoid restoring incompatible binaries across operating systems."
+      correct: true
+      explanation: "OS-specific artifacts should use distinct cache keys so caches do not cross OS boundaries."
+    - id: ch10-builtin-cache
+      type: multiple_choice
+      question: "Which option enables built-in dependency caching for setup-node?"
+      options:
+        - "cache: 'npm'"
+        - "needs: cache"
+        - "runs-on: cache"
+        - "container: cache"
+      correct: 0
+      explanation: "setup-node accepts a cache input such as npm to manage lockfile-based caches."
+
 concepts:
 - title: "Why Cache? The Tool Shed Analogy"
   content: |

@@ -4,6 +4,36 @@ chapter:
   description: "Understand GitHub-hosted vs self-hosted runners, runner operating
     systems, labels, and ephemeral runner security."
 
+recall:
+  takeaways:
+    - "GitHub-hosted runners are ephemeral, pre-configured machines managed by GitHub."
+    - "Self-hosted runners run on your own infrastructure and are targeted by labels."
+    - "runs-on selects the runner target; a self-hosted runner must possess every requested label."
+  traps:
+    - "A self-hosted runner is only eligible when it matches all labels listed in runs-on."
+  questions:
+    - id: ch06-hosted-runner
+      type: multiple_choice
+      question: "Which statement describes GitHub-hosted runners?"
+      options:
+        - "They are clean, ephemeral, pre-configured machines managed by GitHub."
+        - "They run only on your own servers."
+        - "They keep files between unrelated workflow runs by default."
+        - "They require no runs-on value."
+      correct: 0
+      explanation: "GitHub-hosted runners are fresh managed VMs for each job."
+    - id: ch06-runs-on
+      type: fill_yaml
+      question: "Complete the job field that selects a standard hosted runner."
+      yaml_template: "jobs:\n  test:\n    ____: ubuntu-latest"
+      expected: "runs-on"
+      explanation: "runs-on specifies the hosted runner label or self-hosted label set."
+    - id: ch06-label-match
+      type: true_false
+      question: "A self-hosted runner must have all labels requested by the job to pick it up."
+      correct: true
+      explanation: "Label matching requires every listed label on the runner."
+
 concepts:
 - title: "GitHub-Hosted vs Self-Hosted Runners"
   content: |

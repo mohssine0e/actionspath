@@ -4,6 +4,38 @@ chapter:
   description: "Run workflow jobs inside custom Docker containers, configure volumes,
     image credentials, and containerized actions."
 
+recall:
+  takeaways:
+    - "container: runs ordinary job steps inside a container image; it is Linux-only."
+    - "Docker actions run as sibling containers and do not share the job container's filesystem automatically."
+    - "uses: docker://IMAGE runs a single step in a container."
+    - "Private registries need credentials; options: passes supported Docker flags."
+  traps:
+    - "Job-level container: is not supported on macOS or Windows runners."
+    - "A docker:// step and a container: job are different scopes."
+  questions:
+    - id: ch08-container-linux
+      type: true_false
+      question: "A job-level container runs on macOS and Windows hosted runners."
+      correct: false
+      explanation: "Job containers require Linux runners."
+    - id: ch08-docker-step
+      type: multiple_choice
+      question: "Which syntax runs a single step inside a container image?"
+      options:
+        - "uses: docker://<image>"
+        - "runs-on: docker"
+        - "needs: docker"
+        - "services: docker"
+      correct: 0
+      explanation: "uses: docker://IMAGE runs that one step in a container."
+    - id: ch08-container-key
+      type: fill_yaml
+      question: "Complete the job key that runs all steps inside an image."
+      yaml_template: "jobs:\n  test:\n    ____:\n      image: node:20"
+      expected: "container"
+      explanation: "The container key configures an image for the job's steps."
+
 concepts:
 - title: "Job-Level Containers"
   content: |

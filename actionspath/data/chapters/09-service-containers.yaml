@@ -4,6 +4,41 @@ chapter:
   description: "Spin up background databases and cache servers (Postgres, Redis, MongoDB),
     configure healthchecks, network ports, and credentials."
 
+recall:
+  takeaways:
+    - "Service containers run background services such as PostgreSQL, Redis, or MySQL for a job."
+    - "Hosted runners reach services through localhost with explicit host:container port mappings."
+    - "Services start asynchronously; use health checks or readiness steps before relying on them."
+  traps:
+    - "A service container is not guaranteed ready when the first step starts."
+    - "Ports must be mapped explicitly to be reachable on localhost from hosted runners."
+  questions:
+    - id: ch09-service-ready
+      type: true_false
+      question: "Service containers are always ready before the first job step starts."
+      correct: false
+      explanation: "Services boot asynchronously; health checks or waits are needed."
+    - id: ch09-service-port
+      type: multiple_choice
+      question: "How does a step on a hosted runner reach a service container's exposed port?"
+      options:
+        - "Through localhost and an explicit host:container port mapping."
+        - "Through the runner's public IP without mapping."
+        - "Only through a Kubernetes Ingress."
+        - "Services cannot be reached from job steps."
+      correct: 0
+      explanation: "Map ports in the services definition and connect to localhost on the host port."
+    - id: ch09-health
+      type: multiple_choice
+      question: "Which service option helps wait for a database to become ready?"
+      options:
+        - "--health-cmd with a readiness command"
+        - "runs-on: service"
+        - "fail-fast: false"
+        - "needs: database"
+      correct: 0
+      explanation: "options: can pass a Docker health command so the runner can detect readiness."
+
 concepts:
 - title: "What are Service Containers?"
   content: |

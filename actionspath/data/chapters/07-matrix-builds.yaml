@@ -4,6 +4,38 @@ chapter:
   description: "Automate cross-platform and multi-version testing using strategy matrices,
     include/exclude overrides, and fail-fast controls."
 
+recall:
+  takeaways:
+    - "A matrix strategy expands lists of variables into parallel job combinations."
+    - "Access combination values with the matrix context, such as ${{ matrix.os }}."
+    - "exclude filters matrix combinations; a later include can add one back or append extra combinations."
+    - "fail-fast defaults to true and cancels sibling matrix jobs after a failure; set it false to let others continue."
+  traps:
+    - "include entries are applied after exclude, so they can reintroduce an excluded combination."
+    - "fail-fast: true can hide results from other matrix combinations."
+  questions:
+    - id: ch07-matrix-context
+      type: fill_yaml
+      question: "Complete the expression that prints the matrix os value."
+      yaml_template: "run: echo ${{ matrix.____ }}"
+      expected: "os"
+      explanation: "Each matrix key becomes a property on the matrix context."
+    - id: ch07-fail-fast
+      type: multiple_choice
+      question: "What does fail-fast: true do in a matrix job?"
+      options:
+        - "It retries failed combinations automatically."
+        - "It cancels in-progress and queued sibling jobs after a non-ignored failure."
+        - "It prevents any job from failing."
+        - "It runs all combinations sequentially."
+      correct: 1
+      explanation: "fail-fast is true by default and cancels sibling matrix jobs when one fails."
+    - id: ch07-include-exclude
+      type: true_false
+      question: "An include entry can add back a combination that an earlier exclude removed."
+      correct: true
+      explanation: "include is processed after exclude and can add or extend combinations."
+
 concepts:
 - title: "The Strategy Matrix"
   content: |
