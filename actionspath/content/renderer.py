@@ -746,6 +746,8 @@ def render_main_menu(
     chapter_titles: dict[int, str],
     hands_on_mode: bool = True,
     console: Console | None = None,
+    due_recall: int = 0,
+    start_chapter: int | None = None,
 ) -> None:
     """Render the main menu.
 
@@ -783,17 +785,18 @@ def render_main_menu(
 
     course_chapters = [c for c in chapters if c > 0]
     if course_chapters:
-        first_chapter = course_chapters[0]
+        first_chapter = start_chapter if start_chapter in course_chapters else course_chapters[0]
         first_title = chapter_titles.get(first_chapter, f"Chapter {first_chapter}")
-        options.append(f"[info]\\[s][/info] Start Course ({first_title})")
+        options.append(f"[info]\\[s][/info] Start Course (Chapter {first_chapter}: {first_title})")
     elif chapters:
-        first_chapter = chapters[0]
+        first_chapter = start_chapter if start_chapter in chapters else chapters[0]
         first_title = chapter_titles.get(first_chapter, f"Chapter {first_chapter}")
-        options.append(f"[info]\\[s][/info] Start Learning ({first_title})")
+        options.append(f"[info]\\[s][/info] Start Learning (Chapter {first_chapter}: {first_title})")
 
     options.append("[info]\\[b][/info] Browse Chapters")
     options.append("[info]\\[v][/info] Review Weak Areas")
-    options.append("[info]\\[k][/info] Chapter Recall [dim](due questions)[/dim]")
+    recall_suffix = f" [warning]({due_recall} due)[/warning]" if due_recall else ""
+    options.append(f"[info]\\[k][/info] Chapter Recall{recall_suffix}")
 
     # Hands-on mode toggle with status
     if hands_on_mode:
@@ -1001,12 +1004,16 @@ def render_command_output(
     if console is None:
         console = get_console()
 
-    # Truncate very long output
-    max_lines = 20
+    # Preserve the diagnostic tail (for example CI logs and command errors).
+    max_lines = 60
     lines = output.strip().split("\n")
     if len(lines) > max_lines:
-        display_output = "\n".join(lines[:max_lines])
-        display_output += f"\n... ({len(lines) - max_lines} more lines)"
+        head = lines[:10]
+        tail = lines[-(max_lines - 10):]
+        omitted = len(lines) - len(head) - len(tail)
+        display_output = "\n".join(head)
+        display_output += f"\n... ({omitted} lines omitted) ..."
+        display_output += "\n" + "\n".join(tail)
     else:
         display_output = output.strip()
 
@@ -1101,11 +1108,6 @@ def render_scenario(
         width=min(console.width, 100),
     )
     console.print(panel)
-    tools = scenario.get("tools", [])
-    if tools:
-        console.print(Text("Suggested tools:", style="dim"))
-        for tool in tools:
-            console.print(Text(f"  • {tool}", style="dim"))
 
 
 def render_scenario_debrief(scenario: dict[str, Any], console: Console | None = None) -> None:
@@ -1113,13 +1115,19 @@ def render_scenario_debrief(scenario: dict[str, Any], console: Console | None = 
     if console is None:
         console = get_console()
     debrief = scenario.get("debrief", {})
-    cause = debrief.get("cause") or " ".join(scenario.get("description", "").strip().split("\n\n", 1)[0].split())
-    fix = debrief.get("fix") or (scenario.get("hints") or [""])[-1]
+    if debrief.get("cause") and debrief.get("fix"):
+        cause_title, fix_title = "Problem", "Resolution"
+        cause, fix = debrief["cause"], debrief["fix"]
+    else:
+        cause_title, fix_title = "Task summary", "Last hint"
+        cause = debrief.get("cause") or " ".join(scenario.get("description", "").strip().split("\n\n", 1)[0].split())
+        fix = debrief.get("fix") or (scenario.get("hints") or [""])[-1]
     console.print()
-    console.print(Text("Problem", style="bold cyan"))
+    console.print(Text(cause_title, style="bold cyan"))
     console.print(Text(str(cause).strip()))
-    console.print(Text("Resolution", style="bold green"))
-    console.print(Text(str(fix).strip()))
+    if str(fix).strip():
+        console.print(Text(fix_title, style="bold green"))
+        console.print(Text(str(fix).strip()))
 
 
 def render_scenario_tools(scenario: dict[str, Any], console: Console | None = None) -> None:
@@ -1212,10 +1220,11 @@ def render_scenario_navigation_help(
     ]
 
     if total_hints > 0:
-        nav_parts.append(f"[bold cyan]\\[h][/bold cyan] Hint ({hints_used}/{total_hints})")
+        remaining = max(0, total_hints - hints_used)
+        nav_parts.append(f"[bold cyan]\\[h][/bold cyan] Hint ({remaining} left)")
 
     if show_ai:
-        nav_parts.append("[bold cyan]\\[a][/bold cyan] AI Hint")
+        nav_parts.append("[bold cyan]\\[?][/bold cyan] AI Hint")
 
     nav_parts.append("[bold cyan]\\[s][/bold cyan] Skip")
     nav_parts.append("[bold cyan]\\[q][/bold cyan] Quit")
@@ -1382,25 +1391,34 @@ def render_quiz_question(
 def render_quiz_input_prompt(
     question_type: str,
     console: Console | None = None,
+    option_count: int = 4,
+    has_evidence: bool | None = None,
 ) -> None:
-    """Render the quiz answer input prompt.
-
-    Args:
-        question_type: Type of question.
-        console: Optional Rich console to use.
-    """
+    """Render the quiz answer input prompt appropriate for the question type."""
     if console is None:
         console = get_console()
 
     console.print()
     if question_type == "multiple_choice":
-        console.print("[info]Enter your answer (A, B, C, D):[/info]")
+        letters = [chr(ord("A") + index) for index in range(max(2, option_count))]
+        if len(letters) == 2:
+            choices = f"{letters[0]} or {letters[1]}"
+        else:
+            choices = f"{letters[0]}–{letters[-1]}"
+        console.print(f"[info]Enter one letter ({choices}) or the option text:[/info]")
     elif question_type == "true_false":
-        console.print("[info]Enter your answer (A=True, B=False):[/info]")
+        console.print("[info]Enter A for True or B for False:[/info]")
     elif question_type == "command_challenge":
         console.print("[info]Enter your command:[/info]")
     elif question_type == "fill_yaml":
         console.print("[info]Enter the value to fill in the blank:[/info]")
+    elif question_type == "predict_execution":
+        console.print("[info]Enter job IDs separated by commas, or 'none':[/info]")
+    elif question_type == "log_diagnosis":
+        if has_evidence:
+            console.print("[info]Enter cause, evidence, repair letters (for example A,B,C):[/info]")
+        else:
+            console.print("[info]Enter cause letter, repair letter (for example A,C):[/info]")
     else:
         console.print("[info]Enter your answer:[/info]")
 

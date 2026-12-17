@@ -201,6 +201,69 @@ class QuizEngine:
             explanation=explanation if correct else self._pilot_feedback(question, answer),
         )
 
+    def validate_answer_format(self, question: dict[str, Any], answer: str) -> Optional[str]:
+        """Return a user-facing message when input is malformed for this type.
+
+        A typo or wrong-format answer must not be graded as incorrect or added
+        to the error bank.
+        """
+        raw = (answer or "").strip()
+        if not raw:
+            return "Enter an answer."
+        q_type = question.get("type", "multiple_choice")
+        if q_type == "multiple_choice":
+            options = question.get("options", [])
+            if not options:
+                return "Enter an answer."
+            upper = raw.upper()
+            if len(upper) == 1 and "A" <= upper <= "Z":
+                index = ord(upper) - ord("A")
+                if 0 <= index < len(options):
+                    return None
+            if any(str(option).strip().lower() == raw.lower() for option in options):
+                return None
+            correct_raw = question.get("correct")
+            if isinstance(correct_raw, str) and correct_raw.strip().lower() == raw.lower():
+                return None
+            letters = [chr(ord("A") + index) for index in range(len(options))]
+            if len(letters) == 1:
+                choices = "A"
+            elif len(letters) == 2:
+                choices = f"{letters[0]} or {letters[1]}"
+            else:
+                choices = f"{', '.join(letters[:-1])}, or {letters[-1]}"
+            return f"Enter {choices} (or the exact option text)."
+        if q_type == "true_false":
+            if raw.upper() in ("A", "TRUE", "T", "YES", "Y", "B", "FALSE", "F", "NO", "N"):
+                return None
+            return "Enter A (True) or B (False)."
+        if q_type in {"command_challenge", "fill_yaml"}:
+            return None
+        if q_type == "predict_execution":
+            tokens = [token for token in re.split(r"[\s,]+", raw) if token]
+            jobs = set(question.get("jobs", {}))
+            unknown = {token for token in tokens if token.lower() != "none" and token not in jobs}
+            if unknown:
+                return f"Unknown job ID: {', '.join(sorted(unknown))}. Use IDs from the graph, or 'none'."
+            return None
+        if q_type == "log_diagnosis":
+            parts = self._log_answer_parts(raw)
+            has_evidence = bool(question.get("evidence_options"))
+            expected_count = 3 if has_evidence else 2
+            if len(parts) != expected_count:
+                return ("Choose cause, evidence, repair letters, such as A,B,C."
+                        if has_evidence else "Choose one cause letter and one repair letter, such as A,C.")
+            option_groups = [question.get("cause_options", [])]
+            if has_evidence:
+                option_groups.append(question.get("evidence_options", []))
+            option_groups.append(question.get("fix_options", []))
+            for letter, options in zip(parts, option_groups):
+                if len(letter) != 1 or not ("A" <= letter <= "Z") or ord(letter) - ord("A") >= len(options):
+                    return ("Choose cause, evidence, repair letters, such as A,B,C."
+                            if has_evidence else "Choose one cause letter and one repair letter, such as A,C.")
+            return None
+        return None
+
     def _validate_answer(self, question: dict[str, Any], answer: str) -> bool:
         """Validate answer based on question type.
 
