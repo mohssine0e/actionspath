@@ -580,14 +580,12 @@ def save_scenario_state(
     if chapter_key not in progress["chapters"]:
         progress["chapters"][chapter_key] = {}
 
+    # Only completed/skipped progress is saved. Unfinished scenario attempts
+    # always start fresh next time, so hints/history are never persisted.
     state = {
         "current_index": current_index,
         "completed": sorted(completed),
         "total_points": total_points,
-        "current_scenario": {
-            "hints_used": hints_used,
-            "ai_hints_used": ai_hints_used,
-        },
     }
     if scenario_ids is not None:
         state["current_id"] = scenario_ids[current_index] if current_index < len(scenario_ids) else None
@@ -668,11 +666,9 @@ def resolve_scenario_state(
         current = untouched[0] if untouched else next(
             (i for i, item_id in enumerate(scenario_ids) if item_id in skipped_ids), total
         )
-    resume = state.get("current_scenario") if (
-        (current_id == scenario_ids[current] if "current_id" in state and current < total else
-         current == state.get("current_index")) and
-        current < total and scenario_ids[current] not in skipped_ids
-    ) else None
+    # In-progress scenario attempts are never resumed; old saves may still
+    # contain a current_scenario block and are deliberately ignored.
+    resume = None
     points = state.get("total_points", 0)
     return current, completed, skipped_ids, points if type(points) is int and points >= 0 else 0, resume
 

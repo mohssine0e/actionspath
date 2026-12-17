@@ -1214,7 +1214,7 @@ def interactive_scenarios(
     scenario_ids = [str(scenario.get("id") or f"index:{i}") for i, scenario in enumerate(scenarios)]
     saved_state = None if review_only else load_scenario_state(chapter_num)
     chapter_progress = load_progress().get("chapters", {}).get(str(chapter_num), {})
-    current_index, completed, skipped_ids, total_points, resumed_scenario_state = resolve_scenario_state(
+    current_index, completed, skipped_ids, total_points, _ = resolve_scenario_state(
         saved_state, scenario_ids, chapter_progress.get("scenario_metrics", {})
     )
     if saved_state:
@@ -1273,15 +1273,13 @@ def interactive_scenarios(
             console.print()
             console.print("[warning]Setting up scenario workspace and broken workflow...[/warning]")
 
-            deploy_result = engine.start_scenario({**scenario, "_chapter_num": chapter_num})
+            deploy_result = engine.start_scenario({**scenario, "_chapter_num": chapter_num}, fresh=True)
 
             if not deploy_result.success:
                 console.print(f"[error]Scenario setup failed: {deploy_result.message}[/error]")
                 console.print("[hint]Press Enter to retry, or type q to leave and keep your place.[/hint]")
                 choice = input("> ").strip().lower()
                 if choice in {"q", "quit"}:
-                    persist_scenario(chapter=chapter_num, current_index=current_index,
-                                     completed=completed, total_points=total_points)
                     engine.cleanup()
                     return "quit"
                 continue
@@ -1289,22 +1287,7 @@ def interactive_scenarios(
             render_scenario_deployed(scenario, console)
         else:
             # No manifest - start without deployment
-            engine.start_scenario({**scenario, "_chapter_num": chapter_num})
-
-        # Restore state if resuming this scenario
-        if resumed_scenario_state:
-            engine.restore_hint_state(
-                resumed_scenario_state.get("hints_used", 0),
-                resumed_scenario_state.get("ai_hints_used", 0),
-            )
-            engine.restore_command_history(
-                resumed_scenario_state.get("command_history", [])
-            )
-            if engine.current_context and engine.current_context.resumed_file:
-                console.print(f"[info]Saved hints restored. Existing file reopened: {engine.current_context.workflow_path}[/info]")
-            else:
-                console.print("[warning]Saved hints restored, but the workspace file was missing; the starter file was recreated.[/warning]")
-            resumed_scenario_state = None  # Only restore once
+            engine.start_scenario({**scenario, "_chapter_num": chapter_num}, fresh=True)
 
         preview_commands: list[str] = []
 
@@ -1415,16 +1398,8 @@ def interactive_scenarios(
                 continue
 
             if user_input.lower() in ("q", "quit", "b", "back"):
-                # Save state before quitting
-                persist_scenario(
-                    chapter=chapter_num,
-                    current_index=current_index,
-                    completed=completed,
-                    total_points=total_points,
-                    hints_used=engine.current_context.hint_manager.hints_used if engine.current_context else 0,
-                    ai_hints_used=engine.current_context.hint_manager.ai_hints_used if engine.current_context else 0,
-                    command_history=engine.get_command_history_for_persistence(),
-                )
+                # Leaving an unfinished scenario does not save partial state;
+                # it will restart fresh from the starter next time.
                 engine.cleanup()
                 return "quit"
 
@@ -1507,16 +1482,6 @@ def interactive_scenarios(
                         hint["penalty"],
                         console,
                     )
-                    # Save state after using hint
-                    persist_scenario(
-                        chapter=chapter_num,
-                        current_index=current_index,
-                        completed=completed,
-                        total_points=total_points,
-                        hints_used=engine.current_context.hint_manager.hints_used if engine.current_context else 0,
-                        ai_hints_used=engine.current_context.hint_manager.ai_hints_used if engine.current_context else 0,
-                        command_history=engine.get_command_history_for_persistence(),
-                    )
                 else:
                     console.print("[warning]No more hints available![/warning]")
                 continue
@@ -1544,16 +1509,6 @@ def interactive_scenarios(
                         console.print("[hint]Try these commands:[/hint]")
                         for cmd in ai_hint.suggested_commands[:3]:
                             console.print(f"  [success]$ {cmd}[/success]")
-                    # Save state after using AI hint
-                    persist_scenario(
-                        chapter=chapter_num,
-                        current_index=current_index,
-                        completed=completed,
-                        total_points=total_points,
-                        hints_used=engine.current_context.hint_manager.hints_used if engine.current_context else 0,
-                        ai_hints_used=engine.current_context.hint_manager.ai_hints_used if engine.current_context else 0,
-                        command_history=engine.get_command_history_for_persistence(),
-                    )
                 else:
                     console.print("[warning]Could not get AI hint. Try again later.[/warning]")
                 continue
@@ -1565,16 +1520,7 @@ def interactive_scenarios(
                 if not result.success:
                     console.print(f"[error]{result.message}[/error]")
 
-                # Save state after each command
-                persist_scenario(
-                    chapter=chapter_num,
-                    current_index=current_index,
-                    completed=completed,
-                    total_points=total_points,
-                    hints_used=engine.current_context.hint_manager.hints_used if engine.current_context else 0,
-                    ai_hints_used=engine.current_context.hint_manager.ai_hints_used if engine.current_context else 0,
-                    command_history=engine.get_command_history_for_persistence(),
-                )
+                # Unfinished scenario progress is intentionally not saved.
 
     # Section navigation and mastery are recorded by run_chapter.
     if not review_only and len(completed) == total:

@@ -29,7 +29,8 @@ def test_chapter_two_reopens_skipped_scenarios_instead_of_jumping_to_quiz():
 
     command.assert_called_once()
     assert engine.start_scenario.call_args.args[0]["id"] == "fix-circular-dependency"
-    assert load_progress()["chapters"]["2"]["scenario_state"]["current_id"] == "fix-circular-dependency"
+    assert engine.start_scenario.call_args.kwargs["fresh"] is True
+    assert "current_id" not in load_progress()["chapters"]["2"]["scenario_state"]
 
 
 def test_skip_needs_confirmation():
@@ -45,7 +46,7 @@ def test_skip_needs_confirmation():
         assert interactive_scenarios(2, chapter["scenarios"], chapter["chapter"]) == "quit"
 
     engine.skip_scenario.assert_not_called()
-    assert "scenario_metrics" not in load_progress()["chapters"]["2"]
+    assert "scenario_metrics" not in load_progress().get("chapters", {}).get("2", {})
 
 
 def test_replaying_partly_solved_section_does_not_award_old_points_again():

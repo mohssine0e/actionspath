@@ -114,11 +114,13 @@ class ScenarioEngine:
         self.workspace_manager = workspace_manager or WorkspaceManager()
         self.current_context: Optional[ScenarioContext] = None
 
-    def start_scenario(self, scenario: Dict[str, Any]) -> ValidationResult:
+    def start_scenario(self, scenario: Dict[str, Any], fresh: bool = False) -> ValidationResult:
         """Start a new scenario in an ephemeral git workspace.
 
         Args:
             scenario: Scenario dict from chapter YAML.
+            fresh: If True, discard any existing uncompleted workspace and
+                recreate the starter files from scratch.
 
         Returns:
             ValidationResult indicating if workspace initialization succeeded.
@@ -148,13 +150,13 @@ class ScenarioEngine:
         try:
             workspace_key = f"{scenario.get('_chapter_num', 'standalone')}_{self.current_context.scenario_id}"
             previous_path = self.workspace_manager.get_workspace_path(workspace_key, "scenario")
-            resuming_workspace = previous_path.exists()
+            resuming_workspace = previous_path.exists() and not fresh
             self.current_context.resumed_workspace = resuming_workspace
             ws_path = self.workspace_manager.create_workspace(
                 chapter_id=workspace_key,
                 name="scenario",
                 init_git=True,
-                force_clean=False,
+                force_clean=fresh,
             )
             self.current_context.workspace_path = ws_path
 
