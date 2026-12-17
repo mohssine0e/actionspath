@@ -4,6 +4,37 @@ chapter:
   description: "Master the structure of GitHub Actions workflows: triggers, jobs,
     runners, and steps."
 
+recall:
+  takeaways:
+    - "Workflow files live in .github/workflows/ inside the repository."
+    - "The top-level on keyword declares the events that trigger a workflow."
+    - "Jobs run in parallel by default; each job with steps needs runs-on to choose a runner."
+  traps:
+    - "A workflow with no on trigger never starts on its own."
+    - "A job with steps but no runs-on fails validation."
+  questions:
+    - id: ch01-workflow-location
+      type: multiple_choice
+      question: "Where must GitHub Actions workflow YAML files be stored?"
+      options:
+        - ".github/workflows/"
+        - "workflows/"
+        - ".github/actions/"
+        - "actions/workflows/"
+      correct: 0
+      explanation: "GitHub Actions discovers workflow files in .github/workflows/ at the repository root."
+    - id: ch01-runner-key
+      type: fill_yaml
+      question: "Complete the field that selects the machine environment for a job."
+      yaml_template: "jobs:\n  lint:\n    ____: ubuntu-latest"
+      expected: "runs-on"
+      explanation: "runs-on selects the runner environment for a job that runs steps."
+    - id: ch01-parallel-default
+      type: true_false
+      question: "Jobs in the same workflow run one after another by default."
+      correct: false
+      explanation: "Independent jobs run in parallel unless needs creates an ordering dependency."
+
 concepts:
 - title: "What is GitHub Actions?"
   content: |
@@ -213,6 +244,9 @@ scenarios:
     - path: "on"
       contains: push
       message: "Workflow must run on push events."
+  debrief:
+    cause: "The workflow declares no event trigger, so GitHub never starts it on pushes."
+    fix: "Add an on: [push] trigger near the top of the workflow."
   points: 25
 
 - id: "fix-missing-runner"
@@ -238,6 +272,9 @@ scenarios:
     - path: jobs.lint.runs-on
       equals: ubuntu-latest
       message: 'Job must declare runs-on: ubuntu-latest.'
+  debrief:
+    cause: "The lint job defines steps but no runner, so it cannot be scheduled."
+    fix: "Add runs-on: ubuntu-latest to the lint job."
   points: 25
 
 quiz:

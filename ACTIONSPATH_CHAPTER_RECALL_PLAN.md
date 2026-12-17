@@ -1,6 +1,6 @@
 # ActionsPath chapter Recall plan
 
-Status: first usable slice implemented in source. Chapter 3 has an authored card; other chapters use their objectives and quiz items until reviewed. Verification: all 31 chapters load, Chapter 3's card opens, an isolated interactive run saved three answers, and 122 focused tests passed. Learner progress was not used for these checks.
+Status: first usable slice implemented in source. Chapters 1–5 have authored recall sections; other chapters use their objectives and quiz items until reviewed. Verification: all 31 chapters load, Chapter 3's card opens, an isolated interactive run saved three answers, and 122 focused tests passed. Learner progress was not used for these checks.
 
 This chapter Recall is separate from the existing `actionspath recall 1` through `6` workflow-from-memory exercises. It never moves a chapter cursor, deploys a scenario, or awards course XP.
 

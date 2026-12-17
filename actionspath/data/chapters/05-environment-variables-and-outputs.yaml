@@ -4,6 +4,48 @@ chapter:
   description: "Master env scopes (workflow, job, step), dynamic variables via $GITHUB_ENV,
     and passing step outputs via $GITHUB_OUTPUT."
 
+recall:
+  takeaways:
+    - "Workflow env applies to all jobs; job env overrides workflow env; step env overrides both."
+    - "Each step runs in a new shell, so export does not persist to later steps."
+    - "Append KEY=value lines to $GITHUB_ENV to pass variables to later steps."
+    - "Publish step outputs with KEY=value lines in $GITHUB_OUTPUT and reference them through steps.<id>.outputs."
+    - "The producing step must declare id before another step can reference its outputs."
+  traps:
+    - "Using export instead of $GITHUB_ENV loses the variable after the current step."
+    - "The deprecated ::set-output command should be replaced by redirecting to $GITHUB_OUTPUT."
+    - "A step output reference fails or is empty when the producing step has no id."
+  questions:
+    - id: ch05-persist-env
+      type: multiple_choice
+      question: "Which file do you write to so an environment variable persists across later steps?"
+      options:
+        - "$GITHUB_OUTPUT"
+        - "$GITHUB_ENV"
+        - "$GITHUB_PATH"
+        - "$GITHUB_WORKSPACE"
+      correct: 1
+      explanation: "$GITHUB_ENV appends KEY=value entries that the runner loads for subsequent steps in the job."
+    - id: ch05-export-scope
+      type: true_false
+      question: "Running export MY_VAR=val in one step makes MY_VAR available in the next step."
+      correct: false
+      explanation: "Each step starts a new shell; use $GITHUB_ENV to persist values to later steps."
+    - id: ch05-output-file
+      type: fill_yaml
+      question: "Complete the runner file used to publish a step output."
+      yaml_template: "echo \"status=success\" >> \"$____\""
+      expected: "GITHUB_OUTPUT"
+      explanation: "Writing keyword=value lines to $GITHUB_OUTPUT publishes outputs for steps with an id."
+    - id: ch05-set-output
+      type: command_challenge
+      question: "Write the modern shell line that publishes status=success as a step output."
+      expected_contains: "echo \"status=success\" >> \"$GITHUB_OUTPUT\""
+      alternatives:
+        - "echo \"status=success\" >> \"$GITHUB_OUTPUT\""
+        - "echo status=success >> \"$GITHUB_OUTPUT\""
+      explanation: "Append key=value to $GITHUB_OUTPUT instead of using the deprecated ::set-output workflow command."
+
 concepts:
 - title: "Environment Variable Scopes"
   content: |
@@ -181,6 +223,9 @@ scenarios:
     - path: jobs.version.steps.0.id
       equals: versioner
       message: Name the output-producing step versioner.
+  debrief:
+    cause: "Another step reads steps.versioner.outputs, but the producing step has no id: versioner."
+    fix: "Add id: versioner to the step that produces the output."
   points: 25
 
 - id: "migrate-deprecated-set-output"
@@ -215,6 +260,9 @@ scenarios:
     - path: jobs.healthcheck.steps
       forbid_run_text: '::set-output'
       message: Remove the deprecated set-output command.
+  debrief:
+    cause: "The workflow uses the deprecated ::set-output stdout command, which is not recommended for untrusted data."
+    fix: "Write key=value to the $GITHUB_OUTPUT file instead."
   points: 25
 
 quiz:

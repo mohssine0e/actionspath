@@ -9,6 +9,43 @@ chapter:
     - "Predict which jobs succeed, fail, or skip after a prerequisite fails."
     - "Repair invalid or missing `needs` relationships in a workflow."
 
+recall:
+  takeaways:
+    - "The needs keyword makes a job wait for one or more other jobs."
+    - "Every job named in needs must match an existing job key in the workflow."
+    - "Dependencies form a graph; a cycle such as build needing test while test needs build is invalid."
+    - "Status check functions like success(), failure(), always(), and cancelled() control conditional execution."
+  traps:
+    - "A typo in a needs value points to a job that does not exist."
+    - "Circular needs references are rejected before any job runs."
+  questions:
+    - id: ch02-needs-keyword
+      type: multiple_choice
+      question: "Which keyword creates an execution dependency between two jobs?"
+      options:
+        - "needs"
+        - "depends"
+        - "after"
+        - "requires"
+      correct: 0
+      explanation: "The needs keyword lists prerequisite jobs; the dependent job waits until they finish."
+    - id: ch02-needs-value
+      type: fill_yaml
+      question: "Complete the dependency so deploy waits for build."
+      yaml_template: "jobs:\n  deploy:\n    ____: build"
+      expected: "needs"
+      explanation: "needs accepts a job name or a list of job names that must finish first."
+    - id: ch02-failure-condition
+      type: multiple_choice
+      question: "Which condition lets a notification job run only when an earlier job failed?"
+      options:
+        - "if: success()"
+        - "if: failure()"
+        - "if: always()"
+        - "if: cancelled()"
+      correct: 1
+      explanation: "failure() returns true when an earlier job in the dependency chain failed."
+
 concepts:
 - title: "Parallel vs. Sequential Execution"
   content: |
@@ -166,6 +203,9 @@ scenarios:
     - path: jobs.test.needs
       equals: build
       message: test job needs build without circular dependency.
+  debrief:
+    cause: "build needs test and test needs build, creating a dependency cycle that cannot run."
+    fix: "Remove needs: test from the build job so build runs before test."
   points: 25
 
 - id: "fix-undefined-dependency"
@@ -197,6 +237,9 @@ scenarios:
     - path: jobs.deploy.needs
       equals: build
       message: deploy job must depend on the existing build job.
+  debrief:
+    cause: "deploy needs compile-app, but no job with that name exists in the workflow."
+    fix: "Change deploy's needs value to the actual job name build."
   points: 25
 
 quiz:

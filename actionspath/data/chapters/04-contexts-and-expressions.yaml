@@ -4,6 +4,38 @@ chapter:
   description: "Master workflow contexts (github, env, job, steps) and evaluate dynamic
     expressions."
 
+recall:
+  takeaways:
+    - "Use ${{ context.property }} to read repository, run, and runner metadata."
+    - "github.ref_name is the short ref; github.head_ref is the source branch of a pull request."
+    - "Built-in expression functions include contains(), startsWith(), endsWith(), and format()."
+    - "Never nest ${{ }} inside an existing expression block."
+  traps:
+    - "Writing ${{ ${{ github.sha }} }} inside an expression is invalid; use github.sha directly."
+    - "github.ref_name for an open pull request is typically <number>/merge, not the source branch."
+  questions:
+    - id: ch04-ref-name
+      type: multiple_choice
+      question: "Which context property gives the short name of the run ref without refs/heads/?"
+      options:
+        - "github.ref"
+        - "github.ref_name"
+        - "github.sha"
+        - "github.head_ref"
+      correct: 1
+      explanation: "github.ref_name is the short ref name; github.ref keeps the full refs/heads/ form."
+    - id: ch04-nested-expression
+      type: true_false
+      question: "You can nest ${{ }} tags inside another ${{ }} expression block."
+      correct: false
+      explanation: "Expressions cannot be nested; reference context values directly inside the outer expression."
+    - id: ch04-sha-context
+      type: fill_yaml
+      question: "Complete the expression that reads the commit SHA."
+      yaml_template: "commit: ${{ github.____ }}"
+      expected: "sha"
+      explanation: "github.sha is the commit hash for the workflow run."
+
 concepts:
 - title: "What are Contexts?"
   content: |
@@ -202,6 +234,9 @@ scenarios:
     - path: jobs.build.steps.1.run
       contains: github.sha
       message: Keep the github.sha context inside the outer expression.
+  debrief:
+    cause: "The expression nests ${{ }} inside another ${{ }} block, which is invalid syntax."
+    fix: "Reference github.sha directly inside the outer expression without inner ${{ }} tags."
   points: 25
 
 - id: "enforce-main-branch-condition"
@@ -233,6 +268,9 @@ scenarios:
     - path: jobs.deploy.if
       equals: "github.ref_name == 'main'"
       message: Deploy only when github.ref_name is main.
+  debrief:
+    cause: "The deploy job has no condition, so it runs on every branch."
+    fix: "Add if: github.ref_name == 'main' to the deploy job."
   points: 25
 
 quiz:
