@@ -18,7 +18,7 @@ Missed quiz questions enter a review queue for later recall. Build-from-memory e
 ## Install and start
 
 ```bash
-uv tool install https://github.com/mohssine0e/actionspath/releases/download/v0.3.7/actionspath-0.3.7-py3-none-any.whl
+uv tool install https://github.com/mohssine0e/actionspath/releases/download/v0.3.8/actionspath-0.3.8-py3-none-any.whl
 actionspath doctor
 actionspath start 0
 ```
