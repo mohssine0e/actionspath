@@ -6,6 +6,7 @@ from typing import Any
 from rich.columns import Columns
 from rich.console import Console, Group
 from rich.markdown import Markdown
+from rich.markup import escape
 from rich.panel import Panel
 from rich.progress_bar import ProgressBar
 from rich.syntax import Syntax
@@ -124,7 +125,7 @@ def render_concept(
     key_points = concept.get("key_points", [])
 
     # Create the panel title with progress indicator
-    panel_title = f"[chapter]{index}/{total}[/chapter] {title}"
+    panel_title = f"[chapter]{index}/{total}[/chapter] {escape(str(title))}"
 
     # Render content as markdown
     md_content = _concept_content(content, console, bool(concept.get("diagram")))
@@ -534,12 +535,12 @@ def render_chapter_header(
     console.print()
     console.print(f"[chapter]Chapter {number}: {title}[/chapter]")
     if description:
-        console.print(f"[hint]{description}[/hint]")
+        console.print(f"[hint]{escape(str(description))}[/hint]")
     objectives = chapter.get("objectives", [])
     if objectives:
         console.print("[info]You will be able to:[/info]")
         for objective in objectives:
-            console.print(f"  • {objective}")
+            console.print(f"  • {escape(str(objective))}")
     console.print()
 
 
@@ -658,7 +659,7 @@ def render_command_practice(
     points = practice.get("points", 0)
 
     # Create panel title with progress indicator
-    panel_title = f"[chapter]{index}/{total}[/chapter] {title}"
+    panel_title = f"[chapter]{index}/{total}[/chapter] {escape(str(title))}"
     if points > 0:
         panel_title += f"  [points]+{points} pts[/points]"
 
@@ -964,7 +965,7 @@ def render_command_output(
         display_output = "(no output)"
 
     panel = Panel(
-        display_output,
+        Text(display_output),
         title="[info]Command Output[/info]",
         title_align="left",
         border_style="dim",
@@ -987,7 +988,7 @@ def render_hint(
         console = get_console()
 
     console.print()
-    console.print(f"[hint]Hint: {hint_text}[/hint]")
+    console.print(f"[hint]Hint: {escape(str(hint_text))}[/hint]")
 
 
 def render_command_prompt(
@@ -1035,7 +1036,7 @@ def render_scenario(
     points = scenario.get("points", 0)
 
     # Create panel title with progress and points
-    panel_title = f"[chapter]{index}/{total}[/chapter] {title}"
+    panel_title = f"[chapter]{index}/{total}[/chapter] {escape(str(title))}"
     if points > 0:
         panel_title += f"  [points]+{points} pts[/points]"
 
@@ -1128,7 +1129,7 @@ def render_scenario_hint(
 
     console.print()
     console.print(f"[hint]Hint {hint_number}/{total_hints}:[/hint]")
-    console.print(f"   {hint}")
+    console.print(Text(f"   {hint}"))
     if penalty > 0:
         console.print(f"   [warning](-{penalty} points)[/warning]")
 
@@ -1199,7 +1200,7 @@ def render_scenario_result(
 
     console.print()
     if success:
-        console.print(f"[success]✓ {message}[/success]")
+        console.print(f"[success]✓ {escape(str(message))}[/success]")
         final_points = max(0, points - (hints_used * hint_penalty))
         if final_points > 0:
             if hints_used > 0:
@@ -1210,7 +1211,7 @@ def render_scenario_result(
             else:
                 console.print(f"[points]+{final_points} points earned![/points]")
     else:
-        console.print(f"[error]✗ {message}[/error]")
+        console.print(f"[error]✗ {escape(str(message))}[/error]")
         console.print("[hint]Keep trying! Use 'h' for a hint if you're stuck.[/hint]")
 
 

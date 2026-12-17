@@ -11,6 +11,7 @@ from prompt_toolkit.history import InMemoryHistory
 from prompt_toolkit.input.defaults import create_input
 from prompt_toolkit.output.defaults import create_output
 from rich.panel import Panel
+from rich.markup import escape
 from rich.text import Text
 
 from actionspath.console import get_console, print_banner, clear_screen
@@ -720,7 +721,7 @@ def interactive_concepts(
             if answer:
                 console.print("[info]AI Answer:[/info]")
                 console.print()
-                console.print(f"   {answer}")
+                console.print(f"   {escape(str(answer))}")
             else:
                 console.print("[warning]Could not get an answer. Please try again.[/warning]")
 
@@ -969,7 +970,7 @@ def interactive_practice(
                 clue = practice.get("hint") or "Compare what each choice would do to the workflow."
             else:
                 clue = f"Try the {practice.get('validation', {}).get('command', '').split(' ')[0]} command family. Type 'solution' for an example."
-            console.print(f"[hint]{clue}[/hint]")
+            console.print(f"[hint]{escape(str(clue))}[/hint]")
             persist_practice()
             input("Press Enter to continue...")
             continue
@@ -979,9 +980,9 @@ def interactive_practice(
             if decision:
                 spec = practice["validation"]
                 letter = chr(65 + spec["options"].index(spec["correct"]))
-                console.print(f"[hint]Answer: {letter}. {spec['explanation']}[/hint]")
+                console.print(Text(f"Answer: {letter}. {spec['explanation']}", style="hint"))
             else:
-                console.print(f"[hint]Example command: {practice.get('command_hint', '')}[/hint]")
+                console.print(Text(f"Example command: {practice.get('command_hint', '')}", style="hint"))
             persist_practice()
             input("Press Enter to continue...")
             continue
@@ -1038,7 +1039,7 @@ def interactive_practice(
             if answer:
                 console.print("[info]AI Answer:[/info]")
                 console.print()
-                console.print(f"   {answer}")
+                console.print(f"   {escape(str(answer))}")
             else:
                 console.print("[warning]Could not get an answer. Please try again.[/warning]")
 
@@ -1096,7 +1097,7 @@ def interactive_practice(
             console.print("[success]✓ Correct![/success]" if decision else
                           "[success]✓ Correct! Output matches expected criteria.[/success]")
             if decision:
-                console.print(f"[info]{validation_spec['explanation']}[/info]")
+                console.print(Text(str(validation_spec['explanation']), style="info"))
             if points > 0:
                 console.print(f"[points]+{points} points earned![/points]")
 
@@ -1115,9 +1116,9 @@ def interactive_practice(
             if decision:
                 console.print("[error]✗ That choice does not fit the evidence.[/error]")
                 if practice.get("hint"):
-                    console.print(f"[hint]{practice['hint']}[/hint]")
+                    console.print(Text(str(practice['hint']), style="hint"))
             elif not result.success:
-                console.print(f"[error]✗ {result.message}[/error]")
+                console.print(f"[error]✗ {escape(str(result.message))}[/error]")
             elif expected_contains:
                 console.print(f"[error]✗ Output doesn't contain '{expected_contains}'[/error]")
             else:
@@ -1178,7 +1179,7 @@ def prompt_gemini_setup() -> bool:
         input("\nPress Enter to continue...")
         return True
     else:
-        console.print(f"[error]✗ {message}[/error]")
+        console.print(f"[error]✗ {escape(str(message))}[/error]")
         console.print("[hint]Please check your API key and try again.[/hint]")
         input("\nPress Enter to continue...")
         return False
@@ -1274,7 +1275,7 @@ def interactive_scenarios(
             deploy_result = engine.start_scenario({**scenario, "_chapter_num": chapter_num}, fresh=True)
 
             if not deploy_result.success:
-                console.print(f"[error]Scenario setup failed: {deploy_result.message}[/error]")
+                console.print(f"[error]Scenario setup failed: {escape(str(deploy_result.message))}[/error]")
                 console.print("[hint]Press Enter to retry, or type q to leave and keep your place.[/hint]")
                 choice = input("> ").strip().lower()
                 if choice in {"q", "quit"}:
@@ -1500,13 +1501,13 @@ def interactive_scenarios(
                 ai_hint = engine.get_ai_hint()
                 if ai_hint:
                     console.print()
-                    console.print(f"[info]AI Hint:[/info] {ai_hint.hint_text}")
+                    console.print(f"[info]AI Hint:[/info] {escape(str(ai_hint.hint_text))}")
                     if ai_hint.suggested_commands:
                         preview_commands = ai_hint.suggested_commands[:3]
                         console.print()
                         console.print("[hint]Try these commands:[/hint]")
                         for cmd in ai_hint.suggested_commands[:3]:
-                            console.print(f"  [success]$ {cmd}[/success]")
+                            console.print(f"  [success]$ {escape(str(cmd))}[/success]")
                 else:
                     console.print("[warning]Could not get AI hint. Try again later.[/warning]")
                 continue
@@ -1516,7 +1517,7 @@ def interactive_scenarios(
                 result = engine.execute_learner_command(user_input)
                 render_command_output(result.output, console)
                 if not result.success:
-                    console.print(f"[error]{result.message}[/error]")
+                    console.print(f"[error]{escape(str(result.message))}[/error]")
 
                 # Unfinished scenario progress is intentionally not saved.
 
@@ -1682,7 +1683,7 @@ def interactive_quiz(
         )
         if question_note and note_index == engine.current_index:
             console.print()
-            console.print(f"[hint]{question_note}[/hint]")
+            console.print(f"[hint]{escape(str(question_note))}[/hint]")
 
         # Show status
         console.print()
@@ -1754,7 +1755,7 @@ def interactive_quiz(
                     console.print()
                     console.print(f"[info]AI Hint (-{engine.ai_hint_penalty} pts):[/info]")
                     console.print()
-                    console.print(f"   {hint}")
+                    console.print(f"   {escape(str(hint))}")
                     question_note = f"AI hint: {hint}"
                     note_index = engine.current_index
                 else:
@@ -1768,7 +1769,7 @@ def interactive_quiz(
 
             issue = engine.validate_answer_format(question, raw)
             if issue:
-                console.print(f"[warning]{issue}[/warning]")
+                console.print(f"[warning]{escape(str(issue))}[/warning]")
                 continue
             answer = raw
 
@@ -1804,7 +1805,7 @@ def interactive_quiz(
                         suggested = suggest_review_concept(question.get("question", ""), concepts)
                         clue = f"Revisit '{concepts[suggested].get('title', 'this concept')}' and connect it to the question."
                 if clue:
-                    console.print(f"[hint]Clue: {clue}[/hint]")
+                    console.print(f"[hint]Clue: {escape(str(clue))}[/hint]")
 
             console.print()
             console.print("[hint]Try again, press \\[?] for AI hint, or \\[s] to skip[/hint]")
@@ -2311,13 +2312,13 @@ def interactive_review() -> None:
                 show_review_concept(source, suggested, console)
                 continue
             if answer.lower() in ("s", "skip"):
-                console.print(f"[hint]{question.get('explanation', 'Review this topic and try again later.')}[/hint]")
+                console.print(question.get('explanation', 'Review this topic and try again later.'), markup=False)
                 input("Press Enter to continue...")
                 break
             if engine._validate_answer(question, answer):
                 retired = record_review_success(question.get("_question_key") or question.get("question", ""))
                 console.print("[success]Correct. Weak item cleared.[/success]" if retired else "[success]Correct.[/success]")
-                console.print(f"[hint]{question.get('explanation', '')}[/hint]")
+                console.print(question.get('explanation', ''), markup=False)
                 if retired:
                     offer_review_transfer(question, console)
                 input("Press Enter to continue...")

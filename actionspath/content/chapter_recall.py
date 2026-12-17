@@ -8,6 +8,7 @@ from typing import Any
 
 from rich.panel import Panel
 from rich.table import Table
+from rich.text import Text
 
 from actionspath.console import clear_screen, get_console
 from actionspath.content.loader import get_available_chapters, load_chapter
@@ -115,7 +116,7 @@ def _print_points(console: Any, points: Any, marker: str) -> None:
     grid.add_column(no_wrap=True)
     grid.add_column(ratio=1)
     for point in points:
-        grid.add_row(marker, str(point))
+        grid.add_row(marker, Text(str(point)))
     console.print(grid)
 
 
