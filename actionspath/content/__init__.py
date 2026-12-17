@@ -20,8 +20,6 @@ from actionspath.content.renderer import (
     render_navigation_help,
     render_progress_bar,
     render_command_practice,
-    render_practice_navigation_help,
-    render_validation_result,
     render_main_menu,
     render_continue_prompt,
     render_env_check,
@@ -52,7 +50,6 @@ from actionspath.content.renderer import (
     render_player_status,
     render_level_up_celebration,
     render_streak_milestone,
-    render_score_gained,
     # Hands-on mode
     render_hands_on_choice,
     render_hands_on_status,
@@ -78,8 +75,6 @@ __all__ = [
     "render_navigation_help",
     "render_progress_bar",
     "render_command_practice",
-    "render_practice_navigation_help",
-    "render_validation_result",
     "render_main_menu",
     "render_continue_prompt",
     "render_env_check",
@@ -110,7 +105,6 @@ __all__ = [
     "render_player_status",
     "render_level_up_celebration",
     "render_streak_milestone",
-    "render_score_gained",
     # Hands-on mode
     "render_hands_on_choice",
     "render_hands_on_status",

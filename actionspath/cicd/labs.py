@@ -366,7 +366,7 @@ def run_boss_lab(module_num: int) -> bool:
 
         # Header banner
         header = Text()
-        header.append(f"👑 MODULE {lab.module} BOSS LAB: ", style="bold yellow")
+        header.append(f"MODULE {lab.module} BOSS LAB: ", style="bold yellow")
         header.append(lab.title, style="bold cyan")
         header.append(f"  |  Tier: ", style="dim")
         header.append(lab.difficulty, style="bold green")
@@ -429,7 +429,7 @@ def run_boss_lab(module_num: int) -> bool:
             save_lab_completed(lab.module)
             console.print(f"[dim]{val_result.summary}[/dim]")
             success_panel = Panel(
-                f"[bold green]🏆 CONGRATULATIONS! ALL OBJECTIVES CLEARED![/bold green]\n\n"
+                f"[bold green]CONGRATULATIONS! ALL OBJECTIVES CLEARED![/bold green]\n\n"
                 f"This lab's local checks passed for Module {lab.module}.\n"
                 f"Lab badge earned: [bold yellow]{lab.badge}[/bold yellow]",
                 title="[bold green]MISSION COMPLETE[/bold green]",

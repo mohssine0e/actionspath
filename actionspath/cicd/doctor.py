@@ -402,7 +402,7 @@ def render_doctor_report(report: DoctorReport, console: Optional[Console] = None
         if tool.status == "ok":
             status_text = "[bold green]✓ Ready[/bold green]"
         elif tool.status == "warning":
-            status_text = "[bold yellow]⚠ Warning[/bold yellow]"
+            status_text = "[bold yellow]Warning[/bold yellow]"
         else:
             status_text = "[bold red]✗ Missing[/bold red]" if tool.required else "[dim]○ Missing[/dim]"
 

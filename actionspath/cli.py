@@ -29,8 +29,6 @@ from actionspath.content import (
     render_navigation_help,
     render_progress_bar,
     render_command_practice,
-    render_practice_navigation_help,
-    render_validation_result,
     render_main_menu,
     render_continue_prompt,
     render_env_check,
@@ -720,7 +718,7 @@ def interactive_concepts(
 
             console.print()
             if answer:
-                console.print("[info]🤖 AI Answer:[/info]")
+                console.print("[info]AI Answer:[/info]")
                 console.print()
                 console.print(f"   {answer}")
             else:
@@ -1038,7 +1036,7 @@ def interactive_practice(
 
             console.print()
             if answer:
-                console.print("[info]🤖 AI Answer:[/info]")
+                console.print("[info]AI Answer:[/info]")
                 console.print()
                 console.print(f"   {answer}")
             else:
@@ -1144,7 +1142,7 @@ def prompt_gemini_setup() -> bool:
     console = get_console()
 
     console.print()
-    console.print("[info]🤖 AI Assistant Setup[/info]")
+    console.print("[info]AI Assistant Setup[/info]")
     console.print()
     console.print("[hint]AI hints are optional. Check Google's current API terms and limits before creating a key.[/hint]")
     console.print()
@@ -1502,7 +1500,7 @@ def interactive_scenarios(
                 ai_hint = engine.get_ai_hint()
                 if ai_hint:
                     console.print()
-                    console.print(f"[info]🤖 AI Hint:[/info] {ai_hint.hint_text}")
+                    console.print(f"[info]AI Hint:[/info] {ai_hint.hint_text}")
                     if ai_hint.suggested_commands:
                         preview_commands = ai_hint.suggested_commands[:3]
                         console.print()
@@ -2196,7 +2194,7 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
             else:
                 # All chapters complete
                 console.print()
-                console.print("[success]🎉 Congratulations![/success]")
+                console.print("[success]Congratulations![/success]")
                 console.print("[success]You've completed all available chapters![/success]")
                 console.print()
                 console.print("[hint]Type 'recall' for the optional Module 6 exercise, or press Enter to return.[/hint]")
@@ -2627,7 +2625,7 @@ def browse_chapters():
             try:
                 from actionspath.utils.progress import is_lab_completed
                 lab_done = is_lab_completed(mod_idx)
-                lab_icon = "[bold green]✓[/bold green]" if lab_done else "[bold yellow]👑[/bold yellow]"
+                lab_icon = "[bold green]✓[/bold green]" if lab_done else "[bold yellow][/bold yellow]"
                 console.print(f"    {lab_icon} [bold magenta]\\[lab {mod_idx}][/bold magenta] [bold yellow]Boss Lab {mod_idx}[/bold yellow]")
             except Exception:
                 pass
@@ -2640,7 +2638,7 @@ def browse_chapters():
 
             console.print()
 
-        console.print("[hint]Enter chapter number, 'card <chapter>' for recall notes, 'k <chapter>' to practice, 'recall <module>', 'r <chapter>' for skipped scenarios, or 'q':[/hint]")
+        console.print("[hint]chapter number: open · 'r N': retry skipped · 'card N': recap · 'k N': practice recall · 'recall M' / 'lab M' · q: quit[/hint]")
 
         try:
             user_input = input("> ").strip().lower()
@@ -2693,6 +2691,36 @@ def browse_chapters():
         try:
             selected = int(user_input)
             if selected in chapters:
+                title = chapter_titles.get(selected, f"Chapter {selected}")
+                if get_chapter_section(selected) == "completed":
+                    console.print()
+                    console.print(f"[info]Chapter {selected} completed: {title}[/info]")
+                    console.print("[hint]\\[c] Recall card  \\[k] Practice recall  \\[r] Retry skipped scenarios  \\[v] Revisit a section  \\[b] Back[/hint]")
+                    try:
+                        action = input("> ").strip().lower()[:1]
+                    except (EOFError, KeyboardInterrupt):
+                        return
+                    if action == "c":
+                        from actionspath.content.chapter_recall import run_recall
+                        run_recall(selected, card=True)
+                        input("Press Enter to return to chapters...")
+                    elif action == "k":
+                        from actionspath.content.chapter_recall import run_recall
+                        run_recall(selected)
+                        input("Press Enter to return to chapters...")
+                    elif action == "r":
+                        retry_skipped_scenarios(selected)
+                    elif action == "v":
+                        console.print("[hint]Section: \\[c]oncepts \\[p]ractice \\[s]cenarios \\[q]uiz[/hint]")
+                        try:
+                            choice = input("> ").strip().lower()[:1]
+                        except (EOFError, KeyboardInterrupt):
+                            return
+                        section_map = {"c": "concepts", "p": "practice", "s": "scenarios", "q": "quiz"}
+                        if choice in section_map:
+                            run_chapter(selected, section_map[choice])
+                            return
+                    continue
                 run_chapter(selected)
                 return
             console.print(f"[warning]Chapter {selected} not found.[/warning]")

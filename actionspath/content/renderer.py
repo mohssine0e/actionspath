@@ -683,63 +683,6 @@ def render_command_practice(
         console.print(_labeled_options(practice["validation"]["options"]))
 
 
-def render_practice_navigation_help(
-    index: int,
-    total: int,
-    console: Console | None = None,
-) -> None:
-    """Render navigation help for practice mode.
-
-    Args:
-        index: Current practice index (1-based).
-        total: Total number of practices.
-        console: Optional Rich console to use.
-    """
-    if console is None:
-        console = get_console()
-
-    console.print()
-    console.print("[hint]Run the command above, then:[/hint]")
-
-    # Build navigation options
-    nav_parts = []
-    if index > 1:
-        nav_parts.append("[info]\\[p][/info]rev")
-    nav_parts.append("[info]\\[c][/info]heck")
-    nav_parts.append("[info]\\[s][/info]kip")
-    nav_parts.append("[info]\\[q][/info]uit")
-
-    nav_text = "  ".join(nav_parts)
-    console.print(nav_text)
-
-
-def render_validation_result(
-    success: bool,
-    message: str,
-    points: int = 0,
-    console: Console | None = None,
-) -> None:
-    """Render the result of a command validation.
-
-    Args:
-        success: Whether the validation passed.
-        message: Message describing the result.
-        points: Points earned (only shown if success).
-        console: Optional Rich console to use.
-    """
-    if console is None:
-        console = get_console()
-
-    console.print()
-    if success:
-        console.print(f"[success]✓ {message}[/success]")
-        if points > 0:
-            console.print(f"[points]+{points} points earned![/points]")
-    else:
-        console.print(f"[error]✗ {message}[/error]")
-        console.print("[hint]Try again, press \\[?] for AI hint, or \\[s] to skip[/hint]")
-
-
 def render_main_menu(
     chapters: list[int],
     active_session: dict | None,
@@ -1044,7 +987,7 @@ def render_hint(
         console = get_console()
 
     console.print()
-    console.print(f"[hint]💡 Hint: {hint_text}[/hint]")
+    console.print(f"[hint]Hint: {hint_text}[/hint]")
 
 
 def render_command_prompt(
@@ -1092,7 +1035,7 @@ def render_scenario(
     points = scenario.get("points", 0)
 
     # Create panel title with progress and points
-    panel_title = f"[chapter]{index}/{total}[/chapter] 🔧 {title}"
+    panel_title = f"[chapter]{index}/{total}[/chapter] {title}"
     if points > 0:
         panel_title += f"  [points]+{points} pts[/points]"
 
@@ -1184,7 +1127,7 @@ def render_scenario_hint(
         console = get_console()
 
     console.print()
-    console.print(f"[hint]💡 Hint {hint_number}/{total_hints}:[/hint]")
+    console.print(f"[hint]Hint {hint_number}/{total_hints}:[/hint]")
     console.print(f"   {hint}")
     if penalty > 0:
         console.print(f"   [warning](-{penalty} points)[/warning]")
@@ -1481,9 +1424,9 @@ def render_quiz_summary(
     console.print()
 
     if passed:
-        console.print("[success]🎉 Quiz Passed![/success]")
+        console.print("[success]Quiz Passed![/success]")
     else:
-        console.print("[warning]📚 Quiz Not Passed[/warning]")
+        console.print("[warning]Quiz Not Passed[/warning]")
         console.print(f"[hint]You need {passing_score}% to pass. Review and try again![/hint]")
 
     console.print()
@@ -1689,21 +1632,21 @@ def render_player_status(
     current_towards, needed_for_next = progress_to_next
 
     # Build level and streak line with emojis
-    level_text = f"⭐ Level {level}: {level_name}"
+    level_text = f"Level {level}: {level_name}"
 
     # Format streak with fire emoji
     if streak_current > 0:
-        streak_text = f"🔥 {streak_current}-day streak"
+        streak_text = f"{streak_current}-day streak"
     else:
         streak_text = "No streak"
 
     # Score line with emoji
-    score_text = f"💰 Score: {total_score:,} pts"
+    score_text = f"Score: {total_score:,} pts"
 
     try:
         from actionspath.utils.progress import get_completed_labs
         completed_labs = get_completed_labs()
-        labs_text = f"👑 Boss Labs: {len(completed_labs)}/6 cleared"
+        labs_text = f"Boss Labs: {len(completed_labs)}/6 cleared"
     except Exception:
         labs_text = ""
 
@@ -1726,7 +1669,7 @@ def render_player_status(
             complete_style="bold magenta",
             finished_style="bold magenta",
         )
-        progress_text = "🏆 MAX LEVEL"
+        progress_text = "MAX LEVEL"
 
     # Build the content
     content = Table.grid(padding=(0, 2))
@@ -1785,14 +1728,14 @@ def render_level_up_celebration(
     content = Text()
 
     # Header with emojis
-    content.append("\n     🎉🎉🎉   LEVEL UP!   🎉🎉🎉\n", style="bold yellow")
+    content.append("\n       LEVEL UP!   \n", style="bold yellow")
 
     # ASCII Art
     content.append(LEVEL_UP_ART, style="yellow")
 
     # Level achievement with emojis
-    content.append(f"\n     🏆 You are now a {level_name}! 🏆\n", style="bold cyan")
-    content.append(f"                ⭐ Level {new_level} ⭐\n", style="yellow")
+    content.append(f"\n     You are now a {level_name}! \n", style="bold cyan")
+    content.append(f"                Level {new_level} \n", style="yellow")
 
     # Separator
     content.append("\n  ─────────────────────────────────────────────────\n\n", style="dim")
@@ -1802,7 +1745,7 @@ def render_level_up_celebration(
 
     # Share message preview
     share_preview = (
-        f'  "🚀 I just reached {level_name} (Level {new_level}) on ActionsPath!\n'
+        f'  "I just reached {level_name} (Level {new_level}) on ActionsPath!\n'
         f'   ActionsPath teaches CI/CD interactively in your terminal.\n'
         f'   Try it: {GITHUB_URL}\n'
         f'   {HASHTAGS}"\n\n'
@@ -1810,14 +1753,14 @@ def render_level_up_celebration(
     content.append(share_preview, style="italic dim")
 
     # Share options with emojis
-    content.append("  [x] 🐦 Share on X (Twitter)\n", style="cyan")
-    content.append("  [l] 💼 Share on LinkedIn\n", style="cyan")
-    content.append("  [i] 📸 Share on Instagram (copies to clipboard)\n", style="cyan")
+    content.append("  [x] Share on X (Twitter)\n", style="cyan")
+    content.append("  [l] Share on LinkedIn\n", style="cyan")
+    content.append("  [i] Share on Instagram (copies to clipboard)\n", style="cyan")
     content.append("  [Enter] Continue\n", style="dim")
 
     panel = Panel(
         content,
-        title="[bold yellow]🎉 Congratulations! 🎉[/bold yellow]",
+        title="[bold yellow]Congratulations! [/bold yellow]",
         border_style="yellow",
         padding=(1, 2),
     )
@@ -1843,13 +1786,13 @@ def render_streak_milestone(
     content = Text()
 
     # Header with emojis
-    content.append("\n     🔥🔥🔥   STREAK MILESTONE!   🔥🔥🔥\n", style="bold cyan")
+    content.append("\n       STREAK MILESTONE!   \n", style="bold cyan")
 
     # ASCII Art
     content.append(STREAK_ART, style="cyan")
 
     # Streak achievement with emojis
-    content.append(f"\n              🔥 {streak_days}-DAY STREAK! 🔥\n", style="bold yellow")
+    content.append(f"\n              {streak_days}-DAY STREAK! \n", style="bold yellow")
 
     # Motivational message
     content.append(f"\n  Amazing dedication! You've been learning for {streak_days} days straight!\n", style="")
@@ -1863,7 +1806,7 @@ def render_streak_milestone(
 
     # Share message preview
     share_preview = (
-        f'  "🔥 I\'m on a {streak_days}-day learning streak on ActionsPath!\n'
+        f'  "I\'m on a {streak_days}-day learning streak on ActionsPath!\n'
         f'   ActionsPath teaches CI/CD interactively in your terminal.\n'
         f'   Join me: {GITHUB_URL}\n'
         f'   {STREAK_HASHTAGS}"\n\n'
@@ -1871,36 +1814,18 @@ def render_streak_milestone(
     content.append(share_preview, style="italic dim")
 
     # Share options with emojis
-    content.append("  [x] 🐦 Share on X (Twitter)\n", style="cyan")
-    content.append("  [l] 💼 Share on LinkedIn\n", style="cyan")
-    content.append("  [i] 📸 Share on Instagram (copies to clipboard)\n", style="cyan")
+    content.append("  [x] Share on X (Twitter)\n", style="cyan")
+    content.append("  [l] Share on LinkedIn\n", style="cyan")
+    content.append("  [i] Share on Instagram (copies to clipboard)\n", style="cyan")
     content.append("  [Enter] Continue\n", style="dim")
 
     panel = Panel(
         content,
-        title="[bold cyan]🔥 Streak Milestone! 🔥[/bold cyan]",
+        title="[bold cyan]Streak Milestone! [/bold cyan]",
         border_style="cyan",
         padding=(1, 2),
     )
     console.print(panel)
-
-
-def render_score_gained(
-    points: int,
-    new_total: int,
-    console: Console | None = None,
-) -> None:
-    """Render points earned notification.
-
-    Args:
-        points: Points earned.
-        new_total: New total score.
-        console: Optional Rich console to use.
-    """
-    if console is None:
-        console = get_console()
-
-    console.print(f"[points]+{points} points![/points] Total: {new_total:,} pts")
 
 
 # ==================== Hands-On Mode Renderers ====================
