@@ -185,6 +185,9 @@ scenarios:
     - path: jobs.build.steps.1.with.key
       contains: "hashFiles('package-lock.json')"
       message: Cache key must quote the package-lock.json path inside hashFiles().
+  debrief:
+    cause: "hashFiles() expects a quoted string path; unquoted package-lock.json is invalid expression syntax."
+    fix: "Quote the path: hashFiles('package-lock.json')."
   points: 25
 
 - id: "enable-setup-python-cache"
@@ -217,6 +220,9 @@ scenarios:
     - path: jobs.lint.steps.1.with.cache
       equals: pip
       message: 'setup-python must declare cache: pip.'
+  debrief:
+    cause: "setup-python has no cache input, so pip dependencies are not cached between runs."
+    fix: "Add cache: 'pip' under the setup-python step's with block."
   points: 25
 
 quiz:

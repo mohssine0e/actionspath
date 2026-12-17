@@ -183,6 +183,9 @@ scenarios:
     - path: jobs.test.services.redis.ports
       contains: '6379:6379'
       message: Map Redis port 6379 from container to host.
+  debrief:
+    cause: "The Redis service is not mapped to a host port, so steps cannot reach it at localhost:6379."
+    fix: "Add ports: ['6379:6379'] under the redis service definition."
   points: 25
 
 - id: "add-postgres-healthcheck"
@@ -219,6 +222,9 @@ scenarios:
     - path: jobs.db-test.services.postgres.options
       contains: '--health-retries 5'
       message: Allow the Postgres health check to retry.
+  debrief:
+    cause: "Without a health check, steps may run before PostgreSQL accepts connections."
+    fix: "Add options with --health-cmd pg_isready, interval, timeout, and retries under the postgres service."
   points: 25
 
 quiz:

@@ -180,6 +180,9 @@ scenarios:
     - path: jobs.compile.runs-on
       equals: ubuntu-latest
       message: Use the ubuntu-latest runner label.
+  debrief:
+    cause: "runs-on: ubuntu is not a standard GitHub-hosted runner label, so the job waits instead of starting on a hosted Ubuntu runner."
+    fix: "Change runs-on to ubuntu-latest (or another valid hosted label)."
   points: 25
 
 - id: "fix-self-hosted-label-format"
@@ -210,6 +213,9 @@ scenarios:
     - path: jobs.cuda-test.runs-on
       equals: [self-hosted, linux, gpu]
       message: Use a YAML array with self-hosted, linux, and gpu labels.
+  debrief:
+    cause: "A comma-separated string is treated as one label, so no self-hosted runner matches all of self-hosted, linux, gpu."
+    fix: "Use a YAML array: runs-on: [self-hosted, linux, gpu]."
   points: 25
 
 quiz:

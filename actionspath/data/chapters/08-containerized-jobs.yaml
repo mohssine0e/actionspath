@@ -179,6 +179,9 @@ scenarios:
     - path: jobs.test.runs-on
       equals: ubuntu-latest
       message: Container jobs require a Linux runner (ubuntu-latest).
+  debrief:
+    cause: "Job-level container: only runs on Linux; macos-latest cannot run it."
+    fix: "Change runs-on to ubuntu-latest for the containerized job."
   points: 25
 
 - id: "add-container-registry-credentials"
@@ -215,6 +218,9 @@ scenarios:
     - path: jobs.secure-build.container.credentials.password
       contains: secrets.GITHUB_TOKEN
       message: Supply GITHUB_TOKEN as the registry password.
+  debrief:
+    cause: "The private ghcr.io image cannot be pulled without container registry credentials."
+    fix: "Add container.credentials with username: ${{ github.actor }} and password: ${{ secrets.GITHUB_TOKEN }}."
   points: 25
 
 quiz:

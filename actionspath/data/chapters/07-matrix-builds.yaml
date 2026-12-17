@@ -210,6 +210,9 @@ scenarios:
     - path: jobs.build.steps.0.with.node-version
       contains: matrix.node-version
       message: setup-node must read the node-version matrix value.
+  debrief:
+    cause: "Matrix variables live on the matrix context, not env; env.node-version is unset."
+    fix: "Replace ${{ env.node-version }} with ${{ matrix.node-version }}."
   points: 25
 
 - id: "disable-matrix-fail-fast"
