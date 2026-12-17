@@ -545,7 +545,12 @@ class QuizEngine:
         hint_text = self.gemini.answer_question(
             context_title="Quiz Question",
             context_content=context,
-            learner_question="Give me a hint to guide me toward the answer without revealing it directly. Keep it to 2-3 sentences.",
+            learner_question=(
+                "Give a concise 2-3 sentence hint that guides the learner without revealing the final answer. "
+                "For command questions, show the command shape with placeholders, name the needed verb, resource, flag, or syntax pattern, "
+                "and do not provide the complete final command. For YAML questions, describe the field shape without giving the final value. "
+                "For multiple choice, point toward the relevant concept without naming the correct option."
+            ),
             section_type="quiz",
         )
 
