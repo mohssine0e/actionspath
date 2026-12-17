@@ -1120,7 +1120,7 @@ def interactive_practice(
             elif not result.success:
                 console.print(f"[error]✗ {escape(str(result.message))}[/error]")
             elif expected_contains:
-                console.print(f"[error]✗ Output doesn't contain '{expected_contains}'[/error]")
+                console.print(f"[error]✗ Output doesn't contain '{escape(str(expected_contains))}'[/error]")
             else:
                 console.print("[error]✗ Command output doesn't match expected criteria.[/error]")
 
@@ -1277,7 +1277,10 @@ def interactive_scenarios(
             if not deploy_result.success:
                 console.print(f"[error]Scenario setup failed: {escape(str(deploy_result.message))}[/error]")
                 console.print("[hint]Press Enter to retry, or type q to leave and keep your place.[/hint]")
-                choice = input("> ").strip().lower()
+                try:
+                    choice = input("> ").strip().lower()
+                except (EOFError, KeyboardInterrupt):
+                    choice = "q"
                 if choice in {"q", "quit"}:
                     engine.cleanup()
                     return "quit"
@@ -1303,13 +1306,13 @@ def interactive_scenarios(
                 )
             render_scenario(scenario, current_index + 1, total, console)
             if engine.current_context and engine.current_context.workflow_path:
-                console.print(f"[dim]Working file: {engine.current_context.workflow_path}[/dim]")
+                console.print(f"[dim]Working file: {escape(str(engine.current_context.workflow_path))}[/dim]")
 
         # Show the scenario header and action toolbar once per screen.
         hints_used = engine.current_context.hint_manager.hints_used if engine.current_context else 0
         total_hints = len(scenario.get("hints", []))
         show_ai = bool(GEMINI_AVAILABLE and is_gemini_configured())
-        console.print(f"\n[chapter]Scenario {current_index + 1}/{total}: {scenario.get('title', 'Untitled')}[/chapter]  [dim]task = description · clear = redraw[/dim]")
+        console.print(f"\n[chapter]Scenario {current_index + 1}/{total}: {escape(str(scenario.get('title', 'Untitled')))}[/chapter]  [dim]task = description · clear = redraw[/dim]")
         render_scenario_navigation_help(
             current_index + 1, total, hints_used, total_hints, console, show_ai=show_ai
         )
@@ -1333,7 +1336,7 @@ def interactive_scenarios(
             # Handle navigation and editor keys
             if user_input.lower() in ("e", "edit"):
                 if engine.current_context and engine.current_context.workflow_path:
-                    console.print(f"[info]Opening {engine.current_context.workflow_path.name} in editor...[/info]")
+                    console.print(f"[info]Opening {escape(str(engine.current_context.workflow_path.name))} in editor...[/info]")
                     time.sleep(0.3)
                     engine.open_in_editor()
                     console.print("\n[info]Editor closed. Auto-validating solution...[/info]")
@@ -1580,7 +1583,7 @@ def retry_skipped_scenarios(chapter_num: int) -> None:
         if untracked_replay:
             console.print("[hint]No tracked skips. Choose any scenario to revisit.[/hint]")
         for index, scenario in enumerate(skipped, 1):
-            console.print(f"  [info]\\[{index}][/info] {scenario.get('title', scenario.get('id', 'Scenario'))}")
+            console.print(f"  [info]\\[{index}][/info] {escape(str(scenario.get('title', scenario.get('id', 'Scenario'))))}")
         console.print("[hint]Choose a scenario, or q to return to chapters. Retries do not advance the lesson or award XP.[/hint]")
         try:
             choice = input("> ").strip().lower()
@@ -1853,7 +1856,7 @@ def interactive_quiz(
         if missed:
             console.print("[hint]Review these questions before retrying:[/hint]")
             for prompt in missed[:5]:
-                console.print(f"  • {prompt}")
+                console.print(f"  • {escape(str(prompt))}")
 
     # Show additional stats
     console.print()
@@ -1919,13 +1922,13 @@ def run_chapter(chapter_num: int, start_section: str | None = None):
     except ChapterNotFoundError as e:
         clear_screen()
         print_banner()
-        console.print(f"[error]Error: {e}[/error]")
+        console.print(f"[error]Error: {escape(str(e))}[/error]")
         input("\nPress Enter...")
         return
     except ChapterValidationError as e:
         clear_screen()
         print_banner()
-        console.print(f"[error]Invalid chapter: {e}[/error]")
+        console.print(f"[error]Invalid chapter: {escape(str(e))}[/error]")
         input("\nPress Enter...")
         return
 
@@ -2230,7 +2233,7 @@ def show_review_concept(chapter: int, suggested: int, console) -> None:
         return
     console.print(f"[info]Chapter {chapter} concepts:[/info]")
     for index, concept in enumerate(concepts, 1):
-        console.print(f"  {index}. {concept.get('title', f'Concept {index}')}")
+        console.print(f"  {index}. {escape(str(concept.get('title', f'Concept {index}')))}")
     choice = input(f"Concept number (Enter for {suggested + 1}, q to cancel): ").strip().lower()
     if choice == "q":
         return
@@ -2253,14 +2256,14 @@ def offer_review_transfer(question: dict, console) -> None:
 
     console.print("[info]Broken workflow:[/info]")
     console.print(transfer["workflow"])
-    console.print(f"[info]{transfer['prompt']}[/info]")
+    console.print(Text(str(transfer['prompt']), style="info"))
     for index, choice in enumerate(transfer["choices"], 1):
-        console.print(f"  {index}. {choice}")
+        console.print(Text(f"  {index}. {choice}"))
     answer = input("Choice number (or q to stop): ").strip().lower()
     if answer == "q":
         return
     if answer != str(transfer["correct"]):
-        console.print(f"[hint]{transfer['hint']}[/hint]")
+        console.print(Text(str(transfer['hint']), style="hint"))
         answer = input("Try once more (or q to stop): ").strip().lower()
         if answer == "q":
             return
@@ -2268,7 +2271,7 @@ def offer_review_transfer(question: dict, console) -> None:
         console.print("[success]Diagnosis correct.[/success]")
     else:
         console.print("[warning]Review the dependency key before the lab.[/warning]")
-    console.print(f"[hint]{transfer['explanation']}[/hint]")
+    console.print(Text(str(transfer['explanation']), style="hint"))
 
     module = transfer["lab_module"]
     if input(f"Open Module {module} Boss Lab to apply this skill? [y/N]: ").strip().lower() == "y":
@@ -2303,7 +2306,7 @@ def interactive_review() -> None:
             suggested = suggest_review_concept(question.get("question", ""), concepts)
             title = concepts[suggested].get("title", "") if concepts else ""
             if concepts:
-                console.print(f"[hint]Source: Chapter {source}. Type 'lesson' to open a concept (suggested: {title}).[/hint]")
+                console.print(f"[hint]Source: Chapter {source}. Type 'lesson' to open a concept (suggested: {escape(str(title))}).[/hint]")
         while True:
             answer = input("> ").strip()
             if answer.lower() in ("q", "quit"):
@@ -2347,7 +2350,7 @@ def interactive_reset():
     console.print("  [info]\\[a][/info] Reset ALL progress (start fresh)")
     for ch in chapters:
         title = chapter_titles.get(ch, f"Chapter {ch}")
-        console.print(f"  [info]\\[{ch}][/info] Reset Chapter {ch}: {title}")
+        console.print(f"  [info]\\[{ch}][/info] Reset Chapter {ch}: {escape(str(title))}")
     console.print("  [info]\\[q][/info] Cancel")
     console.print()
 
@@ -2382,7 +2385,7 @@ def interactive_reset():
         if chapter_num in chapters:
             title = chapter_titles.get(chapter_num, f"Chapter {chapter_num}")
             console.print()
-            console.print(f"[warning]This will reset progress for Chapter {chapter_num}: {title}[/warning]")
+            console.print(f"[warning]This will reset progress for Chapter {chapter_num}: {escape(str(title))}[/warning]")
             console.print("[hint]Type 'yes' to confirm, or press Enter to cancel:[/hint]")
             confirm = input("> ").strip().lower()
             if confirm == "yes":
@@ -2695,7 +2698,7 @@ def browse_chapters():
                 title = chapter_titles.get(selected, f"Chapter {selected}")
                 if get_chapter_section(selected) == "completed":
                     console.print()
-                    console.print(f"[info]Chapter {selected} completed: {title}[/info]")
+                    console.print(f"[info]Chapter {selected} completed: {escape(str(title))}[/info]")
                     console.print("[hint]\\[c] Recall card  \\[k] Practice recall  \\[r] Retry skipped scenarios  \\[v] Revisit a section  \\[b] Back[/hint]")
                     try:
                         action = input("> ").strip().lower()[:1]
@@ -2921,7 +2924,7 @@ def config(
 
     status = get_config_status()
 
-    console.print(f"  [hint]Config file:[/hint] {status['config_file']}")
+    console.print(f"  [hint]Config file:[/hint] {escape(str(status['config_file']))}")
     console.print(f"  [hint]Config exists:[/hint] {'Yes' if status['config_exists'] else 'No'}")
     console.print()
 

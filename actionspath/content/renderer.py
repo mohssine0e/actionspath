@@ -533,7 +533,7 @@ def render_chapter_header(
     description = chapter.get("description", "")
 
     console.print()
-    console.print(f"[chapter]Chapter {number}: {title}[/chapter]")
+    console.print(f"[chapter]Chapter {number}: {escape(str(title))}[/chapter]")
     if description:
         console.print(f"[hint]{escape(str(description))}[/hint]")
     objectives = chapter.get("objectives", [])
@@ -796,7 +796,7 @@ def render_continue_prompt(
 
     console.print()
     console.print(f"[info]You have an active session:[/info]")
-    console.print(f"  Chapter {chapter}: {chapter_title}")
+    console.print(f"  Chapter {chapter}: {escape(str(chapter_title))}")
     console.print(f"  Section: {section_label}")
     console.print()
     console.print("[hint]Continue where you left off?[/hint]")
@@ -906,7 +906,7 @@ def render_chapter_complete(
         console.print("[success]Chapter mastered![/success]")
     else:
         console.print("[warning]Chapter complete as a visit. Some practice or quiz work still needs review.[/warning]")
-    console.print(f"[chapter]Chapter {number}: {title}[/chapter]")
+    console.print(f"[chapter]Chapter {number}: {escape(str(title))}[/chapter]")
 
     if total_points > 0:
         console.print(f"[points]+{total_points} points earned![/points]")
@@ -928,7 +928,7 @@ def render_next_chapter_prompt(
         console = get_console()
 
     console.print()
-    console.print(f"[info]Next: Chapter {next_chapter} - {next_title}[/info]")
+    console.print(f"[info]Next: Chapter {next_chapter} - {escape(str(next_title))}[/info]")
     console.print()
     console.print("  [info]\\[n][/info] Start next chapter")
     console.print("  [info]\\[m][/info] Return to menu")
@@ -949,8 +949,9 @@ def render_command_output(
         console = get_console()
 
     # Preserve the diagnostic tail (for example CI logs and command errors).
+    text_output = str(output or "").strip()
     max_lines = 60
-    lines = output.strip().split("\n")
+    lines = text_output.split("\n")
     if len(lines) > max_lines:
         head = lines[:10]
         tail = lines[-(max_lines - 10):]
@@ -959,7 +960,7 @@ def render_command_output(
         display_output += f"\n... ({omitted} lines omitted) ..."
         display_output += "\n" + "\n".join(tail)
     else:
-        display_output = output.strip()
+        display_output = text_output
 
     if not display_output:
         display_output = "(no output)"

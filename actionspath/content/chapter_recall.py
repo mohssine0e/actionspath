@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from rich.panel import Panel
+from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
 
@@ -220,7 +221,7 @@ def _run_items(items: list[tuple[int, dict[str, Any]]], *, exam: bool = False) -
             has_evidence=bool(question.get("evidence_options")) if q_type == "log_diagnosis" else None,
         )
         if note:
-            console.print(f"[hint]{note}[/hint]")
+            console.print(f"[hint]{escape(str(note))}[/hint]")
 
     for index, (number, question) in enumerate(items, 1):
         assisted = False
@@ -252,7 +253,7 @@ def _run_items(items: list[tuple[int, dict[str, Any]]], *, exam: bool = False) -
                 continue
             issue = validator.validate_answer_format(question, answer)
             if issue:
-                console.print(f"[warning]{issue}[/warning]")
+                console.print(f"[warning]{escape(str(issue))}[/warning]")
                 continue
             break
         correct = validator._validate_answer(question, answer)
