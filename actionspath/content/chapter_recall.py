@@ -503,11 +503,11 @@ def _recall_hub() -> None:
         due = due_items()
         console.print(Panel(
             f"Due now: {len(due)} question(s)\n\n"
-            "[d] Practice due questions\n"
-            "[c] Choose a chapter\n"
-            "[e] Checkpoint exam\n"
-            "[s] Read a reference card\n"
-            "[q] Back",
+            "\\[d] Practice due questions\n"
+            "\\[c] Choose a chapter\n"
+            "\\[e] Checkpoint exam\n"
+            "\\[s] Read a reference card\n"
+            "\\[q] Back",
             title="Chapter Recall", border_style="cyan",
         ))
         try:
