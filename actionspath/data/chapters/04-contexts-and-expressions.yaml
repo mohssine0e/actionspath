@@ -4,6 +4,17 @@ chapter:
   description: "Master workflow contexts (github, env, job, steps) and evaluate dynamic
     expressions."
 
+  objectives:
+    - "Explain What are Contexts?."
+    - "Explain The `github` Context."
+    - "Explain Expressions and Operators."
+  prerequisites:
+    - "Chapter 3: Fixing Broken Workflows"
+chapter_summary:
+  - "Contexts provide read-only metadata about the repository, run, and runner"
+  - "github.actor identifies the user who triggered the initial run; re-runs can have a different triggering_actor"
+  - "Built-in functions include contains(), startsWith(), endsWith(), and format()"
+
 recall:
   takeaways:
     - "Use ${{ context.property }} to read repository, run, and runner metadata."
@@ -13,6 +24,9 @@ recall:
   traps:
     - "Writing ${{ ${{ github.sha }} }} inside an expression is invalid; use github.sha directly."
     - "github.ref_name for an open pull request is typically <number>/merge, not the source branch."
+  explain:
+    - prompt: "Explain the key ideas of Chapter 4: Contexts & Expressions in your own words."
+      model_answer: "\u2022 Contexts provide read-only metadata about the repository, run, and runner\n\u2022 github.actor identifies the user who triggered the initial run; re-runs can have a different triggering_actor\n\u2022 Built-in functions include contains(), startsWith(), endsWith(), and format()"
   questions:
     - id: ch04-ref-name
       type: multiple_choice
@@ -285,8 +299,10 @@ quiz:
     - "github.branch"
     - "github.head"
     correct: "github.ref_name"
+    hint: "Compare each option against 'What are Contexts?' and eliminate contradictions."
     explanation: "github.ref_name is the short ref name for the run. On an open pull request it is typically <number>/merge; github.head_ref names the PR source branch."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch04-q02"
@@ -294,8 +310,10 @@ quiz:
     question: "You can nest ${{ }} tags inside an existing ${{ }} expression block
       to reference variables."
     correct: false
+    hint: "Look for a condition in 'What are Contexts?' that would make the statement false."
     explanation: "Inside one expression block, write the expression directly; do not nest another ${{ }} block."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch04-q03"
@@ -307,8 +325,10 @@ quiz:
     - "beginsWith()"
     - "prefix()"
     correct: "startsWith()"
+    hint: "Compare each option against 'What are Contexts?' and eliminate contradictions."
     explanation: "startsWith(value, prefix) tests whether the value begins with that prefix."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "fill_yaml"
     id: "ch04-q04"
@@ -318,8 +338,10 @@ quiz:
       - name: Print Commit Hash
         run: echo "Commit is ${{ github.<BLANK> }}"
     expected: "sha"
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "github.sha resolves to the run's commit SHA. For a pull_request run, this is usually the merge commit rather than the PR head commit."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: multiple_choice
     id: ch04-pr-source-ref
@@ -338,6 +360,7 @@ quiz:
       github.head_ref names the source branch of a pull request. The run's
       ref_name can refer to a pull request merge ref instead.
     points: 10
+    retry_hint: "A pull request has a source branch and a separate run ref."
 
   - type: multiple_choice
     id: ch04-full-ref-condition
@@ -356,6 +379,7 @@ quiz:
       github.ref is the full run ref. Comparing it with refs/heads/main
       checks that branch; comparing it with just main would not match.
     points: 10
+    retry_hint: "github.ref includes the refs/heads/ prefix for a branch."
 
   - type: multiple_choice
     id: ch04-repair-nested-expression
@@ -375,6 +399,7 @@ quiz:
       An expression block cannot contain another expression block. Passing
       github.sha directly to format keeps the intended commit value.
     points: 10
+    retry_hint: "Inside one expression block, refer to context values directly."
 
   - type: multiple_choice
     id: ch04-pr-branch-transfer
@@ -395,6 +420,7 @@ quiz:
       github.head_ref is the PR source branch. On a push, github.ref_name is
       the short name of the run ref. A single property does not express both.
     points: 10
+    retry_hint: "The PR source branch and a push run ref come from different properties."
 
   - type: multiple_choice
     id: ch04-pr-base-filter
@@ -414,6 +440,7 @@ quiz:
       pull_request branch filters apply to the target/base branch. The source
       branch may have any name; github.head_ref identifies it during the run.
     points: 10
+    retry_hint: "Ask where the PR proposes to merge its changes."
 
   - type: multiple_choice
     id: ch04-pr-merge-sha
@@ -434,3 +461,4 @@ quiz:
       github.event.pull_request.head.sha is the source branch tip. In a
       typical pull_request run, github.sha names the temporary merge commit.
     points: 10
+    retry_hint: "The source/head commit lives in the pull request event payload."

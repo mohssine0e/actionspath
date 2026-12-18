@@ -5,6 +5,51 @@ chapter:
     infrastructure with ARC, enterprise repository rulesets, and graduate to CI/CD
     mastery."
 
+  objectives:
+    - "Explain Automated Disaster Recovery (DR) Workflows."
+    - "Explain Enterprise Governance & Repository Rulesets."
+    - "Explain Runner Autoscaling with ARC (Actions Runner Controller)."
+  prerequisites:
+    - "Chapter 29: Pipeline Telemetry & Observability"
+chapter_summary:
+  - "Disaster Recovery workflows automate multi-region failover and rollbacks"
+  - "Repository Rulesets enforce security standards across whole organizations"
+  - "Actions Runner Controller (ARC) autoscales runner pods on Kubernetes"
+
+recall:
+  takeaways:
+    - "Disaster Recovery workflows automate multi-region failover and rollbacks"
+    - "Repository Rulesets enforce security standards across whole organizations"
+    - "Actions Runner Controller (ARC) autoscales runner pods on Kubernetes"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 30: Disaster Recovery, Governance & Mastery in your own words."
+      model_answer: "\u2022 Disaster Recovery workflows automate multi-region failover and rollbacks\n\u2022 Repository Rulesets enforce security standards across whole organizations\n\u2022 Actions Runner Controller (ARC) autoscales runner pods on Kubernetes"
+  questions:
+    - id: ch30-recall-1
+      type: multiple_choice
+      question: Which trigger allows on-call engineers to manually run emergency runbooks with custom input parameters?
+      explanation: workflow_dispatch enables manual UI/API triggering with typed form input parameters.
+      options:
+      - workflow_dispatch
+      - push
+      - pull_request
+      - schedule
+      correct: 0
+    - id: ch30-recall-2
+      type: true_false
+      question: An ARC runner scale set can create ephemeral Kubernetes runner pods for assigned jobs.
+      explanation: ARC can create ephemeral runners that are removed after jobs. Cluster permissions, storage and container configuration still determine isolation.
+      correct: true
+    - id: ch30-recall-3
+      type: multiple_choice
+      question: What security feature can reject a push containing a recognized secret before changes are accepted by the remote?
+      explanation: Secret scanning push protection can reject pushes containing recognized secrets, subject to configuration, supported patterns and bypass rules.
+      options:
+      - Push Protection for Secrets
+      - Dependabot
+      - CodeQL Autobuild
+      - GitHub Pages
+      correct: 0
 concepts:
 - title: "Automated Disaster Recovery (DR) Workflows"
   content: |
@@ -166,6 +211,9 @@ scenarios:
     - path: jobs.restore.concurrency.cancel-in-progress
       equals: false
       message: Keep an in-progress recovery job running.
+  debrief:
+    cause: "Update `.github/workflows/ci.yml` to attach the `production` environment and concurrency group `production-deploy` with `cancel-in-progress: false`."
+    fix: "Add 'concurrency: group: production-deploy' with 'cancel-in-progress: false'."
   points: 25
 
 quiz:
@@ -181,9 +229,11 @@ quiz:
     - "pull_request"
     - "schedule"
     correct: "workflow_dispatch"
+    hint: "Compare each option against 'Automated Disaster Recovery (DR) Workflows' and eliminate contradictions."
     explanation: "workflow_dispatch enables manual UI/API triggering with typed form
       input parameters."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch30-q02"
@@ -191,8 +241,10 @@ quiz:
     question: "An ARC runner scale set can create ephemeral Kubernetes runner pods
       for assigned jobs."
     correct: true
+    hint: "Look for a condition in 'Automated Disaster Recovery (DR) Workflows' that would make the statement false."
     explanation: "ARC can create ephemeral runners that are removed after jobs. Cluster permissions, storage and container configuration still determine isolation."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch30-q03"
@@ -204,8 +256,10 @@ quiz:
     - "CodeQL Autobuild"
     - "GitHub Pages"
     correct: "Push Protection for Secrets"
+    hint: "Compare each option against 'Automated Disaster Recovery (DR) Workflows' and eliminate contradictions."
     explanation: "Secret scanning push protection can reject pushes containing recognized secrets, subject to configuration, supported patterns and bypass rules."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-workflow-dispatch
     difficulty: application
     type: fill_yaml
@@ -214,9 +268,11 @@ quiz:
     yaml_template: "on:\n  __________:\n    inputs:\n      target_env:\n        description:
       'Target cluster environment'\n        required: true\n"
     expected: workflow_dispatch
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'workflow_dispatch' enables manual triggering of pipelines with
       configurable parameters."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch30-progression-1
     type: multiple_choice
     difficulty: application
@@ -228,8 +284,10 @@ quiz:
     - A protected production environment and explicit input validation
     - No authorization because it is manual
     correct: A protected production environment and explicit input validation
+    hint: "Compare each option against 'Automated Disaster Recovery (DR) Workflows' and eliminate contradictions."
     explanation: Manual execution still needs validated scope and production approval controls.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch30-progression-2
     type: multiple_choice
     difficulty: application
@@ -241,8 +299,10 @@ quiz:
     - Only a longer timeout
     - More log masking
     correct: A tested alternate runner or execution path
+    hint: "Compare each option against 'Automated Disaster Recovery (DR) Workflows' and eliminate contradictions."
     explanation: Recovery must account for failure of the infrastructure that normally runs the workflow.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch30-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -254,8 +314,10 @@ quiz:
     - A shorter job name
     - A bigger cache
     correct: A functional verification against restored data
+    hint: "Compare each option against 'Automated Disaster Recovery (DR) Workflows' and eliminate contradictions."
     explanation: A successful command exit does not prove the recovered service works.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch30-progression-4
     type: multiple_choice
@@ -268,6 +330,8 @@ quiz:
     - Store credentials in a README
     - Exercise the runbook regularly and keep ownership and dependencies current
     correct: Exercise the runbook regularly and keep ownership and dependencies current
+    hint: "Compare each option against 'Automated Disaster Recovery (DR) Workflows' and eliminate contradictions."
     explanation: Regular rehearsals reveal stale runbooks and permission drift before an emergency.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

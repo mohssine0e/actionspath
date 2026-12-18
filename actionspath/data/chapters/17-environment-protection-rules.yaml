@@ -4,6 +4,51 @@ chapter:
   description: "Implement enterprise release governance using GitHub Environments,
     required manual reviewers, deployment wait timers, and branch restrictions."
 
+  objectives:
+    - "Explain What are GitHub Environments?."
+    - "Explain Protection Rules: Reviewers and Wait Timers."
+    - "Explain Dynamic Environment URLs."
+  prerequisites:
+    - "Chapter 16: Secrets Management & Log Masking"
+chapter_summary:
+  - "Environments represent target deployment targets (production, staging, qa)"
+  - "When required reviewers are configured, one permitted reviewer can approve the waiting job"
+  - "url: records the destination web address for the deployment"
+
+recall:
+  takeaways:
+    - "Environments represent target deployment targets (production, staging, qa)"
+    - "When required reviewers are configured, one permitted reviewer can approve the waiting job"
+    - "url: records the destination web address for the deployment"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 17: Environment Protection Rules & Approval Gates in your own words."
+      model_answer: "\u2022 Environments represent target deployment targets (production, staging, qa)\n\u2022 When required reviewers are configured, one permitted reviewer can approve the waiting job\n\u2022 url: records the destination web address for the deployment"
+  questions:
+    - id: ch17-recall-1
+      type: multiple_choice
+      question: Where are environment protection rules (such as required reviewers) configured?
+      explanation: Protection rules are configured in repository environment settings. Their effectiveness also depends on who can change those settings or use an allowed bypass.
+      options:
+      - In GitHub repository Settings > Environments
+      - Inside .github/workflows/ci.yml
+      - Inside the git commit message
+      - In pyproject.toml
+      correct: 0
+    - id: ch17-recall-2
+      type: true_false
+      question: When a workflow enters an environment with required reviewers, it pauses until an approver grants access.
+      explanation: GitHub Actions holds the job in a waiting state for up to 30 days awaiting required reviewer approval.
+      correct: true
+    - id: ch17-recall-3
+      type: multiple_choice
+      question: What is the purpose of a wait timer in environment protection rules?
+      explanation: Wait timers establish a cooling-off window or observation period before deployments can proceed.
+      options:
+      - Enforces a mandatory delay before the job begins execution
+      - Times out the job if it takes too long to run
+      - Delays GitHub webhook notifications
+      - Waits for git checkout to finish
+      correct: 0
 concepts:
 - title: "What are GitHub Environments?"
   content: |
@@ -136,6 +181,9 @@ scenarios:
     - path: jobs.deploy.environment
       equals: production
       message: 'Deploy job must reference the production environment.'
+  debrief:
+    cause: "The deployment job does not reference the `production` environment."
+    fix: "Keep 'runs-on:' indented at the same level."
   points: 25
 
 - id: "add-dynamic-environment-url"
@@ -165,6 +213,9 @@ scenarios:
     - path: jobs.deploy.environment.name
       equals: staging
       message: Environment name must remain staging.
+  debrief:
+    cause: "Update `.github/workflows/ci.yml` to specify the environment with both `name: staging` and `url: ${{ steps.deploy.outputs.site_url }}`."
+    fix: "Set 'url: ${{ steps.deploy.outputs.site_url }}'."
   points: 25
 
 quiz:
@@ -180,8 +231,10 @@ quiz:
     - "Inside the git commit message"
     - "In pyproject.toml"
     correct: "In GitHub repository Settings > Environments"
+    hint: "Compare each option against 'What are GitHub Environments?' and eliminate contradictions."
     explanation: "Protection rules are configured in repository environment settings. Their effectiveness also depends on who can change those settings or use an allowed bypass."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch17-q02"
@@ -189,9 +242,11 @@ quiz:
     question: "When a workflow enters an environment with required reviewers, it pauses
       until an approver grants access."
     correct: true
+    hint: "Look for a condition in 'What are GitHub Environments?' that would make the statement false."
     explanation: "GitHub Actions holds the job in a waiting state for up to 30 days
       awaiting required reviewer approval."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch17-q03"
@@ -203,9 +258,11 @@ quiz:
     - "Delays GitHub webhook notifications"
     - "Waits for git checkout to finish"
     correct: "Enforces a mandatory delay before the job begins execution"
+    hint: "Compare each option against 'What are GitHub Environments?' and eliminate contradictions."
     explanation: "Wait timers establish a cooling-off window or observation period
       before deployments can proceed."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-environment-name
     difficulty: application
     type: fill_yaml
@@ -214,9 +271,11 @@ quiz:
     yaml_template: "jobs:\n  deploy:\n    runs-on: ubuntu-latest\n    __________:
       production\n"
     expected: environment
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: The 'environment:' keyword links the job to an environment. An approval
       is required only if its protection rule has been configured in repository settings.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch17-progression-1
     type: multiple_choice
     difficulty: application
@@ -228,8 +287,10 @@ quiz:
     - The job timeout
     - The repository production environment protection settings
     correct: The repository production environment protection settings
+    hint: "Compare each option against 'What are GitHub Environments?' and eliminate contradictions."
     explanation: The environment name links a job to protection rules configured in repository settings.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch17-progression-2
     type: multiple_choice
     difficulty: application
@@ -241,8 +302,10 @@ quiz:
     - No, the environment job waits for its own configured approval
     - Yes, any PR approval is enough
     correct: No, the environment job waits for its own configured approval
+    hint: "Compare each option against 'What are GitHub Environments?' and eliminate contradictions."
     explanation: Environment approval is a separate deployment gate.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch17-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -254,8 +317,10 @@ quiz:
     - The deploy uses the wrong cache key
     - The job runs on Windows
     correct: It targets the staging environment rules instead of production rules
+    hint: "Compare each option against 'What are GitHub Environments?' and eliminate contradictions."
     explanation: Protection applies to the named environment; production must reference the production environment.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch17-progression-4
     type: multiple_choice
@@ -268,6 +333,8 @@ quiz:
     - Tests use a longer timeout
     - Deploy removes its environment
     correct: Deploy needs the test job and references the protected environment
+    hint: "Compare each option against 'What are GitHub Environments?' and eliminate contradictions."
     explanation: The dependency gates execution on tests, and the environment gate handles approval.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

@@ -4,6 +4,51 @@ chapter:
   description: "Roll out features safely using traffic shifting (10% -> 50% -> 100%),
     automated telemetry verification, and automated rollbacks on error budget spikes."
 
+  objectives:
+    - "Explain The Coal Mine Canary Analogy."
+    - "Explain Progressive Traffic Shifting in Workflows."
+    - "Explain Automated Metric Gating & Rollback."
+  prerequisites:
+    - "Chapter 27: Blue-Green Deployment Strategies"
+chapter_summary:
+  - "Canary releases shift a small percentage (5-10%) of production traffic to new code"
+  - "Stage traffic incrementally: e.g. 10% -> 50% -> 100%"
+  - "Query APM APIs directly inside CI/CD steps to evaluate error budgets"
+
+recall:
+  takeaways:
+    - "Canary releases shift a small percentage (5-10%) of production traffic to new code"
+    - "Stage traffic incrementally: e.g. 10% -> 50% -> 100%"
+    - "Query APM APIs directly inside CI/CD steps to evaluate error budgets"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 28: Canary Releases & Progressive Delivery in your own words."
+      model_answer: "\u2022 Canary releases shift a small percentage (5-10%) of production traffic to new code\n\u2022 Stage traffic incrementally: e.g. 10% -> 50% -> 100%\n\u2022 Query APM APIs directly inside CI/CD steps to evaluate error budgets"
+  questions:
+    - id: ch28-recall-1
+      type: multiple_choice
+      question: What is the primary objective of a Canary Release?
+      explanation: Canaries limit the impact of defects by testing new code on a small fraction of real production traffic.
+      options:
+      - Exposing a small percentage of live users to new code to limit the blast radius of bugs
+      - Deploying code exclusively to local developers' laptops
+      - Running unit tests faster
+      - Encrypting database backups
+      correct: 0
+    - id: ch28-recall-2
+      type: true_false
+      question: In automated canary rollouts, traffic should immediately drop to 0% if error thresholds are exceeded.
+      explanation: A breached threshold should trigger a rollback attempt and operator alert. Verify the traffic reset succeeded; automation can fail.
+      correct: true
+    - id: ch28-recall-3
+      type: multiple_choice
+      question: What metric is most commonly evaluated during canary observation periods?
+      explanation: Server error rates and response latency are the prime indicators of system health and regression.
+      options:
+      - HTTP 5xx error rate and p95/p99 latency
+      - Git commit length
+      - Lines of YAML in workflow
+      - Number of closed GitHub issues
+      correct: 0
 concepts:
 - title: "The Coal Mine Canary Analogy"
   content: |
@@ -160,6 +205,9 @@ scenarios:
         before: ./check-error-rate.sh
         after: ./set-weight.sh 100
       message: Promote to 100 percent only after checking error rate.
+  debrief:
+    cause: "The pipeline increases traffic from 10% directly to 100% without verifying error metrics!"
+    fix: "Add '- run: ./check-error-rate.sh' between the two steps."
   points: 25
 
 - id: "add-canary-zero-traffic-rollback"
@@ -188,6 +236,9 @@ scenarios:
         run_contains: ./set-weight.sh 0
         if_contains: failure()
       message: Reset canary traffic to zero in a failure() step.
+  debrief:
+    cause: "Add an automated failure handler step `if: failure()` that resets canary traffic to zero: `./set-weight.sh 0`."
+    fix: "Set 'run: ./set-weight.sh 0'."
   points: 25
 
 quiz:
@@ -204,9 +255,11 @@ quiz:
     - "Encrypting database backups"
     correct: "Exposing a small percentage of live users to new code to limit the blast
       radius of bugs"
+    hint: "Compare each option against 'The Coal Mine Canary Analogy' and eliminate contradictions."
     explanation: "Canaries limit the impact of defects by testing new code on a small
       fraction of real production traffic."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch28-q02"
@@ -214,8 +267,10 @@ quiz:
     question: "In automated canary rollouts, traffic should immediately drop to 0%
       if error thresholds are exceeded."
     correct: true
+    hint: "Look for a condition in 'The Coal Mine Canary Analogy' that would make the statement false."
     explanation: "A breached threshold should trigger a rollback attempt and operator alert. Verify the traffic reset succeeded; automation can fail."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch28-q03"
@@ -227,9 +282,11 @@ quiz:
     - "Lines of YAML in workflow"
     - "Number of closed GitHub issues"
     correct: "HTTP 5xx error rate and p95/p99 latency"
+    hint: "Compare each option against 'The Coal Mine Canary Analogy' and eliminate contradictions."
     explanation: "Server error rates and response latency are the prime indicators
       of system health and regression."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-always-condition
     difficulty: application
     type: fill_yaml
@@ -238,8 +295,10 @@ quiz:
     yaml_template: "steps:\n  - name: Collect Telemetry\n    if: __________()\n  \
       \  run: ./report-metrics.sh\n"
     expected: always
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'if: always()' makes this step eligible after earlier step failures or cancellation. It cannot guarantee a run if the runner is unavailable or the whole workflow is stopped."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch28-progression-1
     type: multiple_choice
     difficulty: application
@@ -251,8 +310,10 @@ quiz:
     - Ignore the metric until next release
     - Increase traffic to gather data faster
     correct: Stop promotion and shift traffic away from the canary
+    hint: "Compare each option against 'The Coal Mine Canary Analogy' and eliminate contradictions."
     explanation: The defined rollback threshold is a stop condition for the staged release.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch28-progression-2
     type: multiple_choice
     difficulty: application
@@ -264,8 +325,10 @@ quiz:
     - The runner needs a GPU
     - The sample may be too small to reveal a regression
     correct: The sample may be too small to reveal a regression
+    hint: "Compare each option against 'The Coal Mine Canary Analogy' and eliminate contradictions."
     explanation: A meaningful observation window needs sufficient traffic and relevant signals.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch28-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -277,8 +340,10 @@ quiz:
     - Whether the error increase is specific to the canary rather than the whole service
     - Only the absolute canary error count
     correct: Whether the error increase is specific to the canary rather than the whole service
+    hint: "Compare each option against 'The Coal Mine Canary Analogy' and eliminate contradictions."
     explanation: A baseline helps separate release-specific regressions from shared incidents.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch28-progression-4
     type: multiple_choice
@@ -291,6 +356,8 @@ quiz:
     - Yes, latency is the only important signal
     - Yes, because 5% traffic is safe forever
     correct: No, the required transaction check is a failed gate
+    hint: "Compare each option against 'The Coal Mine Canary Analogy' and eliminate contradictions."
     explanation: Promotion should require every defined quality gate, including user-facing behavior.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

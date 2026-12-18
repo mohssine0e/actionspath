@@ -4,6 +4,17 @@ chapter:
   description: "Run workflow jobs inside custom Docker containers, configure volumes,
     image credentials, and containerized actions."
 
+  objectives:
+    - "Explain Job-Level Containers."
+    - "Explain Container Options and Registry Credentials."
+    - "Explain Docker Steps vs Containerized Jobs."
+  prerequisites:
+    - "Chapter 7: Matrix Builds & Parallel Variations"
+chapter_summary:
+  - "The 'container:' key runs ordinary job steps inside the image; Docker actions run as sibling containers"
+  - "Provide credentials for private registries with username and password keys"
+  - "Use 'container:' for full jobs that share a toolchain"
+
 recall:
   takeaways:
     - "container: runs ordinary job steps inside a container image; it is Linux-only."
@@ -13,6 +24,9 @@ recall:
   traps:
     - "Job-level container: is not supported on macOS or Windows runners."
     - "A docker:// step and a container: job are different scopes."
+  explain:
+    - prompt: "Explain the key ideas of Chapter 8: Containerized Jobs & Docker Steps in your own words."
+      model_answer: "\u2022 The 'container:' key runs ordinary job steps inside the image; Docker actions run as sibling containers\n\u2022 Provide credentials for private registries with username and password keys\n\u2022 Use 'container:' for full jobs that share a toolchain"
   questions:
     - id: ch08-container-linux
       type: true_false
@@ -236,17 +250,21 @@ quiz:
     - "Windows and Linux"
     - "All operating systems"
     correct: "Linux only (e.g. ubuntu-latest)"
+    hint: "Compare each option against 'Job-Level Containers' and eliminate contradictions."
     explanation: "GitHub Actions runner containerization relies on Docker engine integration
       available only on Linux runners."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch08-q02"
     difficulty: foundation
     question: "Inside a job container, should you use GITHUB_WORKSPACE to locate the mounted job workspace instead of assuming /github/workspace?"
     correct: true
+    hint: "Look for a condition in 'Job-Level Containers' that would make the statement false."
     explanation: "The runner mounts the workspace into the job container. GITHUB_WORKSPACE gives its path; /github/workspace is documented for Docker container actions and should not be assumed for every job container."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch08-q03"
@@ -259,9 +277,11 @@ quiz:
     - "strategy: docker: <image-name>"
     - "runs-on: docker://<image-name>"
     correct: "uses: docker://<image-name>"
+    hint: "Compare each option against 'Job-Level Containers' and eliminate contradictions."
     explanation: "The 'uses: docker://<image>' syntax executes an individual action
       step inside a container on the host runner."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-container-image
     difficulty: application
     type: fill_yaml
@@ -269,9 +289,11 @@ quiz:
       Docker image container.
     yaml_template: "jobs:\n  build:\n    runs-on: ubuntu-latest\n    __________: node:20-alpine\n"
     expected: container
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: The 'container:' keyword specifies the Docker image container 
       in which all steps execute.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch08-progression-1
     type: multiple_choice
     difficulty: application
@@ -282,8 +304,10 @@ quiz:
     - Inside every service container
     - On a macOS runner
     correct: Inside the job container
+    hint: "Compare each option against 'Job-Level Containers' and eliminate contradictions."
     explanation: The job-level container is the environment for its run steps.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch08-progression-2
     type: multiple_choice
     difficulty: application
@@ -295,8 +319,10 @@ quiz:
     - 'services: formatter'
     - 'uses: docker://<formatter-image>'
     correct: 'uses: docker://<formatter-image>'
+    hint: "Compare each option against 'Job-Level Containers' and eliminate contradictions."
     explanation: A Docker image action uses docker:// for a single uses step.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch08-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -308,8 +334,10 @@ quiz:
     - The GITHUB_WORKSPACE environment variable
     - The source image's build directory
     correct: The GITHUB_WORKSPACE environment variable
+    hint: "Compare each option against 'Job-Level Containers' and eliminate contradictions."
     explanation: GITHUB_WORKSPACE points to the job workspace mounted by the runner.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch08-progression-4
     type: multiple_choice
@@ -322,6 +350,8 @@ quiz:
     - Add a Windows service container
     - 'Set continue-on-error: true'
     correct: Move the job to a Linux runner
+    hint: "Compare each option against 'Job-Level Containers' and eliminate contradictions."
     explanation: GitHub Actions job containers require a Linux runner.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

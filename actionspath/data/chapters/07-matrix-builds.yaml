@@ -4,6 +4,17 @@ chapter:
   description: "Automate cross-platform and multi-version testing using strategy matrices,
     include/exclude overrides, and fail-fast controls."
 
+  objectives:
+    - "Explain The Strategy Matrix."
+    - "Explain Customizing with `include` and `exclude`."
+    - "Explain Controlling Execution: `fail-fast` and `max-parallel`."
+  prerequisites:
+    - "Chapter 6: Runner Architecture & Self-Hosted Runners"
+chapter_summary:
+  - "A matrix strategy generates job combinations from lists of variables"
+  - "Use 'exclude:' to filter original OS and version combinations; a later 'include:' can add one back"
+  - "fail-fast is true by default: a non-ignored failure cancels in-progress and queued sibling matrix jobs"
+
 recall:
   takeaways:
     - "A matrix strategy expands lists of variables into parallel job combinations."
@@ -13,6 +24,9 @@ recall:
   traps:
     - "include entries are applied after exclude, so they can reintroduce an excluded combination."
     - "fail-fast: true can hide results from other matrix combinations."
+  explain:
+    - prompt: "Explain the key ideas of Chapter 7: Matrix Builds & Parallel Variations in your own words."
+      model_answer: "\u2022 A matrix strategy generates job combinations from lists of variables\n\u2022 Use 'exclude:' to filter original OS and version combinations; a later 'include:' can add one back\n\u2022 fail-fast is true by default: a non-ignored failure cancels in-progress and queued sibling matrix jobs"
   questions:
     - id: ch07-matrix-context
       type: fill_yaml
@@ -259,9 +273,11 @@ quiz:
     - "3"
     - "2"
     correct: "6"
+    hint: "Compare each option against 'The Strategy Matrix' and eliminate contradictions."
     explanation: "GitHub Actions generates the Cartesian product: 2 OS values × 3
       Python versions = 6 jobs."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch07-q02"
@@ -269,8 +285,10 @@ quiz:
     question: "By default, if one matrix job fails, GitHub Actions continues running
       all other active matrix jobs."
     correct: false
+    hint: "Look for a condition in 'The Strategy Matrix' that would make the statement false."
     explanation: "fail-fast is true by default. A non-ignored failure cancels other in-progress and queued jobs in that matrix."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch07-q03"
@@ -283,9 +301,11 @@ quiz:
     - "inject"
     - "extend"
     correct: "include"
+    hint: "Compare each option against 'The Strategy Matrix' and eliminate contradictions."
     explanation: "The 'include' block matches existing combinations to inject additional
       keys or creates novel combinations."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "fill_yaml"
     id: "ch07-q04"
@@ -296,9 +316,11 @@ quiz:
         <BLANK>:
           os: [ubuntu-latest, macos-latest]
     expected: "matrix"
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "The 'matrix' key defines the variable lists whose combinations run
       in parallel."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch07-progression-1
     type: multiple_choice
     difficulty: application
@@ -310,8 +332,10 @@ quiz:
     - '6'
     - '4'
     correct: '5'
+    hint: "Compare each option against 'The Strategy Matrix' and eliminate contradictions."
     explanation: The full product is six combinations; exclude removes one.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch07-progression-2
     type: multiple_choice
     difficulty: application
@@ -323,8 +347,10 @@ quiz:
     - 'include: []'
     - 'cancel-in-progress: true'
     correct: 'fail-fast: false'
+    hint: "Compare each option against 'The Strategy Matrix' and eliminate contradictions."
     explanation: fail-fast false prevents one failing matrix leg from canceling the others.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch07-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -336,8 +362,10 @@ quiz:
     - Remove the OS axis
     - Add a specific combination with include
     correct: Add a specific combination with include
+    hint: "Compare each option against 'The Strategy Matrix' and eliminate contradictions."
     explanation: A normal axis creates every pair; include can add a targeted combination.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch07-progression-4
     type: multiple_choice
@@ -350,7 +378,9 @@ quiz:
     - Fix or explicitly exclude the unsupported combination after documenting why
     - Set continue-on-error on the whole release job
     correct: Fix or explicitly exclude the unsupported combination after documenting why
+    hint: "Compare each option against 'The Strategy Matrix' and eliminate contradictions."
     explanation: A failing required matrix leg should block release until its cause is fixed or its unsupported combination
       is intentionally excluded.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

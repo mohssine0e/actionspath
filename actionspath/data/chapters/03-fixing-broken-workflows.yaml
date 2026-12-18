@@ -9,6 +9,11 @@ chapter:
     - "Use a failed step's log to identify the root cause and direct repair."
     - "Repair invalid workflow structure and verify the result locally."
 
+chapter_summary:
+  - "Use spaces for YAML indentation; this course uses 2 spaces"
+  - "In actions/checkout@v4, actions is GitHub's organization, checkout is its action repository, and v4 is a tag in that repository"
+  - "actionlint provides instant local verification for GitHub Actions workflows"
+
 recall:
   takeaways:
     - "Read a failed step's log before changing a workflow; the first concrete error often identifies the repair."
@@ -21,6 +26,9 @@ recall:
   traps:
     - "An action's @ref selects the action code, not a branch of your project."
     - "A missing @ref on a remote action reference prevents GitHub from selecting its code."
+  explain:
+    - prompt: "Explain the key ideas of Chapter 3: Fixing Broken Workflows in your own words."
+      model_answer: "\u2022 Use spaces for YAML indentation; this course uses 2 spaces\n\u2022 In actions/checkout@v4, actions is GitHub's organization, checkout is its action repository, and v4 is a tag in that repository\n\u2022 actionlint provides instant local verification for GitHub Actions workflows"
   questions:
     - id: ch03-action-reference
       type: multiple_choice
@@ -224,6 +232,7 @@ quiz:
     correct: "A GitHub-owned organization, its checkout action repository, and a version tag in that repository."
     explanation: "The reference chooses action code from the GitHub-owned actions/checkout repository at its v4 tag. The action then normally fetches your project files into the runner workspace."
     points: 10
+    retry_hint: "Separate the action's owner and repository from the version after @."
   - type: "true_false"
     id: "ch03-q01"
     difficulty: foundation
@@ -232,6 +241,7 @@ quiz:
     correct: false
     explanation: "YAML indentation uses spaces. A tab in indentation causes a parse error."
     points: 10
+    retry_hint: "Compare tab indentation with the spaces used in each YAML example."
 
   - type: "multiple_choice"
     id: "ch03-q02"
@@ -247,6 +257,7 @@ quiz:
     correct: "Full 40-character commit SHA"
     explanation: "A full commit SHA identifies one immutable action revision; tags can move."
     points: 10
+    retry_hint: "A version tag can move; a commit digest identifies one revision."
 
   - type: "multiple_choice"
     id: "ch03-q03"
@@ -262,6 +273,7 @@ quiz:
     correct: "actionlint"
     explanation: "actionlint checks GitHub Actions workflow syntax and expressions locally."
     points: 10
+    retry_hint: "The tool name ends in lint."
 
   - type: "fill_yaml"
     id: "ch03-q04"
@@ -276,6 +288,7 @@ quiz:
     explanation: "The 'run' keyword executes command-line programs using the runner's
       operating system shell."
     points: 10
+    retry_hint: "A shell command belongs under the step key that executes it."
 
   - type: log_diagnosis
     id: ch03-diagnose-test-command
@@ -305,6 +318,7 @@ quiz:
       package.json and keep CI running it. A version print or runner change
       does not fix the failed command. This log is a synthetic fixture.
     points: 10
+    retry_hint: "The command started. Focus on the line after `Run npm test`."
 
   - type: log_diagnosis
     id: ch03-diagnose-runner-key-level
@@ -334,6 +348,7 @@ quiz:
       path and the missing job path, so moving that key fixes the structure.
       This report is a synthetic teaching fixture.
     points: 10
+    retry_hint: "The report says validation stopped before execution. Compare the two key paths."
 
   - type: multiple_choice
     id: ch03-follow-first-failure
@@ -352,6 +367,7 @@ quiz:
       The test assertion is the first failing evidence. The skipped upload is
       downstream of that failure, so changing upload does not repair the test.
     points: 10
+    retry_hint: "Find the first step that actually failed, not a later effect."
 
   - type: log_diagnosis
     id: ch03-diagnose-working-directory
@@ -388,6 +404,7 @@ quiz:
       ./package.json at the repository root. Run the install step from app.
       The log is synthetic; it does not prove a hosted run.
     points: 10
+    retry_hint: "Compare the package path in the file list with the path npm tried to open."
 
   - type: multiple_choice
     id: ch03-preserve-failing-test
@@ -407,6 +424,7 @@ quiz:
       Investigate and fix that mismatch, then rerun. Bypassing the check
       hides the failure rather than repairing it.
     points: 10
+    retry_hint: "Keep the failing check meaningful while you find why the values differ."
 
   - type: log_diagnosis
     id: ch03-diagnose-artifact-path
@@ -444,3 +462,4 @@ quiz:
       repository root. Correct the producer path first; then the named artifact
       can exist for the deploy job. This is a synthetic teaching log.
     points: 10
+    retry_hint: "Read the build output path and the upload input path side by side."

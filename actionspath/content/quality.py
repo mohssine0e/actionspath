@@ -70,6 +70,15 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
             issues.append(f"{file.name}: chapter needs number and title")
         if not isinstance(data.get("concepts"), list) or not data["concepts"]:
             issues.append(f"{file.name}: concepts must be a nonempty list")
+        if not data.get("chapter", {}).get("objectives"):
+            issues.append(f"{file.name}: chapter needs objectives")
+        if not data.get("chapter_summary"):
+            issues.append(f"{file.name}: chapter needs chapter_summary")
+        recall = data.get("recall", {})
+        if not recall.get("questions"):
+            issues.append(f"{file.name}: chapter needs recall questions")
+        if not recall.get("explain"):
+            issues.append(f"{file.name}: chapter needs an explain prompt")
         seen: set[str] = set()
         for section in ("command_practice", "scenarios"):
             for item in data.get(section, []):
@@ -78,6 +87,8 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
                     issues.append(f"{file.name}: missing or duplicate {section} id {identifier!r}")
                 seen.add(identifier)
                 if section == "command_practice":
+                    if not item.get("hint"):
+                        issues.append(f"{file.name}:{identifier}: practice needs a hint")
                     spec = item.get("validation", {})
                     if item.get("kind") == "decision":
                         options = spec.get("options", [])
@@ -90,6 +101,9 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
                     if not spec.get("expected_contains") and not spec.get("output_regex") and not spec.get("command_regex"):
                         issues.append(f"{file.name}:{identifier}: no observable or command-specific check")
                 else:
+                    debrief = item.get("debrief", {})
+                    if not isinstance(debrief, dict) or not debrief.get("cause") or not debrief.get("fix"):
+                        issues.append(f"{file.name}:{identifier}: scenario needs debrief cause and fix")
                     spec = item.get("solution_validation", {})
                     if spec.get("type") not in ("workflow", "yaml", "action") or not safe_relative_file(spec.get("file")):
                         issues.append(f"{file.name}:{identifier}: invalid scenario validation file/type")
@@ -124,6 +138,10 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
             question_ids.add(identifier)
             if not question.get("explanation"):
                 issues.append(f"{file.name}:{identifier}: missing explanation")
+            if not question.get("hint"):
+                issues.append(f"{file.name}:{identifier}: missing hint")
+            if not question.get("retry_hint"):
+                issues.append(f"{file.name}:{identifier}: missing retry_hint")
             if "difficulty" in question and (not isinstance(question["difficulty"], str) or question["difficulty"] not in {"foundation", "application", "transfer"}):
                 issues.append(f"{file.name}:{identifier}: unsupported difficulty")
             if "required_for_mastery" in question and not isinstance(question["required_for_mastery"], bool):

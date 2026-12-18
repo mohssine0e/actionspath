@@ -5,6 +5,54 @@ chapter:
   duration_minutes: 25
   difficulty: "Beginner"
 
+  objectives:
+    - "Explain Git Boundaries: Local Laptop vs Remote GitHub."
+    - "Explain What is a Pull Request (PR) & Why CI Runs on It?."
+    - "Explain The CI Feedback Loop: Command Exit Codes."
+chapter_summary:
+  - "git add and git commit execute entirely offline on your local computer"
+  - "A Pull Request is a formal request to pull commits from a feature branch into main"
+  - "A shell reports an exit status from 0 to 255 after a command finishes"
+  - "YAML uses spaces for indentation; this course uses 2 spaces per level"
+
+recall:
+  takeaways:
+    - "git add and git commit execute entirely offline on your local computer"
+    - "A Pull Request is a formal request to pull commits from a feature branch into main"
+    - "A shell reports an exit status from 0 to 255 after a command finishes"
+    - "YAML uses spaces for indentation; this course uses 2 spaces per level"
+  commands:
+    - "test -f README.md; printf \"Exit code: %s\\\\n\" \"$?\""
+    - "git status -s"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 0: Before Your First Workflow in your own words."
+      model_answer: "\u2022 git add and git commit execute entirely offline on your local computer\n\u2022 A Pull Request is a formal request to pull commits from a feature branch into main\n\u2022 A shell reports an exit status from 0 to 255 after a command finishes\n\u2022 YAML uses spaces for indentation; this course uses 2 spaces per level"
+  questions:
+    - id: ch00-recall-1
+      type: multiple_choice
+      question: What does an exit code of 0 mean to a GitHub Actions runner when executing a step?
+      explanation: In Unix systems, exit code 0 universally indicates that the command finished successfully with no errors.
+      options:
+      - The command completed successfully (Pass)
+      - The command failed with zero errors
+      - The command generated zero bytes of terminal output
+      - The runner timed out waiting for output
+      correct: 0
+    - id: ch00-recall-2
+      type: multiple_choice
+      question: What does opening a Pull Request (PR) on GitHub actually ask the repository maintainers to do?
+      explanation: A Pull Request is a formal request asking maintainers to review your feature branch and pull its commits into the main branch.
+      options:
+      - Download code from GitHub to the developer's laptop
+      - Pull and merge changes from a feature branch into the target branch
+      - Permanently delete an unused remote branch
+      - Transfer repository ownership to another user
+      correct: 1
+    - id: ch00-recall-3
+      type: true_false
+      question: Running 'git commit' on your laptop automatically uploads your changes to GitHub and triggers GitHub Actions.
+      explanation: git commit only saves a snapshot in your local repository offline. You must run 'git push' to transfer commits to GitHub before workflows can run.
+      correct: false
 concepts:
 - title: "Git Boundaries: Local Laptop vs Remote GitHub"
   content: |
@@ -221,6 +269,7 @@ command_practice:
     command: 'test -f README.md; printf "Exit code: %s\\n" "$?"'
     command_regex: 'test -f README\.md\s*;\s*(printf|echo)\s+.*\$\?[^\n]*'
     expected_contains: "Exit code: 0"
+  hint: "Re-read the chapter's workflow rule and choose the option or command that satisfies the task."
   points: 10
 
 - id: "cmd-02"
@@ -235,6 +284,7 @@ command_practice:
     command: "git status -s"
     expected_contains: "example.txt"
     command_regex: 'git status (?:-s|--short)'
+  hint: "Re-read the chapter's workflow rule and choose the option or command that satisfies the task."
   points: 10
 
 scenarios:
@@ -274,6 +324,9 @@ scenarios:
     - path: "notifications.1"
       equals: "slack"
       message: "Second notification channel must be 'slack'"
+  debrief:
+    cause: "A configuration file in `config/settings.yml` fails to parse because an editor inserted an illegal hard tab (`\\t`) and misaligned nested keys."
+    fix: "Align timeout: 30 with enabled: true so both have exactly 2 leading spaces under settings:."
   points: 25
 
 quiz:
@@ -291,6 +344,7 @@ quiz:
     correct: "The command completed successfully (Pass)"
     explanation: "In Unix systems, exit code 0 universally indicates that the command finished successfully with no errors."
     points: 10
+    retry_hint: "Think about the shell result that signals success."
 
   - id: "q2"
     difficulty: foundation
@@ -305,6 +359,7 @@ quiz:
     correct: "Pull and merge changes from a feature branch into the target branch"
     explanation: "A Pull Request is a formal request asking maintainers to review your feature branch and pull its commits into the main branch."
     points: 10
+    retry_hint: "A pull request proposes a change; opening it does not merge or run anything by itself."
 
   - id: "q3"
     difficulty: application
@@ -314,6 +369,7 @@ quiz:
     correct: false
     explanation: "git commit only saves a snapshot in your local repository offline. You must run 'git push' to transfer commits to GitHub before workflows can run."
     points: 10
+    retry_hint: "Consider the difference between a local commit and pushing it to a remote."
 
   - id: "q4"
     difficulty: application
@@ -328,6 +384,7 @@ quiz:
     correct: "Tab character (\\t)"
     explanation: "YAML syntax strictly forbids hard tabs (\\t) for indentation; only regular space characters are allowed."
     points: 10
+    retry_hint: "YAML indentation uses spaces. Compare a tab with an ordinary space."
 
   - id: "q5"
     difficulty: application
@@ -341,6 +398,7 @@ quiz:
     expected: "- slack"
     explanation: "YAML list items are denoted by a hyphen followed by a space ('- slack')."
     points: 10
+    retry_hint: "Look at how the other notification list items begin."
   - id: ch00-progression-1
     type: multiple_choice
     difficulty: application
@@ -351,8 +409,10 @@ quiz:
     - Skipped, because stderr was used
     - A YAML parsing failure
     correct: Success, because the process exit status is zero
+    hint: "Compare each option against 'Git Boundaries: Local Laptop vs Remote GitHub' and eliminate contradictions."
     explanation: The runner uses the process exit status; an error-looking message alone does not fail a step.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch00-progression-2
     type: multiple_choice
     difficulty: transfer
@@ -364,8 +424,10 @@ quiz:
     - Rename the commit
     - Push the committed branch to the remote repository
     correct: Push the committed branch to the remote repository
+    hint: "Compare each option against 'Git Boundaries: Local Laptop vs Remote GitHub' and eliminate contradictions."
     explanation: A local commit does not reach GitHub until it is pushed to the remote.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch00-progression-3
     type: multiple_choice
@@ -378,6 +440,8 @@ quiz:
     - Replace the tab indentation with spaces at the proper level
     - Add more tabs
     correct: Replace the tab indentation with spaces at the proper level
+    hint: "Compare each option against 'Git Boundaries: Local Laptop vs Remote GitHub' and eliminate contradictions."
     explanation: YAML indentation uses spaces; the nesting level must also be correct.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

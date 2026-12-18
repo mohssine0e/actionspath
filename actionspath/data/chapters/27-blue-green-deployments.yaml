@@ -4,6 +4,51 @@ chapter:
   description: "Reduce deployment interruption by preparing parallel Blue and Green
     environments, switching traffic after checks, and retaining a rollback target."
 
+  objectives:
+    - "Explain The Blue-Green Architecture: Reduced Interruption."
+    - "Explain Automating Traffic Switching in CI/CD."
+    - "Explain Rollback with a Standby Environment."
+  prerequisites:
+    - "Chapter 26: ChatOps & Issue Bot Automation"
+chapter_summary:
+  - "Maintains two identical production environments: Blue (active) and Green (idle)"
+  - "Deploy to the idle slot without affecting active customer traffic"
+  - "Keep the previous environment available as a rollback target during observation"
+
+recall:
+  takeaways:
+    - "Maintains two identical production environments: Blue (active) and Green (idle)"
+    - "Deploy to the idle slot without affecting active customer traffic"
+    - "Keep the previous environment available as a rollback target during observation"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 27: Blue-Green Deployment Strategies in your own words."
+      model_answer: "\u2022 Maintains two identical production environments: Blue (active) and Green (idle)\n\u2022 Deploy to the idle slot without affecting active customer traffic\n\u2022 Keep the previous environment available as a rollback target during observation"
+  questions:
+    - id: ch27-recall-1
+      type: multiple_choice
+      question: What is the primary operational advantage of Blue-Green deployments over in-place rolling restarts?
+      explanation: The idle environment can be checked before cutover and retained for rollback. Actual interruption and recovery time depend on routing, active connections and data compatibility.
+      options:
+      - A prepared standby environment and a faster routing-based rollback path
+      - Requires 50% fewer servers
+      - Bypasses the need for integration testing
+      - Eliminates database schema changes
+      correct: 0
+    - id: ch27-recall-2
+      type: true_false
+      question: In a Blue-Green deployment, the previous environment should be deleted immediately after traffic is switched.
+      explanation: Keep the previous environment available during an observation period, then retire it after recovery needs and data compatibility are checked.
+      correct: false
+    - id: ch27-recall-3
+      type: multiple_choice
+      question: When should synthetic smoke tests and health check probes run in a Blue-Green workflow?
+      explanation: Probing the idle environment catches some failures before cutover, but cannot guarantee behavior under real traffic. Verify after switching too.
+      options:
+      - Against the idle environment BEFORE the router switches traffic
+      - Only after all traffic has been switched
+      - During initial git checkout
+      - Only when a developer manually triggers them
+      correct: 0
 concepts:
 - title: "The Blue-Green Architecture: Reduced Interruption"
   content: |
@@ -158,6 +203,9 @@ scenarios:
         before: ./run-smoke-tests.sh
         after: ./switch-traffic-to-green.sh
       message: Run smoke tests before switching traffic to Green.
+  debrief:
+    cause: "A developer placed the traffic switch step before running smoke tests!"
+    fix: "Move the 'run-smoke-tests.sh' step above 'switch-traffic-to-green.sh'."
   points: 25
 
 - id: "add-automated-rollback-on-failure"
@@ -185,6 +233,9 @@ scenarios:
         run_contains: ./switch-traffic.sh --active blue
         if_contains: failure()
       message: Put the taught traffic-switch command and failure() condition on the same rollback step.
+  debrief:
+    cause: "Add an emergency rollback step using `if: failure()` to revert traffic back to Blue if any post-switch verification step fails."
+    fix: "'./switch-traffic.sh --active blue'."
   points: 25
 
 quiz:
@@ -200,8 +251,10 @@ quiz:
     - "Bypasses the need for integration testing"
     - "Eliminates database schema changes"
     correct: "A prepared standby environment and a faster routing-based rollback path"
+    hint: "Compare each option against 'The Blue-Green Architecture: Reduced Interruption' and eliminate contradictions."
     explanation: "The idle environment can be checked before cutover and retained for rollback. Actual interruption and recovery time depend on routing, active connections and data compatibility."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch27-q02"
@@ -209,8 +262,10 @@ quiz:
     question: "In a Blue-Green deployment, the previous environment should be deleted
       immediately after traffic is switched."
     correct: false
+    hint: "Look for a condition in 'The Blue-Green Architecture: Reduced Interruption' that would make the statement false."
     explanation: "Keep the previous environment available during an observation period, then retire it after recovery needs and data compatibility are checked."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch27-q03"
@@ -223,8 +278,10 @@ quiz:
     - "During initial git checkout"
     - "Only when a developer manually triggers them"
     correct: "Against the idle environment BEFORE the router switches traffic"
+    hint: "Compare each option against 'The Blue-Green Architecture: Reduced Interruption' and eliminate contradictions."
     explanation: "Probing the idle environment catches some failures before cutover, but cannot guarantee behavior under real traffic. Verify after switching too."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-failure-condition
     difficulty: application
     type: fill_yaml
@@ -233,9 +290,11 @@ quiz:
     yaml_template: "steps:\n  - name: Emergency Rollback\n    if: __________()\n \
       \   run: ./rollback.sh\n"
     expected: failure
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'if: failure()' triggers cleanup or rollback steps when any previous
       step in the job failed."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch27-progression-1
     type: multiple_choice
     difficulty: application
@@ -246,8 +305,10 @@ quiz:
     - On green because it is newer
     - Split equally
     correct: On the healthy blue environment
+    hint: "Compare each option against 'The Blue-Green Architecture: Reduced Interruption' and eliminate contradictions."
     explanation: The inactive environment should pass checks before switching live traffic.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch27-progression-2
     type: multiple_choice
     difficulty: application
@@ -258,8 +319,10 @@ quiz:
     - Rebuild blue from source during the outage
     - Disable health checks
     correct: Keep blue healthy and switch traffic back
+    hint: "Compare each option against 'The Blue-Green Architecture: Reduced Interruption' and eliminate contradictions."
     explanation: A ready previous environment makes rollback a routing change.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch27-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -270,8 +333,10 @@ quiz:
     - Verify only after a week
     - Deploy green, verify it, switch traffic, then observe
     correct: Deploy green, verify it, switch traffic, then observe
+    hint: "Compare each option against 'The Blue-Green Architecture: Reduced Interruption' and eliminate contradictions."
     explanation: Pre-switch validation limits customer exposure; post-switch observation catches live failures.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch27-progression-4
     type: multiple_choice
@@ -284,6 +349,8 @@ quiz:
     - A dependency and condition that inspect the deploy job result
     - A cache key
     correct: A dependency and condition that inspect the deploy job result
+    hint: "Compare each option against 'The Blue-Green Architecture: Reduced Interruption' and eliminate contradictions."
     explanation: Cross-job rollback needs the deploy result and ordering; a step-level failure check alone is insufficient.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

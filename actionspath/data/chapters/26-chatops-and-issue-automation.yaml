@@ -4,6 +4,51 @@ chapter:
   description: "Automate repository operations from PR comments using issue_comment
     events, slash commands (/deploy, /test), and Slack/Discord webhook alerts."
 
+  objectives:
+    - "Explain What is ChatOps? Conversation-Driven Operations."
+    - "Explain Slash Commands & Comment Filtering."
+    - "Explain Security Authorization & Notifications."
+  prerequisites:
+    - "Chapter 25: Local Workflow Testing with act"
+chapter_summary:
+  - "ChatOps triggers automated operations from conversations and PR comments"
+  - "Check 'github.event.issue.pull_request' to filter strictly for PRs"
+  - "Filter obvious outsiders with author_association; verify current repository permission for privileged commands"
+
+recall:
+  takeaways:
+    - "ChatOps triggers automated operations from conversations and PR comments"
+    - "Check 'github.event.issue.pull_request' to filter strictly for PRs"
+    - "Filter obvious outsiders with author_association; verify current repository permission for privileged commands"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 26: ChatOps & Issue Bot Automation in your own words."
+      model_answer: "\u2022 ChatOps triggers automated operations from conversations and PR comments\n\u2022 Check 'github.event.issue.pull_request' to filter strictly for PRs\n\u2022 Filter obvious outsiders with author_association; verify current repository permission for privileged commands"
+  questions:
+    - id: ch26-recall-1
+      type: multiple_choice
+      question: Which event trigger is used to react to comments posted on pull requests and issues?
+      explanation: GitHub Actions routes both issue and pull request comments through the 'issue_comment' event.
+      options:
+      - issue_comment
+      - pull_request_comment
+      - comment_created
+      - discussion_comment
+      correct: 0
+    - id: ch26-recall-2
+      type: true_false
+      question: A public issue_comment workflow needs a job-level authorization check before running privileged deployment steps.
+      explanation: External users can post comments on public repositories. A basic author_association filter helps, but privileged deployment also needs a current permission check and a protected target.
+      correct: true
+    - id: ch26-recall-3
+      type: multiple_choice
+      question: How do you distinguish whether an issue_comment event occurred on a PR versus a regular issue?
+      explanation: The payload object 'github.event.issue.pull_request' only exists when the comment belongs to a pull request.
+      options:
+      - Check if 'github.event.issue.pull_request' is present (truthy)
+      - Inspect github.event_name == 'pr_comment'
+      - Check if github.ref is 'refs/pull/*'
+      - Check github.actor_id
+      correct: 0
 concepts:
 - title: "What is ChatOps? Conversation-Driven Operations"
   content: |
@@ -154,6 +199,9 @@ scenarios:
     - path: jobs.test.if
       contains: "startsWith(github.event.comment.body, '/test')"
       message: Only run for the /test command.
+  debrief:
+    cause: "The workflow currently fires on every issue comment."
+    fix: "Check both 'github.event.issue.pull_request' and 'startsWith(github.event.comment.body, \\'/test\\')'."
   points: 25
 
 - id: "enforce-chatops-rbac"
@@ -196,6 +244,9 @@ scenarios:
     - path: jobs.deploy.if
       contains: MEMBER
       message: Include MEMBER in the association filter.
+  debrief:
+    cause: "Add a basic association filter to keep obvious outsiders out of this introductory `/deploy` example."
+    fix: "Append '&& (github.event.comment.author_association == \\'OWNER\\' || github.event.comment.author_association == \\'MEMBER\\')' to the condition."
   points: 25
 
 quiz:
@@ -211,17 +262,21 @@ quiz:
     - "comment_created"
     - "discussion_comment"
     correct: "issue_comment"
+    hint: "Compare each option against 'What is ChatOps? Conversation-Driven Operations' and eliminate contradictions."
     explanation: "GitHub Actions routes both issue and pull request comments through
       the 'issue_comment' event."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch26-q02"
     difficulty: foundation
     question: "A public issue_comment workflow needs a job-level authorization check before running privileged deployment steps."
     correct: true
+    hint: "Look for a condition in 'What is ChatOps? Conversation-Driven Operations' that would make the statement false."
     explanation: "External users can post comments on public repositories. A basic author_association filter helps, but privileged deployment also needs a current permission check and a protected target."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch26-q03"
@@ -234,9 +289,11 @@ quiz:
     - "Check if github.ref is 'refs/pull/*'"
     - "Check github.actor_id"
     correct: "Check if 'github.event.issue.pull_request' is present (truthy)"
+    hint: "Compare each option against 'What is ChatOps? Conversation-Driven Operations' and eliminate contradictions."
     explanation: "The payload object 'github.event.issue.pull_request' only exists
       when the comment belongs to a pull request."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-issue-comment-event
     difficulty: application
     type: fill_yaml
@@ -244,9 +301,11 @@ quiz:
       issue or pull request?
     yaml_template: "on:\n  __________:\n    types: [created]\n"
     expected: issue_comment
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'issue_comment' triggers when comments are posted on issues or pull
       requests."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch26-progression-1
     type: multiple_choice
     difficulty: application
@@ -257,8 +316,10 @@ quiz:
     - An untrusted commenter can trigger a privileged operation
     - The comment is too long
     correct: An untrusted commenter can trigger a privileged operation
+    hint: "Compare each option against 'What is ChatOps? Conversation-Driven Operations' and eliminate contradictions."
     explanation: Privileged ChatOps commands need explicit actor and context authorization.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch26-progression-2
     type: multiple_choice
     difficulty: application
@@ -269,8 +330,10 @@ quiz:
     - The comment text starts with a slash
     - The actor is a maintainer
     correct: The issue payload contains a pull_request field
+    hint: "Compare each option against 'What is ChatOps? Conversation-Driven Operations' and eliminate contradictions."
     explanation: The issue_comment event covers both; the issue's pull_request field marks PR conversation.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch26-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -282,8 +345,10 @@ quiz:
     - Use continue-on-error
     - Add a longer timeout
     correct: Keep privileged command execution on trusted code and verify actor and target
+    hint: "Compare each option against 'What is ChatOps? Conversation-Driven Operations' and eliminate contradictions."
     explanation: Authorization alone is insufficient if untrusted PR code is executed with privileged credentials.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch26-progression-4
     type: multiple_choice
@@ -296,6 +361,8 @@ quiz:
     - Only the issue title
     - The command actor, PR context and exact approved commit before deployment
     correct: The command actor, PR context and exact approved commit before deployment
+    hint: "Compare each option against 'What is ChatOps? Conversation-Driven Operations' and eliminate contradictions."
     explanation: A safe ChatOps gate binds permission, target and reviewed code to the requested action.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

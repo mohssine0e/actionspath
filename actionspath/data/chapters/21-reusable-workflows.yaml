@@ -4,6 +4,51 @@ chapter:
   description: "Standardize enterprise CI pipelines across repositories using workflow_call,
     input parameters, secrets inheritance, and caller outputs."
 
+  objectives:
+    - "Explain The DRY Principle: Reusable Workflows."
+    - "Explain Inputs, Secrets & `secrets: inherit`."
+    - "Explain Returning Outputs from Called Workflows."
+  prerequisites:
+    - "Chapter 20: Supply Chain Security & Action Pinning"
+chapter_summary:
+  - "Reusable workflows eliminate duplicate CI configurations across repositories"
+  - "Define strongly-typed inputs under 'workflow_call.inputs'"
+  - "Called workflows declare top-level outputs under workflow_call.outputs"
+
+recall:
+  takeaways:
+    - "Reusable workflows eliminate duplicate CI configurations across repositories"
+    - "Define strongly-typed inputs under 'workflow_call.inputs'"
+    - "Called workflows declare top-level outputs under workflow_call.outputs"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 21: Reusable Workflows & Standardized Templates in your own words."
+      model_answer: "\u2022 Reusable workflows eliminate duplicate CI configurations across repositories\n\u2022 Define strongly-typed inputs under 'workflow_call.inputs'\n\u2022 Called workflows declare top-level outputs under workflow_call.outputs"
+  questions:
+    - id: ch21-recall-1
+      type: multiple_choice
+      question: Which trigger event MUST be defined in a workflow file to make it reusable by other workflows?
+      explanation: The workflow_call trigger designates a workflow as a reusable template callable via uses:.
+      options:
+      - workflow_call
+      - workflow_run
+      - repository_dispatch
+      - workflow_dispatch
+      correct: 0
+    - id: ch21-recall-2
+      type: true_false
+      question: 'The ''secrets: inherit'' keyword can pass the caller''s available secrets to a reusable workflow without listing them individually.'
+      explanation: 'When allowed for the caller and callee, secrets: inherit passes available caller secrets without individual mappings. Prefer explicit secret mappings for privileged jobs and put an environment on a job in the called workflow.'
+      correct: true
+    - id: ch21-recall-3
+      type: multiple_choice
+      question: At what syntax level are reusable workflows invoked in a caller file?
+      explanation: 'Reusable workflows define entire jobs and are invoked with ''uses: owner/repo/path@ref'' directly under the job key.'
+      options:
+      - At the job level (using 'uses:' instead of 'steps:')
+      - 'At the step level (inside a job''s steps: list)'
+      - Inside an 'include:' block at the workflow top level
+      - Inside the 'strategy:' matrix
+      correct: 0
 concepts:
 - title: "The DRY Principle: Reusable Workflows"
   content: |
@@ -198,6 +243,9 @@ scenarios:
     - path: on.workflow_call
       exists: true
       message: 'Reusable workflow must define the on: workflow_call trigger.'
+  debrief:
+    cause: "A shared workflow file in `.github/workflows/reusable.yml` cannot be called because it only specifies `on: [push]`."
+    fix: "Can be 'workflow_call:' on its own or alongside push."
   points: 25
 
 - id: "add-secrets-inherit-to-caller"
@@ -223,6 +271,9 @@ scenarios:
     - path: jobs.call-shared.secrets
       equals: inherit
       message: 'Caller workflow job must pass secrets: inherit.'
+  debrief:
+    cause: "The caller job invokes a reusable workflow that fails because required secrets are not forwarded."
+    fix: "Align 'secrets:' with 'uses:' and 'with:'."
   points: 25
 
 quiz:
@@ -238,9 +289,11 @@ quiz:
     - "repository_dispatch"
     - "workflow_dispatch"
     correct: "workflow_call"
+    hint: "Compare each option against 'The DRY Principle: Reusable Workflows' and eliminate contradictions."
     explanation: "The workflow_call trigger designates a workflow as a reusable template
       callable via uses:."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch21-q02"
@@ -248,8 +301,10 @@ quiz:
     question: "The 'secrets: inherit' keyword can pass the caller's available secrets
       to a reusable workflow without listing them individually."
     correct: true
+    hint: "Look for a condition in 'The DRY Principle: Reusable Workflows' that would make the statement false."
     explanation: "When allowed for the caller and callee, secrets: inherit passes available caller secrets without individual mappings. Prefer explicit secret mappings for privileged jobs and put an environment on a job in the called workflow."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch21-q03"
@@ -261,9 +316,11 @@ quiz:
     - "Inside an 'include:' block at the workflow top level"
     - "Inside the 'strategy:' matrix"
     correct: "At the job level (using 'uses:' instead of 'steps:')"
+    hint: "Compare each option against 'The DRY Principle: Reusable Workflows' and eliminate contradictions."
     explanation: "Reusable workflows define entire jobs and are invoked with 'uses:
       owner/repo/path@ref' directly under the job key."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "fill_yaml"
     id: "ch21-q04"
@@ -276,9 +333,11 @@ quiz:
             node-version:
               type: string
     expected: "workflow_call"
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "The 'workflow_call' trigger enables a workflow to be invoked by
       other workflows."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch21-progression-1
     type: multiple_choice
     difficulty: application
@@ -290,8 +349,10 @@ quiz:
     - schedule
     - workflow_call
     correct: workflow_call
+    hint: "Compare each option against 'The DRY Principle: Reusable Workflows' and eliminate contradictions."
     explanation: workflow_call allows another workflow to invoke this one.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch21-progression-2
     type: multiple_choice
     difficulty: application
@@ -303,8 +364,10 @@ quiz:
     - Under workflow_call inputs and secrets
     - As top-level environment variables only
     correct: Under workflow_call inputs and secrets
+    hint: "Compare each option against 'The DRY Principle: Reusable Workflows' and eliminate contradictions."
     explanation: A reusable workflow exposes typed inputs and named secrets at its workflow_call boundary.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch21-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -316,8 +379,10 @@ quiz:
     - Hardcode production in the called workflow
     - Use one global concurrency group
     correct: Pass an environment name as an input and bind it in the called workflow
+    hint: "Compare each option against 'The DRY Principle: Reusable Workflows' and eliminate contradictions."
     explanation: An explicit input lets callers select intended behavior while sharing the implementation.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch21-progression-4
     type: multiple_choice
@@ -329,6 +394,8 @@ quiz:
     - Put the version only in GITHUB_ENV
     - Use a cache restore key
     correct: Map a step output to a called job output and then a workflow_call output
+    hint: "Compare each option against 'The DRY Principle: Reusable Workflows' and eliminate contradictions."
     explanation: A reusable workflow must explicitly expose values across its workflow boundary.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

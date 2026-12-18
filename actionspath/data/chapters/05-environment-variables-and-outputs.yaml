@@ -4,6 +4,17 @@ chapter:
   description: "Master env scopes (workflow, job, step), dynamic variables via $GITHUB_ENV,
     and passing step outputs via $GITHUB_OUTPUT."
 
+  objectives:
+    - "Explain Environment Variable Scopes."
+    - "Explain Dynamic Variables with $GITHUB_ENV."
+    - "Explain Step Outputs and $GITHUB_OUTPUT."
+  prerequisites:
+    - "Chapter 4: Contexts & Expressions"
+chapter_summary:
+  - "Variables defined at workflow level apply to all jobs and steps"
+  - "Plain 'export' does not persist across steps because each step runs in a new subshell"
+  - "Steps define outputs by appending 'key=value' to $GITHUB_OUTPUT"
+
 recall:
   takeaways:
     - "Workflow env applies to all jobs; job env overrides workflow env; step env overrides both."
@@ -15,6 +26,9 @@ recall:
     - "Using export instead of $GITHUB_ENV loses the variable after the current step."
     - "The deprecated ::set-output command should be replaced by redirecting to $GITHUB_OUTPUT."
     - "A step output reference fails or is empty when the producing step has no id."
+  explain:
+    - prompt: "Explain the key ideas of Chapter 5: Environment Variables & Outputs in your own words."
+      model_answer: "\u2022 Variables defined at workflow level apply to all jobs and steps\n\u2022 Plain 'export' does not persist across steps because each step runs in a new subshell\n\u2022 Steps define outputs by appending 'key=value' to $GITHUB_OUTPUT"
   questions:
     - id: ch05-persist-env
       type: multiple_choice
@@ -278,9 +292,11 @@ quiz:
     - "$GITHUB_PATH"
     - "$GITHUB_STATE"
     correct: "$GITHUB_ENV"
+    hint: "Compare each option against 'Environment Variable Scopes' and eliminate contradictions."
     explanation: "$GITHUB_ENV is runner-managed; appending KEY=val persists it as
       an environment variable for all subsequent steps in that job."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch05-q02"
@@ -288,8 +304,10 @@ quiz:
     question: "Running 'export MY_VAR=val' in a step makes MY_VAR available in subsequent
       steps."
     correct: false
+    hint: "Look for a condition in 'Environment Variable Scopes' that would make the statement false."
     explanation: "Each step gets a separate process environment. A plain shell export does not update the environment of later steps."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch05-q03"
@@ -302,9 +320,11 @@ quiz:
     - "An 'export: true' flag"
     - "A 'needs:' dependency"
     correct: "An 'id:' attribute on the producing step"
+    hint: "Compare each option against 'Environment Variable Scopes' and eliminate contradictions."
     explanation: "Without an 'id:' attribute, the steps context cannot index the producing
       step."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "fill_yaml"
     id: "ch05-q04"
@@ -315,9 +335,11 @@ quiz:
       - name: Save Version
         run: echo "APP_VER=1.0.0" >> "$<BLANK>"
     expected: "GITHUB_ENV"
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "Appending KEY=val to $GITHUB_ENV persists it for all subsequent
       steps in the same job."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: multiple_choice
     id: ch05-step-output-file
@@ -337,6 +359,7 @@ quiz:
       The producing step writes value=... to GITHUB_OUTPUT and has id: version.
       Later steps can then read steps.version.outputs.value.
     points: 10
+    retry_hint: "Step outputs and later step environment variables use different files."
 
   - type: multiple_choice
     id: ch05-env-next-step
@@ -355,6 +378,7 @@ quiz:
       The step that writes to GITHUB_ENV does not gain that new value through
       the runner file mechanism. A later step in the same job receives it.
     points: 10
+    retry_hint: "Think about when the runner processes the environment file."
 
   - type: multiple_choice
     id: ch05-cross-job-output
@@ -374,6 +398,7 @@ quiz:
       Build maps its step output into jobs.build.outputs. Publish depends on
       build and reads needs.build.outputs.<name>. GITHUB_ENV stays within a job.
     points: 10
+    retry_hint: "A value crosses a job boundary through a declared job output."
 
   - type: multiple_choice
     id: ch05-choose-value-channel
@@ -393,3 +418,4 @@ quiz:
       GITHUB_ENV supplies later steps in the same job. A later job needs an
       output exposed by the producer job and a needs relationship.
     points: 10
+    retry_hint: "The two consumers live at different scopes."

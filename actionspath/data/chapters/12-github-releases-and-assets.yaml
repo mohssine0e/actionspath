@@ -4,6 +4,51 @@ chapter:
   description: "Automate GitHub Releases on Git tag pushes, generate release notes,
     and attach compiled binaries using softprops/action-gh-release."
 
+  objectives:
+    - "Explain From Git Tags to Official Releases."
+    - "Explain Automating Releases with `action-gh-release`."
+    - "Explain Release Options: Drafts and Pre-Releases."
+  prerequisites:
+    - "Chapter 11: Workflow Artifacts & Cross-Job Data"
+chapter_summary:
+  - "Releases package tagged Git commits into user-facing software distributions"
+  - "softprops/action-gh-release creates releases and uploads asset files"
+  - "draft: true holds the release for manual review before making it public"
+
+recall:
+  takeaways:
+    - "Releases package tagged Git commits into user-facing software distributions"
+    - "softprops/action-gh-release creates releases and uploads asset files"
+    - "draft: true holds the release for manual review before making it public"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 12: GitHub Releases & Asset Distribution in your own words."
+      model_answer: "\u2022 Releases package tagged Git commits into user-facing software distributions\n\u2022 softprops/action-gh-release creates releases and uploads asset files\n\u2022 draft: true holds the release for manual review before making it public"
+  questions:
+    - id: ch12-recall-1
+      type: multiple_choice
+      question: Which token permission is strictly required to create a GitHub Release via actions?
+      explanation: 'GitHub Releases are part of the repository contents API, requiring contents: write permission.'
+      options:
+      - 'contents: write'
+      - 'deployments: write'
+      - 'packages: write'
+      - 'id-token: write'
+      correct: 0
+    - id: ch12-recall-2
+      type: true_false
+      question: 'Setting ''generate_release_notes: true'' automatically builds release notes from merged pull requests.'
+      explanation: The action asks GitHub to generate release notes from the selected comparison range and release-note settings. Review the result; it does not build release assets.
+      correct: true
+    - id: ch12-recall-3
+      type: multiple_choice
+      question: How do you prevent a release from being visible to the general public until manual verification is complete?
+      explanation: Draft releases are saved as unpublished drafts visible only to repository collaborators.
+      options:
+      - 'Set draft: true'
+      - 'Set private: true'
+      - 'Set hidden: true'
+      - 'Set access: internal'
+      correct: 0
 concepts:
 - title: "From Git Tags to Official Releases"
   content: |
@@ -161,6 +206,9 @@ scenarios:
     - path: jobs.release.permissions.contents
       equals: write
       message: 'Release job requires contents: write permission.'
+  debrief:
+    cause: "The release job fails with `HttpError: Resource not accessible by integration (403)` because the runner token lacks write permissions."
+    fix: "Include 'contents: write'."
   points: 25
 
 - id: "restrict-trigger-to-version-tags"
@@ -190,6 +238,9 @@ scenarios:
     - path: on.push.tags
       contains: v*
       message: Trigger must restrict tags to version pattern (e.g. 'v*').
+  debrief:
+    cause: "The workflow is currently triggering on every git push to any branch!"
+    fix: "Ensure 'tags:' is indented under 'push:'."
   points: 25
 
 quiz:
@@ -205,9 +256,11 @@ quiz:
     - "packages: write"
     - "id-token: write"
     correct: "contents: write"
+    hint: "Compare each option against 'From Git Tags to Official Releases' and eliminate contradictions."
     explanation: "GitHub Releases are part of the repository contents API, requiring
       contents: write permission."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch12-q02"
@@ -215,8 +268,10 @@ quiz:
     question: "Setting 'generate_release_notes: true' automatically builds release
       notes from merged pull requests."
     correct: true
+    hint: "Look for a condition in 'From Git Tags to Official Releases' that would make the statement false."
     explanation: "The action asks GitHub to generate release notes from the selected comparison range and release-note settings. Review the result; it does not build release assets."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch12-q03"
@@ -229,9 +284,11 @@ quiz:
     - "Set hidden: true"
     - "Set access: internal"
     correct: "Set draft: true"
+    hint: "Compare each option against 'From Git Tags to Official Releases' and eliminate contradictions."
     explanation: "Draft releases are saved as unpublished drafts visible only to repository
       collaborators."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-contents-permission
     difficulty: application
     type: fill_yaml
@@ -239,9 +296,11 @@ quiz:
       Release and upload binary assets?
     yaml_template: "permissions:\n  contents: __________\n"
     expected: write
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'contents: write' is required to create tags, git releases, and
       upload release assets."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch12-progression-1
     type: multiple_choice
     difficulty: application
@@ -253,8 +312,10 @@ quiz:
     - 'id-token: write'
     - 'security-events: write'
     correct: 'contents: write'
+    hint: "Compare each option against 'From Git Tags to Official Releases' and eliminate contradictions."
     explanation: Creating a release in the repository needs write access to contents.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch12-progression-2
     type: multiple_choice
     difficulty: application
@@ -265,8 +326,10 @@ quiz:
     - Deleted
     - Draft
     correct: Draft
+    hint: "Compare each option against 'From Git Tags to Official Releases' and eliminate contradictions."
     explanation: A draft can hold assets while the team verifies them before publication.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch12-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -278,8 +341,10 @@ quiz:
     - That each matrix leg uploads a uniquely named artifact and release downloads both
     - That both matrix legs use the same local filename
     correct: That each matrix leg uploads a uniquely named artifact and release downloads both
+    hint: "Compare each option against 'From Git Tags to Official Releases' and eliminate contradictions."
     explanation: Each matrix job has a separate workspace; named artifacts are the transfer path.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch12-progression-4
     type: multiple_choice
@@ -292,6 +357,8 @@ quiz:
     - 'Set fail-fast: false'
     - Add a cache key
     correct: Restrict the release trigger or job condition to version tag refs
+    hint: "Compare each option against 'From Git Tags to Official Releases' and eliminate contradictions."
     explanation: The release gate should match version tags and follow successful build and test jobs.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

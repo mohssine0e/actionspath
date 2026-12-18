@@ -4,6 +4,51 @@ chapter:
   description: "Harden pipelines against compromised actions and malicious packages
     using full commit SHA pinning, Harden-Runner, and Dependency Review."
 
+  objectives:
+    - "Explain Why Mutable Tags Lie: The Supply Chain Threat."
+    - "Explain Runtime Egress Filtering with Harden-Runner."
+    - "Explain Dependency Review and SBOM Generation."
+  prerequisites:
+    - "Chapter 19: Static Security Analysis & CodeQL"
+chapter_summary:
+  - "Git tags are mutable and can be force-pushed with malicious updates"
+  - "Compromised build scripts often exfiltrate runner secrets over outbound HTTP"
+  - "dependency-review-action can fail a pull request check for newly introduced known vulnerabilities"
+
+recall:
+  takeaways:
+    - "Git tags are mutable and can be force-pushed with malicious updates"
+    - "Compromised build scripts often exfiltrate runner secrets over outbound HTTP"
+    - "dependency-review-action can fail a pull request check for newly introduced known vulnerabilities"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 20: Supply Chain Security & Action Pinning in your own words."
+      model_answer: "\u2022 Git tags are mutable and can be force-pushed with malicious updates\n\u2022 Compromised build scripts often exfiltrate runner secrets over outbound HTTP\n\u2022 dependency-review-action can fail a pull request check for newly introduced known vulnerabilities"
+  questions:
+    - id: ch20-recall-1
+      type: multiple_choice
+      question: Why is pinning an action to a full 40-character commit SHA safer than using a tag like @v4?
+      explanation: A pinned commit reference does not follow a moved tag. Review the pinned source and its runtime dependencies too; the SHA alone does not certify safety.
+      options:
+      - Commit SHAs are cryptographically immutable, whereas Git tags can be repointed to malicious commits
+      - SHAs download faster than tags
+      - GitHub charges less bandwidth for SHA references
+      - Tags are only supported on Linux runners
+      correct: 0
+    - id: ch20-recall-2
+      type: true_false
+      question: StepSecurity Harden-Runner uses kernel-level eBPF to detect and block unauthorized outbound network egress.
+      explanation: Harden-Runner monitors and filters network traffic at the kernel level to stop data exfiltration from build steps.
+      correct: true
+    - id: ch20-recall-3
+      type: multiple_choice
+      question: What tool automatically creates PRs to update pinned commit SHAs when new action versions are published?
+      explanation: GitHub Dependabot natively supports GitHub Actions, automatically creating PRs that update both SHAs and version comments.
+      options:
+      - Dependabot
+      - Git lfs
+      - CodeQL
+      - actionlint
+      correct: 0
 concepts:
 - title: "Why Mutable Tags Lie: The Supply Chain Threat"
   content: |
@@ -193,8 +238,10 @@ quiz:
     - "Tags are only supported on Linux runners"
     correct: "Commit SHAs are cryptographically immutable, whereas Git tags can be
       repointed to malicious commits"
+    hint: "Compare each option against 'Why Mutable Tags Lie: The Supply Chain Threat' and eliminate contradictions."
     explanation: "A pinned commit reference does not follow a moved tag. Review the pinned source and its runtime dependencies too; the SHA alone does not certify safety."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch20-q02"
@@ -202,9 +249,11 @@ quiz:
     question: "StepSecurity Harden-Runner uses kernel-level eBPF to detect and block
       unauthorized outbound network egress."
     correct: true
+    hint: "Look for a condition in 'Why Mutable Tags Lie: The Supply Chain Threat' that would make the statement false."
     explanation: "Harden-Runner monitors and filters network traffic at the kernel
       level to stop data exfiltration from build steps."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch20-q03"
@@ -217,9 +266,11 @@ quiz:
     - "CodeQL"
     - "actionlint"
     correct: "Dependabot"
+    hint: "Compare each option against 'Why Mutable Tags Lie: The Supply Chain Threat' and eliminate contradictions."
     explanation: "GitHub Dependabot natively supports GitHub Actions, automatically
       creating PRs that update both SHAs and version comments."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-action-pinning-symbol
     difficulty: application
     type: fill_yaml
@@ -227,9 +278,11 @@ quiz:
       to a full 40-character commit hash.
     yaml_template: "steps:\n  - uses: actions/checkout__________b4ffde65f46336ab88eb53be808477a3936bae11\n"
     expected: '@'
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: The '@' symbol separates the repository/path from the pinned 
       immutable commit SHA.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch20-progression-1
     type: multiple_choice
     difficulty: application
@@ -241,8 +294,10 @@ quiz:
     - Add fail-fast false
     - Cache the action name
     correct: Pin to the reviewed full commit SHA
+    hint: "Compare each option against 'Why Mutable Tags Lie: The Supply Chain Threat' and eliminate contradictions."
     explanation: A commit SHA identifies the exact action revision rather than a movable tag.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch20-progression-2
     type: multiple_choice
     difficulty: application
@@ -253,8 +308,10 @@ quiz:
     - Disable the action
     - Review and update the pinned SHA to the new vetted commit
     correct: Review and update the pinned SHA to the new vetted commit
+    hint: "Compare each option against 'Why Mutable Tags Lie: The Supply Chain Threat' and eliminate contradictions."
     explanation: Pinning requires a deliberate update process when upstream changes.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch20-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -266,8 +323,10 @@ quiz:
     - The downloaded script can change independently and execute unreviewed code
     - Pinned actions make all later downloads immutable
     correct: The downloaded script can change independently and execute unreviewed code
+    hint: "Compare each option against 'Why Mutable Tags Lie: The Supply Chain Threat' and eliminate contradictions."
     explanation: The supply chain includes every external executable source, not just uses references.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch20-progression-4
     type: multiple_choice
@@ -280,6 +339,8 @@ quiz:
     - Keep write and add a comment
     - Use a larger runner
     correct: 'Grant only contents: read to that job or step context'
+    hint: "Compare each option against 'Why Mutable Tags Lie: The Supply Chain Threat' and eliminate contradictions."
     explanation: Narrow token permissions limit what compromised action code can change.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

@@ -4,6 +4,17 @@ chapter:
   description: "Understand GitHub-hosted vs self-hosted runners, runner operating
     systems, labels, and ephemeral runner security."
 
+  objectives:
+    - "Explain GitHub-Hosted vs Self-Hosted Runners."
+    - "Explain The `runs-on:` Directive and Standard Labels."
+    - "Explain Self-Hosted Labels and Ephemeral Scaling."
+  prerequisites:
+    - "Chapter 5: Environment Variables & Outputs"
+chapter_summary:
+  - "GitHub-hosted runners provide clean, ephemeral, pre-configured VMs"
+  - "runs-on specifies the target runner operating system or custom tags"
+  - "Target self-hosted runners using an array of labels: [self-hosted, ...]"
+
 recall:
   takeaways:
     - "GitHub-hosted runners are ephemeral, pre-configured machines managed by GitHub."
@@ -11,6 +22,9 @@ recall:
     - "runs-on selects the runner target; a self-hosted runner must possess every requested label."
   traps:
     - "A self-hosted runner is only eligible when it matches all labels listed in runs-on."
+  explain:
+    - prompt: "Explain the key ideas of Chapter 6: Runner Architecture & Self-Hosted Runners in your own words."
+      model_answer: "\u2022 GitHub-hosted runners provide clean, ephemeral, pre-configured VMs\n\u2022 runs-on specifies the target runner operating system or custom tags\n\u2022 Target self-hosted runners using an array of labels: [self-hosted, ...]"
   questions:
     - id: ch06-hosted-runner
       type: multiple_choice
@@ -232,8 +246,10 @@ quiz:
     - "Self-hosted runners do not support git checkout on public repos"
     correct: "Untrusted pull requests from forks can execute arbitrary code on your
       internal network"
+    hint: "Compare each option against 'GitHub-Hosted vs Self-Hosted Runners' and eliminate contradictions."
     explanation: "A public repository can receive untrusted pull requests. If their workflow code is allowed to run on a self-hosted runner, it may access that runner's files, credentials, and network."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch06-q02"
@@ -241,9 +257,11 @@ quiz:
     question: "A runner must possess ALL labels specified in the 'runs-on: [self-hosted,
       linux, gpu]' list to execute the job."
     correct: true
+    hint: "Look for a condition in 'GitHub-Hosted vs Self-Hosted Runners' that would make the statement false."
     explanation: "GitHub Actions uses logical AND when matching runner labels in an
       array."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch06-q03"
@@ -256,8 +274,10 @@ quiz:
     - "Disabling actions/checkout"
     - "Setting continue-on-error to true"
     correct: "Using ephemeral runners that terminate after a single job"
+    hint: "Compare each option against 'GitHub-Hosted vs Self-Hosted Runners' and eliminate contradictions."
     explanation: "A one-job runner on a fresh disposable host or pod avoids reusing the previous job's filesystem. The runner's ephemeral setting alone does not clean an underlying persistent host."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-runner-label
     difficulty: application
     type: fill_yaml
@@ -265,9 +285,11 @@ quiz:
       Ubuntu runner environment.
     yaml_template: "jobs:\n  test:\n    runs-on: __________\n"
     expected: ubuntu-latest
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'runs-on: ubuntu-latest' routes the job to the latest supported
       Ubuntu virtual environment."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch06-runner-label-mismatch
     type: multiple_choice
     difficulty: application
@@ -278,8 +300,10 @@ quiz:
     - GitHub changes the job to ubuntu-latest
     - The job skips automatically
     correct: The job waits because no runner matches every requested label
+    hint: "Compare each option against 'GitHub-Hosted vs Self-Hosted Runners' and eliminate contradictions."
     explanation: Every label in the runs-on array must match one available runner. Add a gpu runner or change the job requirement.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch06-runner-persistence
     type: multiple_choice
     difficulty: application
@@ -290,8 +314,10 @@ quiz:
     - The runner cannot receive custom labels
     - GitHub always cancels the next job
     correct: Files or credentials left on the disk may reach the next job
+    hint: "Compare each option against 'GitHub-Hosted vs Self-Hosted Runners' and eliminate contradictions."
     explanation: Ephemeral registration handles assignment. Isolation also requires a fresh disposable host or cleaned storage for each job.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch06-runner-trust-boundary
     type: multiple_choice
     difficulty: transfer
@@ -303,8 +329,10 @@ quiz:
     - Hide the cloud credential in a workflow comment
     - Add continue-on-error to the test job
     correct: Run untrusted pull request tests on GitHub-hosted runners and reserve the private runner for trusted workflows
+    hint: "Compare each option against 'GitHub-Hosted vs Self-Hosted Runners' and eliminate contradictions."
     explanation: Pull request code may run on the test runner. Separating untrusted execution from a credentialed private runner protects that boundary.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch06-runner-selection-transfer
     type: multiple_choice
     difficulty: transfer
@@ -316,5 +344,7 @@ quiz:
     - Give the GPU job runs-on [ubuntu-latest, gpu]
     - Give both jobs runs-on [linux, gpu]
     correct: Give the GPU job runs-on [self-hosted, linux, gpu] and the ordinary job runs-on ubuntu-latest
+    hint: "Compare each option against 'GitHub-Hosted vs Self-Hosted Runners' and eliminate contradictions."
     explanation: Separate jobs can request different runner pools. The GPU job needs all three self-hosted labels; the ordinary job uses a hosted image.
     points: 10
+    retry_hint: "Review the concept rule and try again."

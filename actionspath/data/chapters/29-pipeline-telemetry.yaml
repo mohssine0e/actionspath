@@ -4,6 +4,51 @@ chapter:
   description: "Instrument CI/CD pipelines with OpenTelemetry, export spans to Datadog
     or Honeycomb, and monitor queue latency and failure rates."
 
+  objectives:
+    - "Explain The Formula 1 Pit Stop Analogy."
+    - "Explain OpenTelemetry & Trace Context."
+    - "Explain Detecting Flaky Tests and SLA Bottlenecks."
+  prerequisites:
+    - "Chapter 28: Canary Releases & Progressive Delivery"
+chapter_summary:
+  - "Pipeline observability applies APM tracing and metrics to CI/CD workflows"
+  - "OpenTelemetry standardizes trace spans for workflows, jobs, and steps"
+  - "Flaky tests fail non-deterministically, wasting time and eroding trust"
+
+recall:
+  takeaways:
+    - "Pipeline observability applies APM tracing and metrics to CI/CD workflows"
+    - "OpenTelemetry standardizes trace spans for workflows, jobs, and steps"
+    - "Flaky tests fail non-deterministically, wasting time and eroding trust"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 29: Pipeline Telemetry & Observability in your own words."
+      model_answer: "\u2022 Pipeline observability applies APM tracing and metrics to CI/CD workflows\n\u2022 OpenTelemetry standardizes trace spans for workflows, jobs, and steps\n\u2022 Flaky tests fail non-deterministically, wasting time and eroding trust"
+  questions:
+    - id: ch29-recall-1
+      type: multiple_choice
+      question: Which metric reveals how long a CI job waited for a runner before execution?
+      explanation: Queue time measures the delay before a runner starts a job. The established Four Golden Signals for services are latency, traffic, errors and saturation; queue time is a useful CI metric, not one of those four.
+      options:
+      - Queue Time (time spent waiting for an available runner)
+      - Git author email length
+      - Repository disk size
+      - Number of open pull requests
+      correct: 0
+    - id: ch29-recall-2
+      type: true_false
+      question: A CI span can be linked to a deployment span when both systems propagate and record compatible trace context.
+      explanation: Trace context can link spans, but the workflow, deployment tool and target service all need appropriate instrumentation and propagation.
+      correct: true
+    - id: ch29-recall-3
+      type: multiple_choice
+      question: What workflow configuration prevents hanging scripts from running indefinitely and exhausting budgets?
+      explanation: The 'timeout-minutes' setting terminates jobs that exceed the designated duration.
+      options:
+      - timeout-minutes
+      - max-duration
+      - limit-time
+      - kill-after
+      correct: 0
 concepts:
 - title: "The Formula 1 Pit Stop Analogy"
   content: |
@@ -141,6 +186,9 @@ scenarios:
     - path: jobs.test.timeout-minutes
       equals: 10
       message: Set the job timeout to 10 minutes.
+  debrief:
+    cause: "Update `.github/workflows/ci.yml` to specify a job-level `timeout-minutes: 10` so a hung job is canceled."
+    fix: "Add 'timeout-minutes: 10' directly under 'test:'."
   points: 25
 
 quiz:
@@ -155,8 +203,10 @@ quiz:
     - "Repository disk size"
     - "Number of open pull requests"
     correct: "Queue Time (time spent waiting for an available runner)"
+    hint: "Compare each option against 'The Formula 1 Pit Stop Analogy' and eliminate contradictions."
     explanation: "Queue time measures the delay before a runner starts a job. The established Four Golden Signals for services are latency, traffic, errors and saturation; queue time is a useful CI metric, not one of those four."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch29-q02"
@@ -164,8 +214,10 @@ quiz:
     question: "A CI span can be linked to a deployment span when both systems propagate
       and record compatible trace context."
     correct: true
+    hint: "Look for a condition in 'The Formula 1 Pit Stop Analogy' that would make the statement false."
     explanation: "Trace context can link spans, but the workflow, deployment tool and target service all need appropriate instrumentation and propagation."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch29-q03"
@@ -178,9 +230,11 @@ quiz:
     - "limit-time"
     - "kill-after"
     correct: "timeout-minutes"
+    hint: "Compare each option against 'The Formula 1 Pit Stop Analogy' and eliminate contradictions."
     explanation: "The 'timeout-minutes' setting terminates jobs that exceed the designated
       duration."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-timeout-minutes
     difficulty: application
     type: fill_yaml
@@ -188,9 +242,11 @@ quiz:
       runs longer than 15 minutes.
     yaml_template: "jobs:\n  build:\n    runs-on: ubuntu-latest\n    __________: 15\n"
     expected: timeout-minutes
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'timeout-minutes: 15' prevents hung pipelines and runaway runner
       minute costs."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch29-progression-1
     type: multiple_choice
     difficulty: application
@@ -202,8 +258,10 @@ quiz:
     - A YAML comment
     - Runner availability and queue capacity
     correct: Runner availability and queue capacity
+    hint: "Compare each option against 'The Formula 1 Pit Stop Analogy' and eliminate contradictions."
     explanation: Queue time and run time point to different bottlenecks.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch29-progression-2
     type: multiple_choice
     difficulty: application
@@ -214,8 +272,10 @@ quiz:
     - A stable trace or correlation ID across build and deployment
     - Only the runner OS
     correct: A stable trace or correlation ID across build and deployment
+    hint: "Compare each option against 'The Formula 1 Pit Stop Analogy' and eliminate contradictions."
     explanation: A shared identifier lets telemetry connect stages of the same delivery.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch29-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -226,8 +286,10 @@ quiz:
     - Duration alone
     - Total log bytes alone
     correct: Duration and failure or retry rate together
+    hint: "Compare each option against 'The Formula 1 Pit Stop Analogy' and eliminate contradictions."
     explanation: Speed gains should be weighed against reliability and rework.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch29-progression-4
     type: multiple_choice
@@ -240,6 +302,8 @@ quiz:
     - Remove telemetry
     - Increase concurrency without limit
     correct: Set an appropriate timeout and retain useful failure logs
+    hint: "Compare each option against 'The Formula 1 Pit Stop Analogy' and eliminate contradictions."
     explanation: A timeout bounds the run; logs and telemetry still explain why it stalled.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

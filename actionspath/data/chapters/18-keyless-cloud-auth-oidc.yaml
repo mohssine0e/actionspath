@@ -4,6 +4,51 @@ chapter:
   description: "Connect GitHub Actions securely to AWS, GCP, and Azure using OpenID
     Connect (OIDC), eliminating static IAM access keys."
 
+  objectives:
+    - "Explain The End of Static Cloud Secrets."
+    - "Explain The `id-token: write` Permission & Claims."
+    - "Explain Real-World OIDC: AWS & GCP."
+  prerequisites:
+    - "Chapter 17: Environment Protection Rules & Approval Gates"
+chapter_summary:
+  - "Static IAM keys are a massive security liability and frequent attack vector"
+  - "Workflows require 'permissions: id-token: write' to issue OIDC tokens"
+  - "AWS configure-aws-credentials uses role-to-assume with zero static keys"
+
+recall:
+  takeaways:
+    - "Static IAM keys are a massive security liability and frequent attack vector"
+    - "Workflows require 'permissions: id-token: write' to issue OIDC tokens"
+    - "AWS configure-aws-credentials uses role-to-assume with zero static keys"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 18: Keyless Cloud Authentication (OIDC) in your own words."
+      model_answer: "\u2022 Static IAM keys are a massive security liability and frequent attack vector\n\u2022 Workflows require 'permissions: id-token: write' to issue OIDC tokens\n\u2022 AWS configure-aws-credentials uses role-to-assume with zero static keys"
+  questions:
+    - id: ch18-recall-1
+      type: multiple_choice
+      question: Which permission MUST be declared in a workflow to enable keyless OIDC token generation?
+      explanation: 'id-token: write authorizes GitHub''s OIDC provider to mint a signed identity token for the running job.'
+      options:
+      - 'id-token: write'
+      - 'tokens: write'
+      - 'security: write'
+      - 'auth: write'
+      correct: 0
+    - id: ch18-recall-2
+      type: true_false
+      question: With OIDC, no permanent AWS or GCP secret keys need to be stored in GitHub Secrets.
+      explanation: OIDC authenticates using transient identity tokens exchanged for short-lived cloud credentials.
+      correct: true
+    - id: ch18-recall-3
+      type: multiple_choice
+      question: Which token claim can a cloud trust policy match to restrict the GitHub job context allowed to assume a role?
+      explanation: The subject (sub) identifies the job context. Its format can vary, so inspect the actual claim and configure the cloud trust policy to match the intended repository, branch or environment.
+      options:
+      - sub (subject)
+      - iss (issuer)
+      - aud (audience)
+      - jti (JWT ID)
+      correct: 0
 concepts:
 - title: "The End of Static Cloud Secrets"
   content: |
@@ -177,6 +222,9 @@ scenarios:
     - path: jobs.deploy.permissions.id-token
       equals: write
       message: 'Deploy job permissions must specify id-token: write.'
+  debrief:
+    cause: "The AWS credential configuration step cannot request an OIDC identity token because the job lacks `id-token: write`."
+    fix: "Add 'id-token: write' under 'permissions:'."
   points: 25
 
 - id: "migrate-to-keyless-role"
@@ -215,6 +263,9 @@ scenarios:
     - path: jobs.sync.steps
       forbid_text_recursive: 'aws-(access-key-id|secret-access-key)'
       message: Remove static AWS access key inputs.
+  debrief:
+    cause: "The workflow currently uses insecure static credentials `aws-access-key-id` and `aws-secret-access-key`."
+    fix: "Add 'role-to-assume: arn:aws:iam::123456789012:role/ProductionRole'."
   points: 25
 
 quiz:
@@ -230,9 +281,11 @@ quiz:
     - "security: write"
     - "auth: write"
     correct: "id-token: write"
+    hint: "Compare each option against 'The End of Static Cloud Secrets' and eliminate contradictions."
     explanation: "id-token: write authorizes GitHub's OIDC provider to mint a signed
       identity token for the running job."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch18-q02"
@@ -240,9 +293,11 @@ quiz:
     question: "With OIDC, no permanent AWS or GCP secret keys need to be stored in
       GitHub Secrets."
     correct: true
+    hint: "Look for a condition in 'The End of Static Cloud Secrets' that would make the statement false."
     explanation: "OIDC authenticates using transient identity tokens exchanged for
       short-lived cloud credentials."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch18-q03"
@@ -255,8 +310,10 @@ quiz:
     - "aud (audience)"
     - "jti (JWT ID)"
     correct: "sub (subject)"
+    hint: "Compare each option against 'The End of Static Cloud Secrets' and eliminate contradictions."
     explanation: "The subject (sub) identifies the job context. Its format can vary, so inspect the actual claim and configure the cloud trust policy to match the intended repository, branch or environment."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "fill_yaml"
     id: "ch18-q04"
@@ -267,9 +324,11 @@ quiz:
       permissions:
         <BLANK>: write
     expected: "id-token"
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "The 'id-token: write' permission authorizes the runner to request
       an OIDC JWT token."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch18-progression-1
     type: multiple_choice
     difficulty: application
@@ -280,8 +339,10 @@ quiz:
     - 'id-token: write'
     - 'packages: write'
     correct: 'id-token: write'
+    hint: "Compare each option against 'The End of Static Cloud Secrets' and eliminate contradictions."
     explanation: The id-token write permission enables the job to request a signed OIDC identity token.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch18-progression-2
     type: multiple_choice
     difficulty: application
@@ -293,8 +354,10 @@ quiz:
     - Only the runner OS
     - Only the workflow timeout
     correct: The specific repository and production environment subject
+    hint: "Compare each option against 'The End of Static Cloud Secrets' and eliminate contradictions."
     explanation: The cloud trust policy should bind identity to the intended repository and deployment context.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch18-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -306,8 +369,10 @@ quiz:
     - OIDC tokens never include claims
     - The runner is forced to self-host
     correct: The untrusted PR context does not satisfy the role trust conditions
+    hint: "Compare each option against 'The End of Static Cloud Secrets' and eliminate contradictions."
     explanation: A narrow subject condition keeps untrusted workflow contexts from assuming the production role.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch18-progression-4
     type: multiple_choice
@@ -319,6 +384,8 @@ quiz:
     - The job timeout only
     - The token claims against the cloud role's issuer, audience and subject conditions
     correct: The token claims against the cloud role's issuer, audience and subject conditions
+    hint: "Compare each option against 'The End of Static Cloud Secrets' and eliminate contradictions."
     explanation: Workflow permission permits token issuance; the cloud provider independently checks its trust policy.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

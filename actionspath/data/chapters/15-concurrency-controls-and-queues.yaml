@@ -4,6 +4,51 @@ chapter:
   description: "Prevent race conditions, redundant CI runs, and out-of-order deployments
     using concurrency groups and cancel-in-progress."
 
+  objectives:
+    - "Explain The Deployment Race Condition."
+    - "Explain Concurrency Groups & `cancel-in-progress`."
+    - "Explain Workflow-Level vs Job-Level Concurrency."
+  prerequisites:
+    - "Chapter 14: Monorepos & Path Filtering"
+chapter_summary:
+  - "Uncontrolled parallel runs can result in outdated builds overwriting newer ones"
+  - "group: sets the mutual exclusion key (e.g. ${{ github.workflow }}-${{ github.ref }})"
+  - "Top-level concurrency applies mutual exclusion to the entire workflow"
+
+recall:
+  takeaways:
+    - "Uncontrolled parallel runs can result in outdated builds overwriting newer ones"
+    - "group: sets the mutual exclusion key (e.g. ${{ github.workflow }}-${{ github.ref }})"
+    - "Top-level concurrency applies mutual exclusion to the entire workflow"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 15: Concurrency & Pipeline Queue Controls in your own words."
+      model_answer: "\u2022 Uncontrolled parallel runs can result in outdated builds overwriting newer ones\n\u2022 group: sets the mutual exclusion key (e.g. ${{ github.workflow }}-${{ github.ref }})\n\u2022 Top-level concurrency applies mutual exclusion to the entire workflow"
+  questions:
+    - id: ch15-recall-1
+      type: multiple_choice
+      question: 'What is the primary advantage of setting ''cancel-in-progress: true'' on pull request workflows?'
+      explanation: 'cancel-in-progress: true terminates running jobs in that group as soon as a new run begins, freeing up runner capacity.'
+      options:
+      - Immediately aborts outdated runs when new commits arrive, saving runner minutes
+      - Speeds up unit tests by caching memory
+      - Automatically merges the pull request
+      - Bypasses required status checks
+      correct: 0
+    - id: ch15-recall-2
+      type: true_false
+      question: 'For production deployments, you should usually set ''cancel-in-progress: true''.'
+      explanation: Canceling an active production deployment midway through can leave infrastructure in a half-deployed, corrupted state.
+      correct: false
+    - id: ch15-recall-3
+      type: multiple_choice
+      question: Which expression provides the PR branch name in pull_request events, falling back gracefully on pushes?
+      explanation: github.head_ref contains the source branch in pull_request events, while github.ref provides the ref on push events.
+      options:
+      - ${{ github.head_ref || github.ref }}
+      - ${{ github.branch }}
+      - ${{ runner.branch }}
+      - ${{ env.GIT_BRANCH }}
+      correct: 0
 concepts:
 - title: "The Deployment Race Condition"
   content: |
@@ -152,6 +197,9 @@ scenarios:
     - path: concurrency.group
       contains: github.ref
       message: Scope the concurrency group to the pull request ref.
+  debrief:
+    cause: "The PR test workflow is wasting runner minutes because old runs keep executing after new commits are pushed."
+    fix: "Set 'group: ${{ github.workflow }}-${{ github.ref }}' and 'cancel-in-progress: true'."
   points: 25
 
 - id: "serialize-production-deploy"
@@ -182,6 +230,9 @@ scenarios:
     - path: jobs.deploy.concurrency.cancel-in-progress
       equals: false
       message: Keep the active deployment running.
+  debrief:
+    cause: "Deployments are colliding on the production server."
+    fix: "Set 'group: production-deploy' and 'cancel-in-progress: false'. This does not retain every pending deployment."
   points: 25
 
 quiz:
@@ -198,9 +249,11 @@ quiz:
     - "Bypasses required status checks"
     correct: "Immediately aborts outdated runs when new commits arrive, saving runner
       minutes"
+    hint: "Compare each option against 'The Deployment Race Condition' and eliminate contradictions."
     explanation: "cancel-in-progress: true terminates running jobs in that group as
       soon as a new run begins, freeing up runner capacity."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch15-q02"
@@ -208,9 +261,11 @@ quiz:
     question: "For production deployments, you should usually set 'cancel-in-progress:
       true'."
     correct: false
+    hint: "Look for a condition in 'The Deployment Race Condition' that would make the statement false."
     explanation: "Canceling an active production deployment midway through can leave
       infrastructure in a half-deployed, corrupted state."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch15-q03"
@@ -223,17 +278,21 @@ quiz:
     - "${{ runner.branch }}"
     - "${{ env.GIT_BRANCH }}"
     correct: "${{ github.head_ref || github.ref }}"
+    hint: "Compare each option against 'The Deployment Race Condition' and eliminate contradictions."
     explanation: "github.head_ref contains the source branch in pull_request events,
       while github.ref provides the ref on push events."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-cancel-in-progress
     difficulty: application
     type: fill_yaml
     question: Fill in the boolean setting that cancels an already running build in the same group when a newer run arrives.
     yaml_template: "concurrency:\n  group: ${{ github.ref }}\n  __________: true\n"
     expected: cancel-in-progress
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'cancel-in-progress: true' cancels an active run in the group. The default single pending slot replaces older pending runs even when this setting is false."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch15-progression-1
     type: multiple_choice
     difficulty: application
@@ -245,8 +304,10 @@ quiz:
     - A global group with cancel-in-progress false
     - 'fail-fast: false'
     correct: 'cancel-in-progress: true within a PR-specific concurrency group'
+    hint: "Compare each option against 'The Deployment Race Condition' and eliminate contradictions."
     explanation: A PR-specific group cancels stale work for that PR without affecting others.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch15-progression-2
     type: multiple_choice
     difficulty: application
@@ -257,8 +318,10 @@ quiz:
     - They have separate jobs
     - They use a cache
     correct: Their concurrency group key is identical
+    hint: "Compare each option against 'The Deployment Race Condition' and eliminate contradictions."
     explanation: Only runs sharing a concurrency group affect each other.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch15-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -270,8 +333,10 @@ quiz:
     - Use a matrix axis for the deployment
     - 'Use one production concurrency group with cancel-in-progress: false'
     correct: 'Use one production concurrency group with cancel-in-progress: false'
+    hint: "Compare each option against 'The Deployment Race Condition' and eliminate contradictions."
     explanation: Queueing protects deployment state; canceling an active deployment can leave it incomplete.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch15-progression-4
     type: multiple_choice
@@ -284,6 +349,8 @@ quiz:
     - The head_ref value is empty on push, so unrelated push runs may share a group
     - All push runs get a unique SHA automatically
     correct: The head_ref value is empty on push, so unrelated push runs may share a group
+    hint: "Compare each option against 'The Deployment Race Condition' and eliminate contradictions."
     explanation: Use a fallback such as github.ref for non-PR events.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

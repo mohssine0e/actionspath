@@ -4,6 +4,51 @@ chapter:
   description: "Bundle repetitive multi-step shell commands and setup actions into
     modular, versioned, reusable custom actions using action.yml and using: 'composite'."
 
+  objectives:
+    - "Explain What are Composite Actions?."
+    - "Explain The `action.yml` Specification & The Shell Rule."
+    - "Explain Local vs Remote Composite Actions."
+  prerequisites:
+    - "Chapter 21: Reusable Workflows & Standardized Templates"
+chapter_summary:
+  - "Composite actions bundle multiple steps into a single step"
+  - "Every run step in a composite action MUST explicitly declare 'shell:'"
+  - "Local actions use relative path syntax: uses: ./.github/actions/<name>"
+
+recall:
+  takeaways:
+    - "Composite actions bundle multiple steps into a single step"
+    - "Every run step in a composite action MUST explicitly declare 'shell:'"
+    - "Local actions use relative path syntax: uses: ./.github/actions/<name>"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 22: Composite Actions: Packaging Multi-Step Tasks in your own words."
+      model_answer: "\u2022 Composite actions bundle multiple steps into a single step\n\u2022 Every run step in a composite action MUST explicitly declare 'shell:'\n\u2022 Local actions use relative path syntax: uses: ./.github/actions/<name>"
+  questions:
+    - id: ch22-recall-1
+      type: multiple_choice
+      question: Which property is strictly MANDATORY on every 'run:' step inside a composite action?
+      explanation: GitHub Actions requires composite action run steps to declare their interpreter explicitly via shell:.
+      options:
+      - 'shell: (e.g. shell: bash)'
+      - 'id:'
+      - 'name:'
+      - 'continue-on-error:'
+      correct: 0
+    - id: ch22-recall-2
+      type: true_false
+      question: A composite action can invoke other external GitHub Actions inside its steps list.
+      explanation: Composite actions can seamlessly mix 'uses:' steps (invoking other actions) and 'run:' steps (shell scripts).
+      correct: true
+    - id: ch22-recall-3
+      type: multiple_choice
+      question: How do you invoke a local composite action stored inside your repository?
+      explanation: Local actions are referenced using relative paths starting with './'.
+      options:
+      - 'uses: ./.github/actions/<name>'
+      - 'action: local/<name>'
+      - 'call: .github/actions/<name>'
+      - 'import: .github/actions/<name>'
+      correct: 0
 concepts:
 - title: "What are Composite Actions?"
   content: |
@@ -151,6 +196,9 @@ scenarios:
     - path: runs.steps.0.shell
       equals: bash
       message: 'Composite action run steps must specify shell: bash.'
+  debrief:
+    cause: "The composite action in `action.yml` fails validation because a `run:` step omitted the required `shell:` directive."
+    fix: "Add 'shell: bash' under the run step."
   points: 25
 
 - id: "invoke-local-composite-action"
@@ -188,6 +236,9 @@ scenarios:
     - path: jobs.build.steps.1.uses
       equals: ./.github/actions/setup-env
       message: Invoke the local setup-env action in place of the inline command.
+  debrief:
+    cause: "Update `.github/workflows/ci.yml` to replace inline commands with a step invoking the local composite action at `./.github/actions/setup-env`."
+    fix: "Set 'uses: ./.github/actions/setup-env'."
   points: 25
 
 quiz:
@@ -203,9 +254,11 @@ quiz:
     - "name:"
     - "continue-on-error:"
     correct: "shell: (e.g. shell: bash)"
+    hint: "Compare each option against 'What are Composite Actions?' and eliminate contradictions."
     explanation: "GitHub Actions requires composite action run steps to declare their
       interpreter explicitly via shell:."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch22-q02"
@@ -213,9 +266,11 @@ quiz:
     question: "A composite action can invoke other external GitHub Actions inside
       its steps list."
     correct: true
+    hint: "Look for a condition in 'What are Composite Actions?' that would make the statement false."
     explanation: "Composite actions can seamlessly mix 'uses:' steps (invoking other
       actions) and 'run:' steps (shell scripts)."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch22-q03"
@@ -227,9 +282,11 @@ quiz:
     - "call: .github/actions/<name>"
     - "import: .github/actions/<name>"
     correct: "uses: ./.github/actions/<name>"
+    hint: "Compare each option against 'What are Composite Actions?' and eliminate contradictions."
     explanation: "Local actions are referenced using relative paths starting with
       './'."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-composite-using
     difficulty: application
     type: fill_yaml
@@ -238,9 +295,11 @@ quiz:
     yaml_template: "runs:\n  using: __________\n  steps:\n    - run: echo 'Running
       composite step'\n      shell: bash\n"
     expected: composite
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'using: composite' informs the runner that the action packages a
       bundle of workflow steps."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch22-progression-1
     type: multiple_choice
     difficulty: application
@@ -252,8 +311,10 @@ quiz:
     - shell
     - runs-on
     correct: shell
+    hint: "Compare each option against 'What are Composite Actions?' and eliminate contradictions."
     explanation: Composite run steps require an explicit shell.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch22-progression-2
     type: multiple_choice
     difficulty: application
@@ -265,8 +326,10 @@ quiz:
     - 'run: .github/actions/setup'
     - 'runs-on: .github/actions/setup'
     correct: 'uses: ./.github/actions/setup'
+    hint: "Compare each option against 'What are Composite Actions?' and eliminate contradictions."
     explanation: Local actions are referenced by their relative directory under uses after the repo is available.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch22-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -277,8 +340,10 @@ quiz:
     - A service port
     - A workflow trigger
     correct: An output mapped from a step that writes to GITHUB_OUTPUT
+    hint: "Compare each option against 'What are Composite Actions?' and eliminate contradictions."
     explanation: A composite output is an explicit contract built from a step output.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch22-progression-4
     type: multiple_choice
@@ -291,6 +356,8 @@ quiz:
     - A service container
     - A composite action
     correct: A composite action
+    hint: "Compare each option against 'What are Composite Actions?' and eliminate contradictions."
     explanation: A composite action packages steps that run inside the caller job.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

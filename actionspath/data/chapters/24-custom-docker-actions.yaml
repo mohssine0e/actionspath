@@ -4,6 +4,51 @@ chapter:
   description: "Build custom actions using any programming language (Python, Go, Rust,
     Bash) packaged in Docker containers with Dockerfile and entrypoints."
 
+  objectives:
+    - "Explain Language-Agnostic Power with Docker Actions."
+    - "Explain Inputs, Arguments & The Entrypoint Script."
+    - "Explain Optimization: Dockerfile vs Pre-Built Images."
+  prerequisites:
+    - "Chapter 23: Custom JavaScript & TypeScript Actions"
+chapter_summary:
+  - "Write custom actions in any programming language or shell"
+  - "Docker action inputs need an explicit args or env mapping in action metadata"
+  - "image: Dockerfile requires a build on the runner; available Docker cache can affect its duration"
+
+recall:
+  takeaways:
+    - "Write custom actions in any programming language or shell"
+    - "Docker action inputs need an explicit args or env mapping in action metadata"
+    - "image: Dockerfile requires a build on the runner; available Docker cache can affect its duration"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 24: Custom Docker Container Actions in your own words."
+      model_answer: "\u2022 Write custom actions in any programming language or shell\n\u2022 Docker action inputs need an explicit args or env mapping in action metadata\n\u2022 image: Dockerfile requires a build on the runner; available Docker cache can affect its duration"
+  questions:
+    - id: ch24-recall-1
+      type: multiple_choice
+      question: On which operating system runners can Docker container actions execute?
+      explanation: GitHub Actions runner architecture only supports Docker container actions on Linux machines.
+      options:
+      - Linux runners only
+      - Linux and macOS
+      - Linux and Windows
+      - All operating systems
+      correct: 0
+    - id: ch24-recall-2
+      type: true_false
+      question: A Docker action automatically receives every declared input as an INPUT_* environment variable without any action.yml mapping.
+      explanation: Docker action metadata must pass an input through runs.args or explicitly map it in runs.env before the container can read it that way.
+      correct: false
+    - id: ch24-recall-3
+      type: multiple_choice
+      question: What can a prebuilt docker:// image save compared with building a Dockerfile during each action run?
+      explanation: A prebuilt image avoids building during the action run. Pull cost depends on size, network and runner cache.
+      options:
+      - It can avoid a per-run Dockerfile build, though image pulls still take time
+      - Pre-built images are free whereas Dockerfile builds cost money
+      - Dockerfile builds cannot access the internet
+      - Dockerfile syntax is deprecated
+      correct: 0
 concepts:
 - title: "Language-Agnostic Power with Docker Actions"
   content: |
@@ -142,6 +187,9 @@ scenarios:
     - path: runs.image
       equals: Dockerfile
       message: 'The Docker action must point to its Dockerfile.'
+  debrief:
+    cause: "A custom Python action has a `Dockerfile`, but `action.yml` is missing the `runs:` configuration."
+    fix: "Set 'using: docker' and 'image: Dockerfile'."
   points: 25
 
 - id: "switch-to-prebuilt-docker-image"
@@ -165,6 +213,9 @@ scenarios:
     - path: runs.image
       equals: docker://ghcr.io/acme-corp/analyzer:v1.0
       message: Use the specified prebuilt analyzer image and version.
+  debrief:
+    cause: "The pipeline is suffering from 45-second image build delays."
+    fix: "Prefix the registry URL with 'docker://'."
   points: 25
 
 quiz:
@@ -179,9 +230,11 @@ quiz:
     - "Linux and Windows"
     - "All operating systems"
     correct: "Linux runners only"
+    hint: "Compare each option against 'Language-Agnostic Power with Docker Actions' and eliminate contradictions."
     explanation: "GitHub Actions runner architecture only supports Docker container
       actions on Linux machines."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch24-q02"
@@ -189,8 +242,10 @@ quiz:
     question: "A Docker action automatically receives every declared input as an
       INPUT_* environment variable without any action.yml mapping."
     correct: false
+    hint: "Look for a condition in 'Language-Agnostic Power with Docker Actions' that would make the statement false."
     explanation: "Docker action metadata must pass an input through runs.args or explicitly map it in runs.env before the container can read it that way."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch24-q03"
@@ -203,8 +258,10 @@ quiz:
     - "Dockerfile builds cannot access the internet"
     - "Dockerfile syntax is deprecated"
     correct: "It can avoid a per-run Dockerfile build, though image pulls still take time"
+    hint: "Compare each option against 'Language-Agnostic Power with Docker Actions' and eliminate contradictions."
     explanation: "A prebuilt image avoids building during the action run. Pull cost depends on size, network and runner cache."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-docker-runtime
     difficulty: application
     type: fill_yaml
@@ -212,9 +269,11 @@ quiz:
       container from Dockerfile?
     yaml_template: "runs:\n  using: __________\n  image: 'Dockerfile'\n"
     expected: docker
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'using: docker' instructs the runner to build and execute the action
       inside the container defined in Dockerfile."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch24-progression-1
     type: multiple_choice
     difficulty: application
@@ -225,8 +284,10 @@ quiz:
     - The action needs a matrix
     - The action needs a release
     correct: Docker container actions require a Linux runner
+    hint: "Compare each option against 'Language-Agnostic Power with Docker Actions' and eliminate contradictions."
     explanation: GitHub Actions Docker container actions execute on Linux runners.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch24-progression-2
     type: multiple_choice
     difficulty: application
@@ -237,8 +298,10 @@ quiz:
     - By the release notes generator
     - From the repository Dockerfile when the action runs
     correct: From the repository Dockerfile when the action runs
+    hint: "Compare each option against 'Language-Agnostic Power with Docker Actions' and eliminate contradictions."
     explanation: The runner builds the action's Dockerfile for its container execution.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch24-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -250,9 +313,11 @@ quiz:
     - That the input is declared and explicitly passed or read through the documented input mechanism
     - Only the workflow timeout
     correct: That the input is declared and explicitly passed or read through the documented input mechanism
+    hint: "Compare each option against 'Language-Agnostic Power with Docker Actions' and eliminate contradictions."
     explanation: Docker action inputs need an explicit handoff; a declaration alone does not prove the container receives
       the value as expected.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch24-progression-4
     type: multiple_choice
@@ -264,6 +329,8 @@ quiz:
     - Only in a temporary image layer outside mounted paths
     - In a release note
     correct: In the mounted workspace path available to the action
+    hint: "Compare each option against 'Language-Agnostic Power with Docker Actions' and eliminate contradictions."
     explanation: Later steps can access files kept in the shared mounted workspace.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

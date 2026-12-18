@@ -4,6 +4,17 @@ chapter:
   description: "Spin up background databases and cache servers (Postgres, Redis, MongoDB),
     configure healthchecks, network ports, and credentials."
 
+  objectives:
+    - "Explain What are Service Containers?."
+    - "Explain Service Configuration & Credentials."
+    - "Explain Health Checks & Startup Readiness."
+  prerequisites:
+    - "Chapter 8: Containerized Jobs & Docker Steps"
+chapter_summary:
+  - "Service containers run background services like PostgreSQL, Redis, or MySQL"
+  - "Specify the container image and required configuration environment variables"
+  - "Services boot asynchronously and may not be ready when step 1 begins"
+
 recall:
   takeaways:
     - "Service containers run background services such as PostgreSQL, Redis, or MySQL for a job."
@@ -12,6 +23,9 @@ recall:
   traps:
     - "A service container is not guaranteed ready when the first step starts."
     - "Ports must be mapped explicitly to be reachable on localhost from hosted runners."
+  explain:
+    - prompt: "Explain the key ideas of Chapter 9: Service Containers: Databases in CI in your own words."
+      model_answer: "\u2022 Service containers run background services like PostgreSQL, Redis, or MySQL\n\u2022 Specify the container image and required configuration environment variables\n\u2022 Services boot asynchronously and may not be ready when step 1 begins"
   questions:
     - id: ch09-service-ready
       type: true_false
@@ -240,9 +254,11 @@ quiz:
     - "Via 0.0.0.0:80"
     - "Via host.docker.internal"
     correct: "Via localhost:<mapped_port>"
+    hint: "Compare each option against 'What are Service Containers?' and eliminate contradictions."
     explanation: "On host runners, service containers publish their mapped ports to
       the runner's localhost."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch09-q02"
@@ -250,8 +266,10 @@ quiz:
     question: "GitHub Actions steps start immediately without waiting for service
       health checks to report healthy."
     correct: false
+    hint: "Look for a condition in 'What are Service Containers?' that would make the statement false."
     explanation: "When a service health check is configured, the runner waits for a healthy result before job steps begin. This does not automatically verify application migrations or schema."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch09-q03"
@@ -264,9 +282,11 @@ quiz:
     - "--check-status"
     - "--ping-interval"
     correct: "--health-cmd"
+    hint: "Compare each option against 'What are Service Containers?' and eliminate contradictions."
     explanation: "Docker's --health-cmd flag defines the shell command tested periodically
       by the daemon."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-services-keyword
     difficulty: application
     type: fill_yaml
@@ -275,9 +295,11 @@ quiz:
     yaml_template: "jobs:\n  test:\n    runs-on: ubuntu-latest\n    __________:\n\
       \      postgres:\n        image: postgres:15\n"
     expected: services
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: The 'services:' mapping defines sidecar containers like 
       databases or cache servers.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch09-progression-1
     type: multiple_choice
     difficulty: application
@@ -288,8 +310,10 @@ quiz:
     - github.com
     - postgres
     correct: postgres
+    hint: "Compare each option against 'What are Service Containers?' and eliminate contradictions."
     explanation: Containers in the same job network reach a service by its service label.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch09-progression-2
     type: multiple_choice
     difficulty: application
@@ -301,8 +325,10 @@ quiz:
     - Publish a service port to the host
     - 'Set container: postgres on the job'
     correct: Publish a service port to the host
+    hint: "Compare each option against 'What are Service Containers?' and eliminate contradictions."
     explanation: Host-runner jobs reach service containers through mapped localhost ports.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch09-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -314,8 +340,10 @@ quiz:
     - Increase only the health-check retry count
     - Remove the database service
     correct: Run the schema migration before integration tests
+    hint: "Compare each option against 'What are Service Containers?' and eliminate contradictions."
     explanation: A healthy database process does not imply the application schema is ready.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch09-progression-4
     type: multiple_choice
@@ -328,6 +356,8 @@ quiz:
     - Delete the health check
     - 'Set fail-fast: false'
     correct: Add a service ports mapping for 5432
+    hint: "Compare each option against 'What are Service Containers?' and eliminate contradictions."
     explanation: A host job needs a published service port; service-label DNS applies when the job runs in a container.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

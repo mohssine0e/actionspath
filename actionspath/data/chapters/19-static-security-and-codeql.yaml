@@ -4,6 +4,51 @@ chapter:
   description: "Automate Static Application Security Testing (SAST) using GitHub CodeQL,
     scan for vulnerabilities, and upload SARIF reports."
 
+  objectives:
+    - "Explain What is CodeQL? Treating Code as Data."
+    - "Explain The CodeQL Workflow Sequence."
+    - "Explain Query Suites and SARIF Reports."
+  prerequisites:
+    - "Chapter 18: Keyless Cloud Authentication (OIDC)"
+chapter_summary:
+  - "CodeQL models source code as a database to find semantic vulnerabilities"
+  - "For Python, initialize CodeQL and analyze; choose an appropriate build mode for compiled languages"
+  - "Use 'queries: security-extended' for deeper vulnerability detection"
+
+recall:
+  takeaways:
+    - "CodeQL models source code as a database to find semantic vulnerabilities"
+    - "For Python, initialize CodeQL and analyze; choose an appropriate build mode for compiled languages"
+    - "Use 'queries: security-extended' for deeper vulnerability detection"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 19: Static Security Analysis & CodeQL in your own words."
+      model_answer: "\u2022 CodeQL models source code as a database to find semantic vulnerabilities\n\u2022 For Python, initialize CodeQL and analyze; choose an appropriate build mode for compiled languages\n\u2022 Use 'queries: security-extended' for deeper vulnerability detection"
+  questions:
+    - id: ch19-recall-1
+      type: multiple_choice
+      question: Which token permission is strictly required to upload CodeQL SARIF scan results to GitHub?
+      explanation: 'The GitHub code scanning API requires ''security-events: write'' to record alerts in the repository Security tab.'
+      options:
+      - 'security-events: write'
+      - 'contents: write'
+      - 'vulnerabilities: write'
+      - 'issues: write'
+      correct: 0
+    - id: ch19-recall-2
+      type: true_false
+      question: Every CodeQL scan of a compiled language requires an autobuild or manual build step.
+      explanation: CodeQL supports a no-build mode for some compiled languages. Choose a build mode supported by the language and project; Python does not need autobuild.
+      correct: false
+    - id: ch19-recall-3
+      type: multiple_choice
+      question: What is SARIF in the context of CI/CD security scanning?
+      explanation: Static Analysis Results Interchange Format (SARIF) is the OASIS standard format used across security scanners.
+      options:
+      - An open JSON standard format for sharing static analysis results
+      - A proprietary GitHub file compression format
+      - A programming language used by CodeQL
+      - An encryption protocol for secrets
+      correct: 0
 concepts:
 - title: "What is CodeQL? Treating Code as Data"
   content: |
@@ -157,6 +202,9 @@ scenarios:
     - path: permissions.security-events
       equals: write
       message: 'CodeQL analysis requires permissions: security-events: write.'
+  debrief:
+    cause: "The CodeQL analysis job fails with `403 Forbidden` when attempting to upload the SARIF results file."
+    fix: "Add 'security-events: write' under 'permissions:'."
   points: 25
 
 - id: "fix-codeql-step-sequence"
@@ -190,6 +238,9 @@ scenarios:
         before: github/codeql-action/init
         after: github/codeql-action/analyze
       message: CodeQL init must run before analyze.
+  debrief:
+    cause: "A developer placed `github/codeql-action/analyze@v3` before `github/codeql-action/init@v3`, causing the runner to fail because no database exists yet!"
+    fix: "Move the 'init@v3' step above the 'analyze@v3' step."
   points: 25
 
 quiz:
@@ -205,9 +256,11 @@ quiz:
     - "vulnerabilities: write"
     - "issues: write"
     correct: "security-events: write"
+    hint: "Compare each option against 'What is CodeQL? Treating Code as Data' and eliminate contradictions."
     explanation: "The GitHub code scanning API requires 'security-events: write' to
       record alerts in the repository Security tab."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch19-q02"
@@ -215,8 +268,10 @@ quiz:
     question: "Every CodeQL scan of a compiled language requires an autobuild or manual
       build step."
     correct: false
+    hint: "Look for a condition in 'What is CodeQL? Treating Code as Data' that would make the statement false."
     explanation: "CodeQL supports a no-build mode for some compiled languages. Choose a build mode supported by the language and project; Python does not need autobuild."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch19-q03"
@@ -228,9 +283,11 @@ quiz:
     - "A programming language used by CodeQL"
     - "An encryption protocol for secrets"
     correct: "An open JSON standard format for sharing static analysis results"
+    hint: "Compare each option against 'What is CodeQL? Treating Code as Data' and eliminate contradictions."
     explanation: "Static Analysis Results Interchange Format (SARIF) is the OASIS
       standard format used across security scanners."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-security-events-perm
     difficulty: application
     type: fill_yaml
@@ -238,9 +295,11 @@ quiz:
       security alerts to GitHub Security tab?
     yaml_template: "permissions:\n  __________: write\n"
     expected: security-events
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'security-events: write' allows CodeQL actions to post SARIF vulnerability
       reports to GitHub Code Scanning."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch19-progression-1
     type: multiple_choice
     difficulty: application
@@ -251,8 +310,10 @@ quiz:
     - 'packages: write'
     - 'issues: write'
     correct: 'security-events: write'
+    hint: "Compare each option against 'What is CodeQL? Treating Code as Data' and eliminate contradictions."
     explanation: Uploading security findings requires the security-events write permission.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch19-progression-2
     type: multiple_choice
     difficulty: application
@@ -263,8 +324,10 @@ quiz:
     - The matrix fail-fast value
     - The service port
     correct: Whether the project needs an explicit build step for the selected analysis mode
+    hint: "Compare each option against 'What is CodeQL? Treating Code as Data' and eliminate contradictions."
     explanation: Some analysis setups need a successful build to observe compiled code accurately.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch19-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -276,8 +339,10 @@ quiz:
     - Only rename the scan job
     - Make publish depend on the required security scan job
     correct: Make publish depend on the required security scan job
+    hint: "Compare each option against 'What is CodeQL? Treating Code as Data' and eliminate contradictions."
     explanation: A job-level dependency makes publish wait for a successful required scan.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch19-progression-4
     type: multiple_choice
@@ -289,6 +354,8 @@ quiz:
     - That the scan includes the shared code and any affected build context
     - That the release has notes
     correct: That the scan includes the shared code and any affected build context
+    hint: "Compare each option against 'What is CodeQL? Treating Code as Data' and eliminate contradictions."
     explanation: Security coverage should include code that affects the built target, including shared libraries.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

@@ -4,6 +4,17 @@ chapter:
   description: "Accelerate pipeline speeds with actions/cache, dependency key hashing,
     restore-keys fallback, and cache scoping rules."
 
+  objectives:
+    - "Explain Why Cache? The Tool Shed Analogy."
+    - "Explain Cache Keys & `hashFiles()`."
+    - "Explain Built-In Setup Action Caching."
+  prerequisites:
+    - "Chapter 9: Service Containers: Databases in CI"
+chapter_summary:
+  - "Caching stores dependencies and build outputs across workflow runs"
+  - "hashFiles('path/to/lockfile') hashes matched files; if none match, it returns an empty string"
+  - "setup-node, setup-python, and setup-go provide built-in cache: flags"
+
 recall:
   takeaways:
     - "Caching stores dependency and build files across workflow runs to reduce repeated work."
@@ -13,6 +24,9 @@ recall:
   traps:
     - "A cache key that ignores runner.os can restore incompatible binaries on another OS."
     - "Pull requests can restore caches from their base branch; branch scope matters."
+  explain:
+    - prompt: "Explain the key ideas of Chapter 10: Runner Cache & Optimization in your own words."
+      model_answer: "\u2022 Caching stores dependencies and build outputs across workflow runs\n\u2022 hashFiles('path/to/lockfile') hashes matched files; if none match, it returns an empty string\n\u2022 setup-node, setup-python, and setup-go provide built-in cache: flags"
   questions:
     - id: ch10-hashfiles-empty
       type: multiple_choice
@@ -238,9 +252,11 @@ quiz:
     - "md5()"
     - "checkFiles()"
     correct: "hashFiles()"
+    hint: "Compare each option against 'Why Cache? The Tool Shed Analogy' and eliminate contradictions."
     explanation: "hashFiles() is the built-in Actions expression function that takes
       glob patterns and returns a SHA-256 hash."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch10-q02"
@@ -248,9 +264,11 @@ quiz:
     question: "Feature branches have access to caches generated on the default (main)
       branch."
     correct: true
+    hint: "Look for a condition in 'Why Cache? The Tool Shed Analogy' that would make the statement false."
     explanation: "GitHub Actions cache scoping permits any branch to read caches created
       on the default branch."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch10-q03"
@@ -264,8 +282,10 @@ quiz:
     - "Specifies alternate download mirrors"
     correct: "Provides prefix fallback keys to restore partial caches when the exact
       key misses"
+    hint: "Compare each option against 'Why Cache? The Tool Shed Analogy' and eliminate contradictions."
     explanation: "restore-keys provides ordered fallback prefixes. A restored older cache may help the package manager, but it does not replace checking or installing dependencies for the current lockfile."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-hashfiles
     difficulty: application
     type: fill_yaml
@@ -274,9 +294,11 @@ quiz:
     yaml_template: "key: npm-${{ runner.os }}-${{ __________('**/package-lock.json')
       }}\n"
     expected: hashFiles
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: The hashFiles() function calculates a SHA-256 hash of matched 
       files to invalidate caches when dependencies change.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch10-progression-1
     type: multiple_choice
     difficulty: application
@@ -287,8 +309,10 @@ quiz:
     - The old dependency cache can be reused under an unchanged key
     - The job automatically fails
     correct: The old dependency cache can be reused under an unchanged key
+    hint: "Compare each option against 'Why Cache? The Tool Shed Analogy' and eliminate contradictions."
     explanation: Include a lockfile hash so dependency changes change the primary key.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch10-progression-2
     type: multiple_choice
     difficulty: application
@@ -299,8 +323,10 @@ quiz:
     - Trust the old cached tree without checking
     - Skip all installation
     correct: Resolve packages against the current lockfile
+    hint: "Compare each option against 'Why Cache? The Tool Shed Analogy' and eliminate contradictions."
     explanation: A restored prefix cache may be stale or incomplete; the package manager must honor the current lockfile.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch10-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -312,8 +338,10 @@ quiz:
     - Disable tests after a cache hit
     - Switch from a cache to a release
     correct: Include runner.os in the cache key
+    hint: "Compare each option against 'Why Cache? The Tool Shed Analogy' and eliminate contradictions."
     explanation: OS-specific native output should not be restored across operating systems.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch10-progression-4
     type: multiple_choice
@@ -326,6 +354,8 @@ quiz:
     - Skip the install step
     - Remove or narrow that cache after measuring representative runs
     correct: Remove or narrow that cache after measuring representative runs
+    hint: "Compare each option against 'Why Cache? The Tool Shed Analogy' and eliminate contradictions."
     explanation: Caching is an optimization to measure; restore and save overhead can outweigh the work saved.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

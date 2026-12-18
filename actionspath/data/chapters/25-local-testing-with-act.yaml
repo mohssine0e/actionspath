@@ -4,6 +4,51 @@ chapter:
   description: "Test and debug GitHub Actions workflows locally on your laptop without
     pushing git commits using nektos/act, runner images, and secret mocking."
 
+  objectives:
+    - "Explain The Agony of 'git commit -m \"fix ci 4\"'."
+    - "Explain Targeting Events, Jobs & Dry Runs."
+    - "Explain Mocking Secrets and Event Payloads."
+  prerequisites:
+    - "Chapter 24: Custom Docker Container Actions"
+chapter_summary:
+  - "act executes GitHub Actions workflows locally using Docker"
+  - "Run specific jobs with 'act -j <job_name>'"
+  - "Pass synthetic test values via 'act -s KEY=val' or '--secret-file .secrets'"
+
+recall:
+  takeaways:
+    - "act executes GitHub Actions workflows locally using Docker"
+    - "Run specific jobs with 'act -j <job_name>'"
+    - "Pass synthetic test values via 'act -s KEY=val' or '--secret-file .secrets'"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 25: Local Workflow Testing with act in your own words."
+      model_answer: "\u2022 act executes GitHub Actions workflows locally using Docker\n\u2022 Run specific jobs with 'act -j <job_name>'\n\u2022 Pass synthetic test values via 'act -s KEY=val' or '--secret-file .secrets'"
+  questions:
+    - id: ch25-recall-1
+      type: multiple_choice
+      question: What underlying technology does 'act' use to execute GitHub Actions workflows on your local laptop?
+      explanation: act downloads runner container images and executes workflow steps inside local Docker containers.
+      options:
+      - Docker containers mimicking GitHub runner environments
+      - QEMU virtual machines
+      - VirtualBox
+      - Direct host bash execution only
+      correct: 0
+    - id: ch25-recall-2
+      type: true_false
+      question: The 'act -j <job_id>' flag allows you to test a single specific job without running the whole workflow.
+      explanation: act -j filters execution to only run the designated job and its declared dependencies.
+      correct: true
+    - id: ch25-recall-3
+      type: multiple_choice
+      question: Which file should be added to .gitignore when using act to prevent leaking local development secrets?
+      explanation: Local secret files (.secrets) passed via --secret-file must be excluded in .gitignore to avoid committing credentials.
+      options:
+      - .secrets
+      - action.yml
+      - .github/workflows
+      - Dockerfile
+      correct: 0
 concepts:
 - title: "The Agony of 'git commit -m \"fix ci 4\"'"
   content: |
@@ -133,6 +178,9 @@ scenarios:
     - path: jobs.verify.runs-on
       equals: ubuntu-latest
       message: Workflows for local act execution must target ubuntu runners.
+  debrief:
+    cause: "A workflow step failed in local `act` testing because it used a non-existent runner alias `runs-on: linux`."
+    fix: "'runs-on: linux' to 'runs-on: ubuntu-latest'."
   points: 25
 
 - id: "mock-environment-secrets"
@@ -164,6 +212,9 @@ scenarios:
     - path: jobs.auth-test.steps.0.env.CI_TOKEN
       contains: secrets.CI_TOKEN
       message: Map CI_TOKEN from secrets into the verification step environment.
+  debrief:
+    cause: "The step expects an environment variable `CI_TOKEN: ${{ secrets.CI_TOKEN }}`."
+    fix: "Map 'CI_TOKEN: ${{ secrets.CI_TOKEN }}'."
   points: 25
 
 quiz:
@@ -179,9 +230,11 @@ quiz:
     - "VirtualBox"
     - "Direct host bash execution only"
     correct: "Docker containers mimicking GitHub runner environments"
+    hint: "Compare each option against 'The Agony of 'git commit -m \"fix ci 4\"'' and eliminate contradictions."
     explanation: "act downloads runner container images and executes workflow steps
       inside local Docker containers."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch25-q02"
@@ -189,9 +242,11 @@ quiz:
     question: "The 'act -j <job_id>' flag allows you to test a single specific job
       without running the whole workflow."
     correct: true
+    hint: "Look for a condition in 'The Agony of 'git commit -m \"fix ci 4\"'' that would make the statement false."
     explanation: "act -j filters execution to only run the designated job and its
       declared dependencies."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch25-q03"
@@ -204,18 +259,22 @@ quiz:
     - ".github/workflows"
     - "Dockerfile"
     correct: ".secrets"
+    hint: "Compare each option against 'The Agony of 'git commit -m \"fix ci 4\"'' and eliminate contradictions."
     explanation: "Local secret files (.secrets) passed via --secret-file must be excluded
       in .gitignore to avoid committing credentials."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-act-secret-file
     difficulty: application
     type: fill_yaml
     question: Which local file name fills the blank so act reads simulated secrets through --secret-file?
     yaml_template: "$ act --secret-file __________\n"
     expected: .secrets
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'--secret-file .secrets' instructs act to inject local dummy credentials
       without committing secrets to git."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch25-progression-1
     type: multiple_choice
     difficulty: application
@@ -227,9 +286,11 @@ quiz:
     - That every runner image is identical
     - Only that the simulated local route passed, not GitHub's hosted permission behavior
     correct: Only that the simulated local route passed, not GitHub's hosted permission behavior
+    hint: "Compare each option against 'The Agony of 'git commit -m \"fix ci 4\"'' and eliminate contradictions."
     explanation: Local simulation is useful for quick feedback but does not reproduce every hosted API, permission
       and environment behavior.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch25-progression-2
     type: multiple_choice
     difficulty: application
@@ -240,8 +301,10 @@ quiz:
     - Use a local secret file or secret option kept out of version control
     - Commit the production secret to the workflow
     correct: Use a local secret file or secret option kept out of version control
+    hint: "Compare each option against 'The Agony of 'git commit -m \"fix ci 4\"'' and eliminate contradictions."
     explanation: Local test secrets should be supplied separately and never committed.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch25-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -253,8 +316,10 @@ quiz:
     - Assume the hosted failure is impossible
     - Delete the test
     correct: Run the job on GitHub and compare runner, event and API differences
+    hint: "Compare each option against 'The Agony of 'git commit -m \"fix ci 4\"'' and eliminate contradictions."
     explanation: The local image and simulated event can differ from hosted execution.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch25-progression-4
     type: multiple_choice
@@ -267,6 +332,8 @@ quiz:
     - Remove all needs dependencies
     - Change the workflow trigger to schedule
     correct: Select the job with -j and provide a representative event
+    hint: "Compare each option against 'The Agony of 'git commit -m \"fix ci 4\"'' and eliminate contradictions."
     explanation: Targeted local runs speed iteration, but the final workflow still needs hosted verification.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

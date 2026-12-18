@@ -4,6 +4,51 @@ chapter:
   description: "Optimize monorepo CI pipelines by running tests and deployments only
     when specific directories change using paths, paths-ignore, and dorny/paths-filter."
 
+  objectives:
+    - "Explain The Monorepo Challenge."
+    - "Explain Job-Level Filtering with `dorny/paths-filter`."
+    - "Explain The Required Status Checks Trap."
+  prerequisites:
+    - "Chapter 13: Publishing Packages & Container Registries"
+chapter_summary:
+  - "Path filters prevent workflows from running when unrelated files change"
+  - "dorny/paths-filter detects directory changes and exports boolean step outputs"
+  - "Skipped path checks can cause required branch protection checks to hang"
+
+recall:
+  takeaways:
+    - "Path filters prevent workflows from running when unrelated files change"
+    - "dorny/paths-filter detects directory changes and exports boolean step outputs"
+    - "Skipped path checks can cause required branch protection checks to hang"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 14: Monorepos & Path Filtering in your own words."
+      model_answer: "\u2022 Path filters prevent workflows from running when unrelated files change\n\u2022 dorny/paths-filter detects directory changes and exports boolean step outputs\n\u2022 Skipped path checks can cause required branch protection checks to hang"
+  questions:
+    - id: ch14-recall-1
+      type: multiple_choice
+      question: What happens if all changed files in a commit match a workflow's 'paths-ignore:' pattern?
+      explanation: If every modified file is covered by paths-ignore, GitHub does not trigger the workflow.
+      options:
+      - The entire workflow run is skipped
+      - The workflow runs but with all steps skipped
+      - The workflow runs only on ubuntu-latest
+      - An error is posted to the pull request
+      correct: 0
+    - id: ch14-recall-2
+      type: true_false
+      question: Trigger-level 'paths:' filters allow individual jobs inside a single workflow file to run conditionally.
+      explanation: Trigger-level paths control the entire workflow. For individual job conditionals, use tools like dorny/paths-filter.
+      correct: false
+    - id: ch14-recall-3
+      type: multiple_choice
+      question: How do you prevent skipped path checks from deadlocking required branch protection rules?
+      explanation: A job inside a workflow skipped by trigger-level paths cannot run. Keep the required workflow eligible, use job-level conditions for optional tests, and make a gate job check the results.
+      options:
+      - Run the required workflow on every PR, conditionally skip unrelated jobs, and require a final gate job
+      - Disable branch protection
+      - 'Set fail-fast: false'
+      - Force all developers to push dummy commits
+      correct: 0
 concepts:
 - title: "The Monorepo Challenge"
   content: |
@@ -179,6 +224,9 @@ scenarios:
     - path: on.push.paths-ignore
       contains: ["docs/**", "**.md"]
       message: Ignore documentation and Markdown file paths.
+  debrief:
+    cause: "The test workflow currently runs whenever documentation files are edited."
+    fix: "List '- \"docs/**\"' and '- \"**.md\"'."
   points: 25
 
 - id: "add-conditional-job-filter"
@@ -220,6 +268,9 @@ scenarios:
     - path: jobs.api-tests.needs
       equals: changes
       message: Wait for the changes job before evaluating its output.
+  debrief:
+    cause: "The `api-tests` job is running unconditionally even when API code was unchanged."
+    fix: "Add 'if: needs.changes.outputs.api == \\'true\\''."
   points: 25
 
 quiz:
@@ -235,9 +286,11 @@ quiz:
     - "The workflow runs only on ubuntu-latest"
     - "An error is posted to the pull request"
     correct: "The entire workflow run is skipped"
+    hint: "Compare each option against 'The Monorepo Challenge' and eliminate contradictions."
     explanation: "If every modified file is covered by paths-ignore, GitHub does not
       trigger the workflow."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch14-q02"
@@ -245,9 +298,11 @@ quiz:
     question: "Trigger-level 'paths:' filters allow individual jobs inside a single
       workflow file to run conditionally."
     correct: false
+    hint: "Look for a condition in 'The Monorepo Challenge' that would make the statement false."
     explanation: "Trigger-level paths control the entire workflow. For individual
       job conditionals, use tools like dorny/paths-filter."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch14-q03"
@@ -260,8 +315,10 @@ quiz:
     - "Set fail-fast: false"
     - "Force all developers to push dummy commits"
     correct: "Run the required workflow on every PR, conditionally skip unrelated jobs, and require a final gate job"
+    hint: "Compare each option against 'The Monorepo Challenge' and eliminate contradictions."
     explanation: "A job inside a workflow skipped by trigger-level paths cannot run. Keep the required workflow eligible, use job-level conditions for optional tests, and make a gate job check the results."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-paths-filter
     difficulty: application
     type: fill_yaml
@@ -269,8 +326,10 @@ quiz:
       inside 'frontend/' change.
     yaml_template: "on:\n  push:\n    __________:\n      - 'frontend/**'\n"
     expected: paths
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'paths:' filters the entire workflow run to matching changes. It does not select individual jobs within the workflow."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch14-progression-1
     type: multiple_choice
     difficulty: application
@@ -282,8 +341,10 @@ quiz:
     - Keep a required workflow running and gate expensive jobs inside it
     - Add more paths-ignore patterns
     correct: Keep a required workflow running and gate expensive jobs inside it
+    hint: "Compare each option against 'The Monorepo Challenge' and eliminate contradictions."
     explanation: A skipped workflow can leave a required check pending; an always-triggered gate can report a result.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch14-progression-2
     type: multiple_choice
     difficulty: application
@@ -295,8 +356,10 @@ quiz:
     - jobs.api.paths matching api/**
     - 'runs-on: api/**'
     correct: on.push.paths matching api/**
+    hint: "Compare each option against 'The Monorepo Challenge' and eliminate contradictions."
     explanation: Path filters belong to the trigger, not an individual job.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch14-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -308,8 +371,10 @@ quiz:
     - A longer timeout
     - A different runner label
     correct: The shared library path as well as api/**
+    hint: "Compare each option against 'The Monorepo Challenge' and eliminate contradictions."
     explanation: A workflow must trigger for every path that can affect its target service.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch14-progression-4
     type: multiple_choice
@@ -321,6 +386,8 @@ quiz:
     - Only if both paths are in the filter
     - Yes, because at least one changed path matches
     correct: Yes, because at least one changed path matches
+    hint: "Compare each option against 'The Monorepo Challenge' and eliminate contradictions."
     explanation: A matching changed file is enough for a positive paths filter.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

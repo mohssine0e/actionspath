@@ -9,6 +9,11 @@ chapter:
     - "Predict which jobs succeed, fail, or skip after a prerequisite fails."
     - "Repair invalid or missing `needs` relationships in a workflow."
 
+chapter_summary:
+  - "Jobs run in parallel by default to maximize speed"
+  - "The 'needs' keyword creates job execution dependencies"
+  - "The 'if' keyword evaluates boolean conditions before running a job or step"
+
 recall:
   takeaways:
     - "The needs keyword makes a job wait for one or more other jobs."
@@ -18,6 +23,9 @@ recall:
   traps:
     - "A typo in a needs value points to a job that does not exist."
     - "Circular needs references are rejected before any job runs."
+  explain:
+    - prompt: "Explain the key ideas of Chapter 2: Job Dependencies & Execution Flow in your own words."
+      model_answer: "\u2022 Jobs run in parallel by default to maximize speed\n\u2022 The 'needs' keyword creates job execution dependencies\n\u2022 The 'if' keyword evaluates boolean conditions before running a job or step"
   questions:
     - id: ch02-needs-keyword
       type: multiple_choice
@@ -258,6 +266,7 @@ quiz:
     correct: "needs"
     explanation: "The needs field names jobs that must finish before this job can run."
     points: 10
+    retry_hint: "Look for the job key that names another job ID."
 
   - type: "true_false"
     id: "ch02-q02"
@@ -268,6 +277,7 @@ quiz:
     correct: true
     explanation: "needs accepts a list when a job waits for more than one earlier job."
     points: 10
+    retry_hint: "The dependency key can hold one job ID or several."
 
   - type: "multiple_choice"
     id: "ch02-q03"
@@ -283,6 +293,7 @@ quiz:
     correct: "if: failure()"
     explanation: "failure() is true when an earlier required step or job has failed."
     points: 10
+    retry_hint: "The condition should inspect a failed upstream result."
 
   - type: "fill_yaml"
     id: "ch02-q04"
@@ -300,6 +311,7 @@ quiz:
     explanation: "The 'needs:' directive specifies upstream prerequisite jobs that
       must succeed before this job can run."
     points: 10
+    retry_hint: "The missing key names the job that must finish first."
     review_transfer:
       workflow: |
         jobs:
@@ -344,6 +356,7 @@ quiz:
       prerequisite package did not succeed. lint is independent and succeeds.
       This is a simplified dependency model, not a GitHub-hosted run.
     points: 10
+    retry_hint: "Follow `needs` from build; lint has no dependency on build."
 
   - type: predict_execution
     id: ch02-predict-independent-branch
@@ -373,6 +386,7 @@ quiz:
       unit and integration, so it is skipped, and publish is skipped too.
       This simplified model does not execute a GitHub workflow.
     points: 10
+    retry_hint: "Trace both branches after compile. Only bundle needs the failed unit job."
 
   - type: multiple_choice
     id: ch02-choose-minimal-edge
@@ -391,6 +405,7 @@ quiz:
       deploy must name both test and scan in its needs list. YAML order does
       not create a dependency, and depending on only test leaves scan ungated.
     points: 10
+    retry_hint: "The deploy job must name every prerequisite that gates it."
 
   - type: predict_execution
     id: ch02-predict-two-failures
@@ -424,6 +439,7 @@ quiz:
       failed. release needs both and is skipped. build, unit, docs and archive
       succeed. This is a simplified unconditional dependency model.
     points: 10
+    retry_hint: "Mark the two failures first, then follow only their descendants."
 
   - type: multiple_choice
     id: ch02-recover-dependent-notification
@@ -443,6 +459,7 @@ quiz:
       lets it run after a failed dependency. The prediction exercises above
       deliberately model only unconditional jobs, so this is a transfer case.
     points: 10
+    retry_hint: "One part sets order; a separate condition overrides skip-after-failure."
 
   - type: predict_execution
     id: ch02-predict-release-path
@@ -476,3 +493,4 @@ quiz:
       fails; release is skipped because it needs security, and announce is
       skipped because it needs release. This is simulated, not a hosted run.
     points: 10
+    retry_hint: "A failure reaches only jobs whose needs chain includes security."

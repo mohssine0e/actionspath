@@ -4,6 +4,51 @@ chapter:
   description: "Author high-performance custom GitHub Actions using Node.js, the @actions/core
     and @actions/github SDKs, and bundle with ncc."
 
+  objectives:
+    - "Explain Why JavaScript Actions?."
+    - "Explain The Actions Toolkit: `@actions/core` & `@actions/github`."
+    - "Explain Bundling Standalone Artifacts with `@vercel/ncc`."
+  prerequisites:
+    - "Chapter 22: Composite Actions: Packaging Multi-Step Tasks"
+chapter_summary:
+  - "JavaScript actions execute directly in the runner's embedded Node.js engine"
+  - "Use @actions/core for inputs, outputs, logging, and failure status"
+  - "A committed bundle avoids a separate runtime npm install step"
+
+recall:
+  takeaways:
+    - "JavaScript actions execute directly in the runner's embedded Node.js engine"
+    - "Use @actions/core for inputs, outputs, logging, and failure status"
+    - "A committed bundle avoids a separate runtime npm install step"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 23: Custom JavaScript & TypeScript Actions in your own words."
+      model_answer: "\u2022 JavaScript actions execute directly in the runner's embedded Node.js engine\n\u2022 Use @actions/core for inputs, outputs, logging, and failure status\n\u2022 A committed bundle avoids a separate runtime npm install step"
+  questions:
+    - id: ch23-recall-1
+      type: multiple_choice
+      question: Which `runs.using` value selects Node.js 24 for a JavaScript action?
+      explanation: GitHub's action metadata accepts node24 for Node.js 24 actions. node20 remains a supported choice for Node.js 20 actions.
+      options:
+      - node24
+      - node20
+      - node14
+      - node12
+      correct: 0
+    - id: ch23-recall-2
+      type: true_false
+      question: JavaScript actions can run natively on Linux, macOS, and Windows runners without Docker.
+      explanation: Node.js is pre-installed on all official hosted runners, allowing JavaScript actions to run natively across all operating systems.
+      correct: true
+    - id: ch23-recall-3
+      type: multiple_choice
+      question: What tool compiles TypeScript and all node_modules into a single standalone dist/index.js?
+      explanation: Vercel's ncc is the standard compiler for packaging GitHub Actions into single standalone files.
+      options:
+      - '@vercel/ncc'
+      - Webpack only
+      - npm bundle
+      - actionlint
+      correct: 0
 concepts:
 - title: "Why JavaScript Actions?"
   content: |
@@ -134,6 +179,9 @@ scenarios:
     - path: runs.using
       equals: node24
       message: 'action.yml must use runs.using: node24.'
+  debrief:
+    cause: "The custom action in `action.yml` specifies deprecated `using: 'node16'`, which triggers runner deprecation warnings."
+    fix: "'using: node16' to 'using: node24'."
   points: 25
 
 - id: "add-core-set-failed-handling"
@@ -171,6 +219,9 @@ scenarios:
       - "core.setFailed(error.message)"
       not_contains:
       - "console.error(error.message)"
+  debrief:
+    cause: "A JavaScript action catches errors but only logs them, so its step can appear green."
+    fix: "Core.setFailed(error.message) inside the catch block."
   points: 25
 
 quiz:
@@ -185,8 +236,10 @@ quiz:
     - "node14"
     - "node12"
     correct: "node24"
+    hint: "Compare each option against 'Why JavaScript Actions?' and eliminate contradictions."
     explanation: "GitHub's action metadata accepts node24 for Node.js 24 actions. node20 remains a supported choice for Node.js 20 actions."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch23-q02"
@@ -194,9 +247,11 @@ quiz:
     question: "JavaScript actions can run natively on Linux, macOS, and Windows runners
       without Docker."
     correct: true
+    hint: "Look for a condition in 'Why JavaScript Actions?' that would make the statement false."
     explanation: "Node.js is pre-installed on all official hosted runners, allowing
       JavaScript actions to run natively across all operating systems."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch23-q03"
@@ -209,18 +264,22 @@ quiz:
     - "npm bundle"
     - "actionlint"
     correct: "@vercel/ncc"
+    hint: "Compare each option against 'Why JavaScript Actions?' and eliminate contradictions."
     explanation: "Vercel's ncc is the standard compiler for packaging GitHub Actions
       into single standalone files."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-node-runtime
     difficulty: application
     type: fill_yaml
     question: What `runs.using` value selects Node.js 24 for a JavaScript action?
     yaml_template: "runs:\n  using: __________\n  main: 'dist/index.js'\n"
     expected: node24
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'using: node24' executes the compiled JavaScript action with the
       Node.js 24 action runtime."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch23-progression-1
     type: multiple_choice
     difficulty: application
@@ -232,8 +291,10 @@ quiz:
     - The runner compiles TypeScript automatically
     - The action becomes a Docker action
     correct: The runner cannot load the declared built entrypoint
+    hint: "Compare each option against 'Why JavaScript Actions?' and eliminate contradictions."
     explanation: The action metadata points to a file that must exist in the distributed action.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch23-progression-2
     type: multiple_choice
     difficulty: application
@@ -244,8 +305,10 @@ quiz:
     - From a hardcoded token
     - From the runner label
     correct: Through the action input API or declared INPUT_* environment
+    hint: "Compare each option against 'Why JavaScript Actions?' and eliminate contradictions."
     explanation: Declared inputs form the action's public contract; the caller supplies the sensitive value.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch23-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -257,8 +320,10 @@ quiz:
     - Change only the README title
     - Remove the dependency or document and test a narrower supported platform set
     correct: Remove the dependency or document and test a narrower supported platform set
+    hint: "Compare each option against 'Why JavaScript Actions?' and eliminate contradictions."
     explanation: Node action portability also depends on its external dependencies and commands.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch23-progression-4
     type: multiple_choice
@@ -271,6 +336,8 @@ quiz:
     - Set the action failure or exit nonzero with a useful message
     - Only print an error and exit zero
     correct: Set the action failure or exit nonzero with a useful message
+    hint: "Compare each option against 'Why JavaScript Actions?' and eliminate contradictions."
     explanation: The runner judges action success from its exit/failure status, not an error-looking log line alone.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true

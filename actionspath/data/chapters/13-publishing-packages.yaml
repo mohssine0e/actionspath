@@ -4,6 +4,51 @@ chapter:
   description: "Publish packages to npm, PyPI, and push multi-arch Docker container
     images to GitHub Container Registry (ghcr.io) with provenance."
 
+  objectives:
+    - "Explain Package Registries vs Raw Binaries."
+    - "Explain Publishing Docker Images to GHCR."
+    - "Explain Language Package Publishing & Trusted Publishing."
+  prerequisites:
+    - "Chapter 12: GitHub Releases & Asset Distribution"
+chapter_summary:
+  - "Registries (PyPI, npm, GHCR) enable automated dependency resolution for consumers"
+  - "ghcr.io accepts Docker images using github.actor and secrets.GITHUB_TOKEN"
+  - "Trusted Publishing uses OIDC to eliminate long-lived API tokens"
+
+recall:
+  takeaways:
+    - "Registries (PyPI, npm, GHCR) enable automated dependency resolution for consumers"
+    - "ghcr.io accepts Docker images using github.actor and secrets.GITHUB_TOKEN"
+    - "Trusted Publishing uses OIDC to eliminate long-lived API tokens"
+  explain:
+    - prompt: "Explain the key ideas of Chapter 13: Publishing Packages & Container Registries in your own words."
+      model_answer: "\u2022 Registries (PyPI, npm, GHCR) enable automated dependency resolution for consumers\n\u2022 ghcr.io accepts Docker images using github.actor and secrets.GITHUB_TOKEN\n\u2022 Trusted Publishing uses OIDC to eliminate long-lived API tokens"
+  questions:
+    - id: ch13-recall-1
+      type: multiple_choice
+      question: Which permission is required to push container images to GitHub Container Registry (ghcr.io)?
+      explanation: 'ghcr.io is managed through GitHub Packages, requiring ''packages: write''.'
+      options:
+      - 'packages: write'
+      - 'containers: write'
+      - 'deployments: write'
+      - 'contents: write'
+      correct: 0
+    - id: ch13-recall-2
+      type: true_false
+      question: OIDC Trusted Publishing requires storing a permanent API token in repository secrets.
+      explanation: A configured trusted publisher uses short-lived OIDC credentials instead of a permanent registry API token. Protect the authorized workflow because it can still publish.
+      correct: false
+    - id: ch13-recall-3
+      type: multiple_choice
+      question: What action extracts standard Docker tags (like :latest and :v1.0.0) from Git references?
+      explanation: docker/metadata-action generates tags and labels from Git events according to its configuration. A SHA tag requires a type=sha rule.
+      options:
+      - docker/metadata-action
+      - docker/tag-action
+      - docker/extract-action
+      - actions/docker-tags
+      correct: 0
 concepts:
 - title: "Package Registries vs Raw Binaries"
   content: |
@@ -170,6 +215,9 @@ scenarios:
     - path: jobs.publish.permissions.contents
       equals: read
       message: 'Keep contents: read for the checkout step when using job-level permissions.'
+  debrief:
+    cause: "The Docker push step needs a token with `packages: write`."
+    fix: "Add job-level permissions under publish: with contents: read and packages: write."
   points: 25
 
 - id: "add-docker-login-step"
@@ -227,6 +275,9 @@ scenarios:
         with_key: password
         with_value_contains: secrets.GITHUB_TOKEN
       message: Use GITHUB_TOKEN for registry login.
+  debrief:
+    cause: "The pipeline tries to run `docker/build-push-action@v5` with `push: true`, but failed to log in first!"
+    fix: "Docker/login-action@v3 with registry: ghcr.io."
   points: 25
 
 quiz:
@@ -242,9 +293,11 @@ quiz:
     - "deployments: write"
     - "contents: write"
     correct: "packages: write"
+    hint: "Compare each option against 'Package Registries vs Raw Binaries' and eliminate contradictions."
     explanation: "ghcr.io is managed through GitHub Packages, requiring 'packages:
       write'."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "true_false"
     id: "ch13-q02"
@@ -252,8 +305,10 @@ quiz:
     question: "OIDC Trusted Publishing requires storing a permanent API token in repository
       secrets."
     correct: false
+    hint: "Look for a condition in 'Package Registries vs Raw Binaries' that would make the statement false."
     explanation: "A configured trusted publisher uses short-lived OIDC credentials instead of a permanent registry API token. Protect the authorized workflow because it can still publish."
     points: 10
+    retry_hint: "Review the concept rule and try again."
 
   - type: "multiple_choice"
     id: "ch13-q03"
@@ -266,8 +321,10 @@ quiz:
     - "docker/extract-action"
     - "actions/docker-tags"
     correct: "docker/metadata-action"
+    hint: "Compare each option against 'Package Registries vs Raw Binaries' and eliminate contradictions."
     explanation: "docker/metadata-action generates tags and labels from Git events according to its configuration. A SHA tag requires a type=sha rule."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: q-fill-packages-permission
     difficulty: application
     type: fill_yaml
@@ -275,9 +332,11 @@ quiz:
       images to GitHub Packages (ghcr.io)?
     yaml_template: "permissions:\n  __________: write\n"
     expected: packages
+    hint: "Check the YAML field shape in the lesson; do not guess the final value yet."
     explanation: "'packages: write' authorizes the runner's GITHUB_TOKEN to push artifacts
       to ghcr.io."
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch13-progression-1
     type: multiple_choice
     difficulty: application
@@ -289,8 +348,10 @@ quiz:
     - 'issues: write'
     - 'packages: write'
     correct: 'packages: write'
+    hint: "Compare each option against 'Package Registries vs Raw Binaries' and eliminate contradictions."
     explanation: The package registry push needs write permission for packages.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch13-progression-2
     type: multiple_choice
     difficulty: application
@@ -302,8 +363,10 @@ quiz:
     - An immutable commit SHA tag
     - A second latest tag
     correct: An immutable commit SHA tag
+    hint: "Compare each option against 'Package Registries vs Raw Binaries' and eliminate contradictions."
     explanation: A commit-specific tag identifies the exact built image after latest moves.
     points: 10
+    retry_hint: "Review the concept rule and try again."
   - id: ch13-progression-3
     type: multiple_choice
     difficulty: transfer
@@ -315,8 +378,10 @@ quiz:
     - Store a token in a workflow comment
     - Set continue-on-error
     correct: Configure the registry trust and grant the workflow the required OIDC permission
+    hint: "Compare each option against 'Package Registries vs Raw Binaries' and eliminate contradictions."
     explanation: Trusted publishing exchanges a short-lived identity token under an explicit trust policy.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
   - id: ch13-progression-4
     type: multiple_choice
@@ -329,6 +394,8 @@ quiz:
     - Increase the job timeout
     - Use the repository name as a tag
     correct: Deploy the immutable image digest produced by the build
+    hint: "Compare each option against 'Package Registries vs Raw Binaries' and eliminate contradictions."
     explanation: A digest identifies exact image content even if a tag moves.
     points: 10
+    retry_hint: "Review the concept rule and try again."
     required_for_mastery: true
