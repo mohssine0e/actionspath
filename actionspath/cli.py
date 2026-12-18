@@ -3002,6 +3002,75 @@ def recall(
     run_recall(int(module))
 
 
+@app.command(name="next")
+def next_step():
+    """Recommend the highest-value next action."""
+    console = get_console()
+    from actionspath.content.chapter_recall import due_items
+    due_recall = due_items()
+    due_review = get_due_review_count()
+    progress = load_progress()
+    records = progress.get("chapters", {})
+    chapters = get_available_chapters()
+    active = get_active_session()
+    next_chapter = next((ch for ch in chapters if records.get(str(ch), {}).get("section") != "completed"), None)
+    if due_recall:
+        console.print(f"[info]Recommended: review {len(due_recall)} due chapter recall question(s).[/info]")
+        console.print("[hint]Run: actionspath chapter-recall[/hint]")
+    elif due_review:
+        console.print(f"[info]Recommended: clear {due_review} weak review question(s).[/info]")
+        console.print("[hint]Run: actionspath review[/hint]")
+    elif active:
+        console.print(f"[info]Recommended: continue Chapter {active['chapter']} at {active['section']}.[/info]")
+        console.print(f"[hint]Run: actionspath start {active['chapter']}[/hint]")
+    elif next_chapter is not None:
+        title = ""
+        try:
+            title = load_chapter(next_chapter)["chapter"]["title"]
+        except (ChapterNotFoundError, ChapterValidationError):
+            pass
+        console.print(f"[info]Recommended: start Chapter {next_chapter}: {title}.[/info]")
+        console.print(f"[hint]Run: actionspath start {next_chapter}[/hint]")
+    else:
+        console.print("[success]All chapters are complete. Try recall or a boss lab to keep skills sharp.[/success]")
+
+
+@app.command()
+def explain(chapter: int = typer.Argument(..., help="Chapter number to explain from memory")):
+    """Explain a chapter's key ideas from memory and self-rate the result."""
+    from actionspath.content.chapter_recall import _run_explain
+    _run_explain(chapter)
+
+
+@app.command()
+def search(term: str = typer.Argument(..., help="Text to search across chapter content")):
+    """Search chapter titles, summaries, concepts, and questions without changing progress."""
+    console = get_console()
+    needle = term.lower()
+    hits = []
+    for number in get_available_chapters():
+        try:
+            chapter = load_chapter(number)
+        except (ChapterNotFoundError, ChapterValidationError):
+            continue
+        title = chapter["chapter"].get("title", "")
+        haystacks = [title, chapter["chapter"].get("description", "")]
+        haystacks += chapter.get("chapter_summary", [])
+        haystacks += [c.get("title", "") + " " + c.get("content", "") for c in chapter.get("concepts", [])]
+        haystacks += [s.get("title", "") for s in chapter.get("scenarios", [])]
+        haystacks += [q.get("question", "") + " " + q.get("explanation", "") for q in chapter.get("quiz", {}).get("questions", [])]
+        for text in haystacks:
+            if needle in str(text).lower():
+                hits.append((number, title, " ".join(str(text).split())[:140]))
+                break
+    if not hits:
+        console.print(f"[warning]No matches for {term!r}.[/warning]")
+        return
+    console.print(f"[info]{len(hits)} chapter(s) matched {term!r}:[/info]")
+    for number, title, snippet in hits:
+        console.print(f"  [info]\\[{number}][/info] {escape(str(title))} — {escape(snippet)}")
+
+
 @app.command()
 def stats():
     """Display course progress, score, level, streaks, and Boss Lab completions."""
