@@ -8,8 +8,11 @@ chapter:
     - "Explain The DRY Principle: Reusable Workflows."
     - "Explain Inputs, Secrets & `secrets: inherit`."
     - "Explain Returning Outputs from Called Workflows."
+  priority: important
+  difficulty: advanced
   prerequisites:
-    - "Chapter 20: Supply Chain Security & Action Pinning"
+    - "Chapter 2: Job Dependencies & Execution Flow"
+    - "Chapter 5: Environment Variables & Outputs"
 chapter_summary:
   - "Reusable workflows eliminate duplicate CI configurations across repositories"
   - "Define strongly-typed inputs under 'workflow_call.inputs'"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "The DRY Principle: Reusable Workflows"
+  priority: essential
   content: |
     In an engineering organization with 50 repositories, copying and pasting the same 80-line test and lint workflow into every repo creates an unmaintainable maintenance nightmare. **Reusable Workflows** solve this.
 
@@ -113,6 +117,7 @@ concepts:
       action: Return Workflow Outputs
       desc: "Exports outputs (e.g. build_version) to downstream jobs (needs: call-build)"
 - title: "Inputs, Secrets & `secrets: inherit`"
+  priority: important
   content: |
     Called workflows parameterize their logic with inputs and receive secrets securely.
 
@@ -162,6 +167,7 @@ concepts:
   - "Input types include string, boolean, and number"
 
 - title: "Returning Outputs from Called Workflows"
+  priority: important
   content: |
     A reusable workflow can return data back to the caller workflow. Follow
     the value through three levels: a **step** writes a named value, its

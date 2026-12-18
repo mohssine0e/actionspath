@@ -4,11 +4,14 @@ chapter:
   title: "Job Dependencies & Execution Flow"
   description: "Control execution order using the 'needs' keyword, parallel vs sequential
     jobs, and condition checks."
-  prerequisites: ["Chapter 1: workflow jobs and steps"]
   objectives:
     - "Predict which jobs succeed, fail, or skip after a prerequisite fails."
     - "Repair invalid or missing `needs` relationships in a workflow."
 
+  priority: essential
+  difficulty: beginner
+  prerequisites:
+    - "Chapter 1: Workflow Anatomy"
 chapter_summary:
   - "Jobs run in parallel by default to maximize speed"
   - "The 'needs' keyword creates job execution dependencies"
@@ -56,6 +59,7 @@ recall:
 
 concepts:
 - title: "Parallel vs. Sequential Execution"
+  priority: essential
   content: |
     By default, independent jobs are **eligible to run in parallel**. Runner availability and repository limits may make a job wait in a queue.
 
@@ -103,6 +107,7 @@ concepts:
       - name: deploy-prod
         runner: self-hosted
 - title: "The `needs` Keyword"
+  priority: important
   content: |
     The `needs` keyword defines dependencies between jobs, turning your pipeline into a **Directed Acyclic Graph (DAG)**.
 
@@ -139,6 +144,7 @@ concepts:
   - "Dependent jobs are skipped after a failed prerequisite unless a status condition changes the default"
 
 - title: "Status Check Functions and Conditionals (`if`)"
+  priority: important
   content: |
     By default, dependent jobs only run if all upstream jobs succeed (`success()`).
 

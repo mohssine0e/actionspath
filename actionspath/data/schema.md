@@ -16,10 +16,16 @@ chapter:
   title: Workflow Anatomy
   description: Learn triggers, jobs, runners, and steps.
   duration_minutes: 25
-  difficulty: Beginner
+  difficulty: beginner            # beginner | intermediate | advanced
+  priority: essential             # essential | important | optional
+  objectives:                     # Learning goals shown at chapter start
+    - Explain what starts a workflow.
+  prerequisites:                  # Recommended chapters before this one
+    - "Chapter 0: Before Your First Workflow"
 
 concepts:
   - title: What starts a workflow?
+    priority: essential           # essential | important | optional
     content: |
       The top-level `on` key declares events that may start a workflow.
       For example, `on: [push]` responds to pushes on GitHub.
@@ -75,8 +81,8 @@ quiz:
 
 ## Supported fields
 
-- `chapter`: `number` and `title` are required. `description`, `duration_minutes`, and `difficulty` are optional display metadata.
-- `concepts`: a nonempty list of `title` and Markdown `content`; optional `key_points` and structured `diagram` data.
+- `chapter`: `number` and `title` are required. `description`, `duration_minutes`, `difficulty` (`beginner` | `intermediate` | `advanced`), `priority` (`essential` | `important` | `optional`), `objectives`, and `prerequisites` are optional metadata.
+- `concepts`: a nonempty list of `title` and Markdown `content`; optional `priority`, `key_points`, and structured `diagram` data.
 - `command_practice`: optional list. Each item needs a unique `id`, `title`, `instructions`, `command_hint`, `validation`, and `points`. The hint is shown only when the learner asks for it.
 - `scenarios`: optional list. Each item needs a unique `id`, `title`, `description`, `manifest`, `solution_validation`, and `points`. `hints` and supporting `files` are optional.
 - Scenario `tools` is an optional list of suggested editor, diff, or inspection methods shown before work. A `debrief` mapping with nonempty `cause` and `fix` is shown only after successful validation. Without it, the first description line and final hint provide a short fallback. Prefer authored debriefs when those lines are not enough. The `[e]` action opens the editor for scenario files.

@@ -8,8 +8,11 @@ chapter:
     - "Explain Why Cache? The Tool Shed Analogy."
     - "Explain Cache Keys & `hashFiles()`."
     - "Explain Built-In Setup Action Caching."
+  priority: important
+  difficulty: intermediate
   prerequisites:
-    - "Chapter 9: Service Containers: Databases in CI"
+    - "Chapter 1: Workflow Anatomy"
+    - "Chapter 5: Environment Variables & Outputs"
 chapter_summary:
   - "Caching stores dependencies and build outputs across workflow runs"
   - "hashFiles('path/to/lockfile') hashes matched files; if none match, it returns an empty string"
@@ -56,6 +59,7 @@ recall:
 
 concepts:
 - title: "Why Cache? The Tool Shed Analogy"
+  priority: essential
   content: |
     Downloading and compiling dependencies (like `node_modules`, pip wheels, or Cargo crates) on every commit wastes minutes of CI time and burns bandwidth.
 
@@ -92,6 +96,7 @@ concepts:
   - "Current default eviction is after over 7 days unused, with a configurable 10 GB repository storage limit"
 
 - title: "Cache Keys & `hashFiles()`"
+  priority: important
   content: |
     A dependency cache key should reflect the files that determine installed packages. If `package-lock.json` changes, hashing that lockfile changes the key. Editing only `package.json` without updating the lockfile does not change this example's key.
 
@@ -119,6 +124,7 @@ concepts:
   - "restore-keys specifies ordered prefix fallbacks on cache misses"
 
 - title: "Built-In Setup Action Caching"
+  priority: important
   content: |
     Most official language setup actions include streamlined built-in caching that replaces verbose `actions/cache` boilerplate.
 

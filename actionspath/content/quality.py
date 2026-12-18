@@ -72,6 +72,10 @@ def check_course_content(chapters_dir: Path, labs_dir: Path) -> list[str]:
             issues.append(f"{file.name}: concepts must be a nonempty list")
         if not data.get("chapter", {}).get("objectives"):
             issues.append(f"{file.name}: chapter needs objectives")
+        if data.get("chapter", {}).get("priority") not in {"essential", "important", "optional"}:
+            issues.append(f"{file.name}: chapter needs a valid priority")
+        if data.get("chapter", {}).get("difficulty") not in {"beginner", "intermediate", "advanced"}:
+            issues.append(f"{file.name}: chapter needs a valid difficulty")
         if not data.get("chapter_summary"):
             issues.append(f"{file.name}: chapter needs chapter_summary")
         recall = data.get("recall", {})

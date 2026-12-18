@@ -8,7 +8,10 @@ chapter:
     - "Explain Language-Agnostic Power with Docker Actions."
     - "Explain Inputs, Arguments & The Entrypoint Script."
     - "Explain Optimization: Dockerfile vs Pre-Built Images."
+  priority: optional
+  difficulty: advanced
   prerequisites:
+    - "Chapter 8: Containerized Jobs & Docker Steps"
     - "Chapter 23: Custom JavaScript & TypeScript Actions"
 chapter_summary:
   - "Write custom actions in any programming language or shell"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "Language-Agnostic Power with Docker Actions"
+  priority: essential
   content: |
     If your custom action requires Python libraries, Go utilities, or specific Linux CLI packages, rewriting it in JavaScript is painful. **Docker Container Actions** allow you to write actions in any language.
 
@@ -83,6 +87,7 @@ concepts:
   - "Isolates tool dependencies inside a custom Docker image"
 
 - title: "Inputs, Arguments & The Entrypoint Script"
+  priority: important
   content: |
     How does data pass from the workflow YAML into your containerized script?
 
@@ -114,6 +119,7 @@ concepts:
   - "Write outputs to $GITHUB_OUTPUT inside the container"
 
 - title: "Optimization: Dockerfile vs Pre-Built Images"
+  priority: important
   content: |
     When configuring `action.yml`, you have two choices for `image:`:
 

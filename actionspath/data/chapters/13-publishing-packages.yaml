@@ -8,8 +8,11 @@ chapter:
     - "Explain Package Registries vs Raw Binaries."
     - "Explain Publishing Docker Images to GHCR."
     - "Explain Language Package Publishing & Trusted Publishing."
+  priority: important
+  difficulty: advanced
   prerequisites:
-    - "Chapter 12: GitHub Releases & Asset Distribution"
+    - "Chapter 11: Workflow Artifacts & Cross-Job Data"
+    - "Chapter 8: Containerized Jobs & Docker Steps"
 chapter_summary:
   - "Registries (PyPI, npm, GHCR) enable automated dependency resolution for consumers"
   - "ghcr.io accepts Docker images using github.actor and secrets.GITHUB_TOKEN"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "Package Registries vs Raw Binaries"
+  priority: essential
   content: |
     While GitHub Releases host standalone binary assets, developers rely on package registries (npm, PyPI, Maven, Docker Hub, GHCR) for automatic dependency management.
 
@@ -83,6 +87,7 @@ concepts:
   - "Build provenance and artifact verification are separate from automating the publish step"
 
 - title: "Publishing Docker Images to GHCR"
+  priority: important
   content: |
     GitHub Container Registry (`ghcr.io`) integrates with GitHub Actions. Check the current package visibility, storage, and billing settings for your repository.
 
@@ -132,8 +137,11 @@ concepts:
   - "docker/metadata-action generates configured image tags; SHA tags are not automatic"
 
 - title: "Language Package Publishing & Trusted Publishing"
+  priority: important
   content: |
     Traditional publishing relied on long-lived API tokens stored in repository secrets. Modern publishing can use **Trusted Publishing**, which relies on **OpenID Connect (OIDC)**. OIDC lets a registry verify a short-lived identity token from a workflow instead of requiring a permanent publishing password.
+
+    **Preview:** You do not need to master OIDC yet; Chapter 18 explains how GitHub issues the short-lived identity token and how cloud/registry trust policies verify it. For this chapter, remember that trusted publishing removes a permanent API token from repository secrets.
 
     **How OIDC Trusted Publishing Works:**
     1. Your workflow requests a short-lived cryptographically signed token from GitHub via `permissions: id-token: write`.

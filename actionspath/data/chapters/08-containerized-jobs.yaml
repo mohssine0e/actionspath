@@ -8,8 +8,11 @@ chapter:
     - "Explain Job-Level Containers."
     - "Explain Container Options and Registry Credentials."
     - "Explain Docker Steps vs Containerized Jobs."
+  priority: important
+  difficulty: intermediate
   prerequisites:
-    - "Chapter 7: Matrix Builds & Parallel Variations"
+    - "Chapter 1: Workflow Anatomy"
+    - "Chapter 6: Runner Architecture & Self-Hosted Runners"
 chapter_summary:
   - "The 'container:' key runs ordinary job steps inside the image; Docker actions run as sibling containers"
   - "Provide credentials for private registries with username and password keys"
@@ -52,10 +55,13 @@ recall:
 
 concepts:
 - title: "Job-Level Containers"
+  priority: essential
   content: |
     A **Docker image** is a packaged filesystem and runtime configuration, such as `node:20-bookworm`. A **container** is a running instance of an image. A **registry** stores images for download. The runner machine still exists outside the container and supplies the Docker engine, workspace mounts, and network.
 
     A **job container** runs ordinary `run` steps inside a chosen image. Docker container actions used in that job run as sibling containers with shared mounts and network, rather than inside the job container itself.
+
+    **Preview:** Docker container actions are usually custom actions you package yourself; Chapter 24 covers writing them. Here you only need to understand the job-level `container:` scope and single-step `docker://` usage.
 
     **The Hazmat Cleanroom Analogy**
 
@@ -96,6 +102,7 @@ concepts:
   - "The workspace is mounted into the job container; use GITHUB_WORKSPACE rather than a hardcoded path"
 
 - title: "Container Options and Registry Credentials"
+  priority: important
   content: |
     When pulling from private registries or needing custom Docker flags, define full container properties.
 
@@ -125,6 +132,7 @@ concepts:
   - "The 'env:' map sets initial environment variables inside the container"
 
 - title: "Docker Steps vs Containerized Jobs"
+  priority: important
   content: |
     You don't always need an entire job inside a container. Sometimes you only need a single tool for one step.
 

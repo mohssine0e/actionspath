@@ -8,7 +8,10 @@ chapter:
     - "Explain The Deployment Race Condition."
     - "Explain Concurrency Groups & `cancel-in-progress`."
     - "Explain Workflow-Level vs Job-Level Concurrency."
+  priority: important
+  difficulty: intermediate
   prerequisites:
+    - "Chapter 1: Workflow Anatomy"
     - "Chapter 14: Monorepos & Path Filtering"
 chapter_summary:
   - "Uncontrolled parallel runs can result in outdated builds overwriting newer ones"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "The Deployment Race Condition"
+  priority: essential
   content: |
     When multiple developers push commits in rapid succession, jobs run concurrently by default. Without concurrency limits, disaster can strike.
 
@@ -78,6 +82,7 @@ concepts:
   - "Saves runner minutes by aborting obsolete runs when fresh commits arrive"
 
 - title: "Concurrency Groups & `cancel-in-progress`"
+  priority: important
   content: |
     A concurrency group defines a shared lock identifier. If a job starts while another job in the same group is active, GitHub holds or cancels it based on `cancel-in-progress`.
 
@@ -110,6 +115,7 @@ concepts:
   - "queue: max retains up to 100 pending runs; a full queue cancels new runs"
 
 - title: "Workflow-Level vs Job-Level Concurrency"
+  priority: important
   content: |
     You can define concurrency at either the top level of the workflow or inside individual jobs.
 

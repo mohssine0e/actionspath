@@ -8,7 +8,10 @@ chapter:
     - "Explain What is CodeQL? Treating Code as Data."
     - "Explain The CodeQL Workflow Sequence."
     - "Explain Query Suites and SARIF Reports."
+  priority: important
+  difficulty: advanced
   prerequisites:
+    - "Chapter 3: Fixing Broken Workflows"
     - "Chapter 18: Keyless Cloud Authentication (OIDC)"
 chapter_summary:
   - "CodeQL models source code as a database to find semantic vulnerabilities"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "What is CodeQL? Treating Code as Data"
+  priority: essential
   content: |
     Finding vulnerabilities before code reaches production is a goal of DevSecOps: bringing security checks into development and operations. **CodeQL** is GitHub's semantic code analysis engine.
 
@@ -89,6 +93,7 @@ concepts:
   - "Automates pull request security scans before merge"
 
 - title: "The CodeQL Workflow Sequence"
+  priority: important
   content: |
     This Python example checks out the repository, initializes CodeQL, then analyzes it. A compiled-language project may also need a supported build mode:
 
@@ -134,6 +139,7 @@ concepts:
   - "A scheduled scan can find issues after merge as query packs and source code change"
 
 - title: "Query Suites and SARIF Reports"
+  priority: important
   content: |
     You can customize the depth of CodeQL scans using query suites:
     - `default`: Fast, high-confidence security queries with low false-positive rates.

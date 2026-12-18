@@ -3,12 +3,13 @@ chapter:
   title: "Before Your First Workflow"
   description: "Master Git boundaries, the Pull Request lifecycle, the CI exit code feedback loop, and essential YAML syntax."
   duration_minutes: 25
-  difficulty: "Beginner"
 
   objectives:
     - "Explain Git Boundaries: Local Laptop vs Remote GitHub."
     - "Explain What is a Pull Request (PR) & Why CI Runs on It?."
     - "Explain The CI Feedback Loop: Command Exit Codes."
+  priority: optional
+  difficulty: beginner
 chapter_summary:
   - "git add and git commit execute entirely offline on your local computer"
   - "A Pull Request is a formal request to pull commits from a feature branch into main"
@@ -55,6 +56,7 @@ recall:
       correct: false
 concepts:
 - title: "Git Boundaries: Local Laptop vs Remote GitHub"
+  priority: essential
   content: |
     Before writing your first GitHub Actions workflow, you must clearly understand the boundary between **your local laptop** and **remote GitHub**.
 
@@ -100,6 +102,7 @@ concepts:
                 - label: GitHub Actions CI Runner
 
 - title: "What is a Pull Request (PR) & Why CI Runs on It?"
+  priority: important
   content: |
     Many beginners misunderstand the term **Pull Request (PR)**. You are *not* asking to pull code down to your laptop.
 
@@ -156,6 +159,7 @@ concepts:
       - label: Maintainer approves and merges PR
 
 - title: "The CI Feedback Loop: Command Exit Codes"
+  priority: important
   content: |
     How does a CI runner know whether a build step succeeded or failed? It does not read English words in the terminal output. It checks the numerical **exit code**.
 
@@ -212,6 +216,7 @@ concepts:
       desc: "0 = Green check, next step; non-zero = Red cross, halt job"
 
 - title: "YAML Basics for Workflow Authors"
+  priority: important
   content: |
     All GitHub Actions workflows are written in **YAML** (stored in `.github/workflows/`). YAML is designed to be human-readable, but enforces strict formatting rules.
 

@@ -8,8 +8,10 @@ chapter:
     - "Explain What is ChatOps? Conversation-Driven Operations."
     - "Explain Slash Commands & Comment Filtering."
     - "Explain Security Authorization & Notifications."
+  priority: optional
+  difficulty: advanced
   prerequisites:
-    - "Chapter 25: Local Workflow Testing with act"
+    - "Chapter 17: Environment Protection Rules & Approval Gates"
 chapter_summary:
   - "ChatOps triggers automated operations from conversations and PR comments"
   - "Check 'github.event.issue.pull_request' to filter strictly for PRs"
@@ -51,6 +53,7 @@ recall:
       correct: 0
 concepts:
 - title: "What is ChatOps? Conversation-Driven Operations"
+  priority: essential
   content: |
     Rather than logging into internal cloud consoles or terminal bastions, modern engineering teams operate through **ChatOps**: triggering operational workflows directly from PR comments, Slack, or Discord.
 
@@ -83,6 +86,7 @@ concepts:
   - "Provides transparent, auditable operational records visible to the team"
 
 - title: "Slash Commands & Comment Filtering"
+  priority: important
   content: |
     GitHub represents both issues and pull requests under the `issue_comment` event. A ChatOps workflow must verify:
     1. That the comment occurred on a Pull Request (not an issue).
@@ -119,6 +123,7 @@ concepts:
   - "React with emojis (rocket, eyes) to provide immediate user feedback"
 
 - title: "Security Authorization & Notifications"
+  priority: important
   content: |
     **Critical Security Risk:** External users can comment on a public repository. If a privileged workflow accepts `/deploy` without authorization and a protected deployment target, an external comment could trigger an unwanted deployment.
 

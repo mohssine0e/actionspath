@@ -8,6 +8,8 @@ chapter:
     - "Explain What is GitHub Actions?."
     - "Explain Workflow Triggers (`on`)."
     - "Explain Jobs, Runners, and Steps."
+  priority: essential
+  difficulty: beginner
   prerequisites:
     - "Chapter 0: Before Your First Workflow"
 chapter_summary:
@@ -51,6 +53,7 @@ recall:
 
 concepts:
 - title: "What is GitHub Actions?"
+  priority: essential
   content: |
     **Continuous Integration and Continuous Delivery (CI/CD)** automates software building, testing, and deployment.
 
@@ -111,6 +114,7 @@ concepts:
           - label: 'Step 1: actions/checkout@v4'
           - label: 'Step 2: run: npm run lint'
 - title: "Workflow Triggers (`on`)"
+  priority: important
   content: |
     The `on` keyword defines **when** a workflow executes. Without a trigger, a workflow will never run.
 
@@ -155,6 +159,7 @@ concepts:
   - "For pull_request, branches filters the target branch; the temporary merge ref is for testing"
 
 - title: "Jobs, Runners, and Steps"
+  priority: important
   content: |
     A workflow is broken into three hierarchical levels:
 

@@ -8,6 +8,8 @@ chapter:
     - "Explain Why JavaScript Actions?."
     - "Explain The Actions Toolkit: `@actions/core` & `@actions/github`."
     - "Explain Bundling Standalone Artifacts with `@vercel/ncc`."
+  priority: optional
+  difficulty: advanced
   prerequisites:
     - "Chapter 22: Composite Actions: Packaging Multi-Step Tasks"
 chapter_summary:
@@ -51,12 +53,13 @@ recall:
       correct: 0
 concepts:
 - title: "Why JavaScript Actions?"
+  priority: essential
   content: |
     While composite actions wrap shell scripts, **JavaScript Actions** execute directly inside the runner's built-in Node.js environment.
 
     **The Native App Analogy**
 
-    Docker actions may need an image build or pull. JavaScript actions use the runner's supported Node.js runtime and can avoid that container startup, though actual startup time and platform behavior depend on the action and runner.
+    Docker actions may need an image build or pull. JavaScript actions use the runner's supported Node.js runtime and can avoid that container startup, though actual startup time and platform behavior depend on the action and runner. **Preview:** Chapter 24 covers writing Docker container actions; here you only need to know they differ from JavaScript actions.
 
     ```
     ┌────────────────────────────────────────────────────────┐
@@ -81,6 +84,7 @@ concepts:
   - "Cross-platform support across Linux, macOS, and Windows runners"
 
 - title: "The Actions Toolkit: `@actions/core` & `@actions/github`"
+  priority: important
   content: |
     GitHub provides official TypeScript/JavaScript SDK packages to interact with workflow runners and the GitHub REST/GraphQL API.
 
@@ -123,6 +127,7 @@ concepts:
   - "Always catch exceptions and call core.setFailed(error.message)"
 
 - title: "Bundling Standalone Artifacts with `@vercel/ncc`"
+  priority: important
   content: |
     A JavaScript action needs its runtime dependencies available when the runner executes it. Committing a bundle is a common way to avoid runtime installation and keep the published action self-contained.
 

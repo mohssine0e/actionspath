@@ -8,7 +8,10 @@ chapter:
     - "Explain What are Service Containers?."
     - "Explain Service Configuration & Credentials."
     - "Explain Health Checks & Startup Readiness."
+  priority: important
+  difficulty: intermediate
   prerequisites:
+    - "Chapter 6: Runner Architecture & Self-Hosted Runners"
     - "Chapter 8: Containerized Jobs & Docker Steps"
 chapter_summary:
   - "Service containers run background services like PostgreSQL, Redis, or MySQL"
@@ -55,6 +58,7 @@ recall:
 
 concepts:
 - title: "What are Service Containers?"
+  priority: essential
   content: |
     Integration and end-to-end tests require live services like databases, message queues, and cache stores. **Service Containers** host these dependencies in background Docker containers during a job.
 
@@ -89,6 +93,7 @@ concepts:
   - "Inside job containers, access services using the service name as the hostname"
 
 - title: "Service Configuration & Credentials"
+  priority: important
   content: |
     Databases require environment variables for root passwords, initial databases, and user privileges.
 
@@ -121,6 +126,7 @@ concepts:
   - "Pass connection strings to test steps using matching credentials and localhost"
 
 - title: "Health Checks & Startup Readiness"
+  priority: important
   content: |
     A service process can still be starting after its container has been created. A test that connects too early can fail. A Docker health check can wait for PostgreSQL to accept connections, but it does not prove that your application's schema or migrations are ready.
 

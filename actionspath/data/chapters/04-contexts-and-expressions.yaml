@@ -8,7 +8,10 @@ chapter:
     - "Explain What are Contexts?."
     - "Explain The `github` Context."
     - "Explain Expressions and Operators."
+  priority: essential
+  difficulty: intermediate
   prerequisites:
+    - "Chapter 1: Workflow Anatomy"
     - "Chapter 3: Fixing Broken Workflows"
 chapter_summary:
   - "Contexts provide read-only metadata about the repository, run, and runner"
@@ -52,6 +55,7 @@ recall:
 
 concepts:
 - title: "What are Contexts?"
+  priority: essential
   content: |
     A workflow can use contexts to react to the event, ref, and user associated with a run.
 
@@ -90,6 +94,7 @@ concepts:
   - "Top contexts include github, env, job, steps, and runner"
 
 - title: "The `github` Context"
+  priority: important
   content: |
     The `github` context is the most frequently used source of truth in your CI/CD pipelines.
 
@@ -131,6 +136,7 @@ concepts:
   - "An Actions context expression and a shell environment variable expose related metadata at different stages"
 
 - title: "Expressions and Operators"
+  priority: important
   content: |
     You can evaluate logic, comparisons, and string operations directly inside the `${{ ... }}` expression block.
 

@@ -17,6 +17,18 @@ from rich.tree import Tree
 from actionspath.console import get_console
 
 
+PRIORITY_LABELS = {
+    "essential": "Essential",
+    "important": "Important",
+    "optional": "Optional",
+}
+
+
+def priority_label(value: str | None) -> str:
+    """Format a chapter or concept priority for display."""
+    return PRIORITY_LABELS.get(str(value or "").lower(), "Important")
+
+
 _BOX_CHARS = "┌┐└┘├┤┬┴┼│─╔╗╚╝╠╣║═╭╮╰╯"
 _FENCED_BLOCK = re.compile(r"(^[ \t]*```[^\n]*\n.*?^[ \t]*```[ \t]*$)", re.MULTILINE | re.DOTALL)
 
@@ -126,6 +138,9 @@ def render_concept(
 
     # Create the panel title with progress indicator
     panel_title = f"[chapter]{index}/{total}[/chapter] {escape(str(title))}"
+    concept_priority = concept.get("priority")
+    if concept_priority:
+        panel_title += f"  [hint]({priority_label(concept_priority)})[/hint]"
 
     # Render content as markdown
     md_content = _concept_content(content, console, bool(concept.get("diagram")))
@@ -532,8 +547,16 @@ def render_chapter_header(
     title = chapter.get("title", "Untitled")
     description = chapter.get("description", "")
 
+    priority = chapter.get("priority")
+    difficulty = chapter.get("difficulty")
+    tags = []
+    if priority:
+        tags.append(priority_label(priority))
+    if difficulty:
+        tags.append(str(difficulty).capitalize())
+    tag_text = f"  [hint]({', '.join(tags)})[/hint]" if tags else ""
     console.print()
-    console.print(f"[chapter]Chapter {number}: {escape(str(title))}[/chapter]")
+    console.print(f"[chapter]Chapter {number}: {escape(str(title))}[/chapter]{tag_text}")
     if description:
         console.print(f"[hint]{escape(str(description))}[/hint]")
     prerequisites = chapter.get("prerequisites", [])

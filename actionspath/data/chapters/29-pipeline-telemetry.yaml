@@ -8,6 +8,8 @@ chapter:
     - "Explain The Formula 1 Pit Stop Analogy."
     - "Explain OpenTelemetry & Trace Context."
     - "Explain Detecting Flaky Tests and SLA Bottlenecks."
+  priority: optional
+  difficulty: advanced
   prerequisites:
     - "Chapter 28: Canary Releases & Progressive Delivery"
 chapter_summary:
@@ -51,6 +53,7 @@ recall:
       correct: 0
 concepts:
 - title: "The Formula 1 Pit Stop Analogy"
+  priority: essential
   content: |
     **Telemetry** is data about how a system behaves. A **metric** is a number tracked over time, such as queue seconds or failure rate. A **trace** shows the path of one operation through stages; each timed part is a **span**. A log is a timestamped event or message. These tools also help explain why a CI/CD run was slow or failed.
 
@@ -80,6 +83,7 @@ concepts:
   - "Pinpoints bottlenecks and flaky tests across thousands of pipeline runs"
 
 - title: "OpenTelemetry & Trace Context"
+  priority: important
   content: |
     **OpenTelemetry (OTel)** provides a standard way to represent and export traces. A GitHub Actions workflow needs instrumentation or a compatible exporter to emit useful spans; GitHub does not create an end-to-end application trace automatically.
 
@@ -103,6 +107,7 @@ concepts:
   - "Enables deep latency comparisons across branches and pull requests"
 
 - title: "Detecting Flaky Tests and SLA Bottlenecks"
+  priority: important
   content: |
     A **flaky test** is a test that passes or fails non-deterministically without any code changes. Flaky tests destroy developer confidence in CI.
 

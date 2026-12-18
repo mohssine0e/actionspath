@@ -8,7 +8,10 @@ chapter:
     - "Explain Environment Variable Scopes."
     - "Explain Dynamic Variables with $GITHUB_ENV."
     - "Explain Step Outputs and $GITHUB_OUTPUT."
+  priority: essential
+  difficulty: intermediate
   prerequisites:
+    - "Chapter 1: Workflow Anatomy"
     - "Chapter 4: Contexts & Expressions"
 chapter_summary:
   - "Variables defined at workflow level apply to all jobs and steps"
@@ -62,6 +65,7 @@ recall:
 
 concepts:
 - title: "Environment Variable Scopes"
+  priority: essential
   content: |
     Environment variables (`env`) configure tools, flags, and scripts across your workflows. Put sensitive values in GitHub secrets rather than writing them directly into workflow YAML.
 
@@ -101,6 +105,7 @@ concepts:
   - "Access variables via shell $VAR or Actions expression ${{ env.VAR }}"
 
 - title: "Dynamic Variables with $GITHUB_ENV"
+  priority: important
   content: |
     Each step in a GitHub Actions job runs in an independent shell subprocess. Running `export MY_VAR="value"` will **not** persist to subsequent steps!
 
@@ -149,6 +154,7 @@ concepts:
   - "Variables written to $GITHUB_ENV are accessible in all subsequent steps of the same job"
 
 - title: "Step Outputs and $GITHUB_OUTPUT"
+  priority: important
   content: |
     While `$GITHUB_ENV` sets environment variables, **Step Outputs** allow explicit, structured values to be returned by a step and referenced cleanly or exported to other jobs.
 

@@ -8,8 +8,10 @@ chapter:
     - "Explain GitHub-Hosted vs Self-Hosted Runners."
     - "Explain The `runs-on:` Directive and Standard Labels."
     - "Explain Self-Hosted Labels and Ephemeral Scaling."
+  priority: important
+  difficulty: beginner
   prerequisites:
-    - "Chapter 5: Environment Variables & Outputs"
+    - "Chapter 1: Workflow Anatomy"
 chapter_summary:
   - "GitHub-hosted runners provide clean, ephemeral, pre-configured VMs"
   - "runs-on specifies the target runner operating system or custom tags"
@@ -50,6 +52,7 @@ recall:
 
 concepts:
 - title: "GitHub-Hosted vs Self-Hosted Runners"
+  priority: essential
   content: |
     Every workflow job needs a machine to execute its steps. GitHub Actions splits execution into two runner models.
 
@@ -99,6 +102,7 @@ concepts:
   - "Check actual runner storage with df -h and current GitHub specifications before changing a large build"
 
 - title: "The `runs-on:` Directive and Standard Labels"
+  priority: important
   content: |
     The `runs-on:` key defines the runner environment required for a job.
 
@@ -130,6 +134,7 @@ concepts:
   - "An explicit OS label avoids latest-label rollover but does not freeze every installed tool"
 
 - title: "Self-Hosted Labels and Ephemeral Scaling"
+  priority: important
   content: |
     When registering a self-hosted runner, you can attach custom labels such as `gpu`, `arm64`, or `high-mem`.
 

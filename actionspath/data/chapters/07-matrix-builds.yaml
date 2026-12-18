@@ -8,8 +8,11 @@ chapter:
     - "Explain The Strategy Matrix."
     - "Explain Customizing with `include` and `exclude`."
     - "Explain Controlling Execution: `fail-fast` and `max-parallel`."
+  priority: important
+  difficulty: intermediate
   prerequisites:
-    - "Chapter 6: Runner Architecture & Self-Hosted Runners"
+    - "Chapter 1: Workflow Anatomy"
+    - "Chapter 2: Job Dependencies & Execution Flow"
 chapter_summary:
   - "A matrix strategy generates job combinations from lists of variables"
   - "Use 'exclude:' to filter original OS and version combinations; a later 'include:' can add one back"
@@ -52,6 +55,7 @@ recall:
 
 concepts:
 - title: "The Strategy Matrix"
+  priority: essential
   content: |
     Writing separate jobs for every operating system and language version creates duplication. A **matrix strategy** expands one job definition into combinations that GitHub schedules as separate jobs. Runner availability and `max-parallel` determine how many execute at once.
 
@@ -113,6 +117,7 @@ concepts:
   - "Gotcha: upload-artifact@v4 is immutable; matrix jobs must namespace artifact names with ${{ matrix.* }}"
 
 - title: "Customizing with `include` and `exclude`"
+  priority: important
   content: |
     Real-world projects often have exceptions: certain language versions might not support Windows, or one combination needs an extra compiler flag.
 
@@ -154,6 +159,7 @@ concepts:
     }}"
 
 - title: "Controlling Execution: `fail-fast` and `max-parallel`"
+  priority: important
   content: |
     By default, a failing matrix job that is not marked `continue-on-error` causes GitHub Actions to cancel other in-progress and queued jobs in that matrix. This behavior is controlled by `fail-fast`.
 

@@ -8,6 +8,8 @@ chapter:
     - "Explain The Coal Mine Canary Analogy."
     - "Explain Progressive Traffic Shifting in Workflows."
     - "Explain Automated Metric Gating & Rollback."
+  priority: optional
+  difficulty: advanced
   prerequisites:
     - "Chapter 27: Blue-Green Deployment Strategies"
 chapter_summary:
@@ -51,6 +53,7 @@ recall:
       correct: 0
 concepts:
 - title: "The Coal Mine Canary Analogy"
+  priority: essential
   content: |
     While Blue-Green switches 100% of users all at once, **Canary Releases** route a tiny slice of live user traffic to the new version to detect hidden bugs before exposing the entire customer base.
 
@@ -104,6 +107,7 @@ concepts:
         color: "green"
 
 - title: "Progressive Traffic Shifting in Workflows"
+  priority: important
   content: |
     A progressive delivery workflow orchestrates traffic increments with intermediate validation gates:
 
@@ -139,6 +143,7 @@ concepts:
   - "Promote to full production only after metrics confirm stability"
 
 - title: "Automated Metric Gating & Rollback"
+  priority: important
   content: |
     A metric check can fail the job when a threshold is breached, allowing a rollback step to run. Resetting traffic can fail too, so alert the on-call team and verify the router state.
 

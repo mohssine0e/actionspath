@@ -8,7 +8,10 @@ chapter:
     - "Explain The Agony of 'git commit -m \"fix ci 4\"'."
     - "Explain Targeting Events, Jobs & Dry Runs."
     - "Explain Mocking Secrets and Event Payloads."
+  priority: optional
+  difficulty: intermediate
   prerequisites:
+    - "Chapter 3: Fixing Broken Workflows"
     - "Chapter 24: Custom Docker Container Actions"
 chapter_summary:
   - "act executes GitHub Actions workflows locally using Docker"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "The Agony of 'git commit -m \"fix ci 4\"'"
+  priority: essential
   content: |
     Every developer knows the pain of debugging a CI pipeline: edit YAML, commit, push, wait 3 minutes for a GitHub runner, see a syntax typo, commit again, push again.
 
@@ -76,6 +80,7 @@ concepts:
   - "Identifies syntax errors and broken steps before pushing code"
 
 - title: "Targeting Events, Jobs & Dry Runs"
+  priority: important
   content: |
     `act` provides fine-grained controls to test specific events or individual jobs:
 
@@ -112,6 +117,7 @@ concepts:
   - "Use 'act -n' to inspect a local dry run; use actionlint for dedicated workflow syntax checks"
 
 - title: "Mocking Secrets and Event Payloads"
+  priority: important
   content: |
     Local runs do not have access to GitHub repository secrets. `act` allows you to mock secrets and event payloads locally.
 

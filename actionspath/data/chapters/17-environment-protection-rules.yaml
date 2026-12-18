@@ -8,7 +8,10 @@ chapter:
     - "Explain What are GitHub Environments?."
     - "Explain Protection Rules: Reviewers and Wait Timers."
     - "Explain Dynamic Environment URLs."
+  priority: important
+  difficulty: intermediate
   prerequisites:
+    - "Chapter 12: GitHub Releases & Asset Distribution"
     - "Chapter 16: Secrets Management & Log Masking"
 chapter_summary:
   - "Environments represent target deployment targets (production, staging, qa)"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "What are GitHub Environments?"
+  priority: essential
   content: |
     Continuous Integration is automated, but Continuous Deployment to critical production infrastructure often requires human oversight and governance. **GitHub Environments** provide this control gate.
 
@@ -97,6 +101,7 @@ concepts:
   - "Associates environment-scoped secrets and tracks deployment history"
 
 - title: "Protection Rules: Reviewers and Wait Timers"
+  priority: important
   content: |
     Inside repository settings (Settings > Environments), administrators configure protection rules:
 
@@ -116,6 +121,7 @@ concepts:
   - "Deployment branch restrictions enforce the branch patterns configured for that environment"
 
 - title: "Dynamic Environment URLs"
+  priority: important
   content: |
     GitHub Environments can record the live URL of the deployed application, displaying an interactive "View deployment" button in pull requests and commit timelines.
 

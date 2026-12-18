@@ -132,6 +132,8 @@ def _validate_chapter(data: dict[str, Any], filepath: Path) -> None:
             raise ChapterValidationError(
                 f"Chapter file {filepath}: concept {i} missing required 'content' field"
             )
+        if concept.get("priority") is not None and concept.get("priority") not in {"essential", "important", "optional"}:
+            raise ChapterValidationError(f"Chapter file {filepath}: concept {i} priority must be essential, important, or optional")
 
     for field in ("objectives", "prerequisites"):
         value = chapter_meta.get(field)
@@ -141,6 +143,10 @@ def _validate_chapter(data: dict[str, Any], filepath: Path) -> None:
             raise ChapterValidationError(
                 f"Chapter file {filepath}: 'chapter.{field}' must be a list of non-empty text"
             )
+    if chapter_meta.get("priority") is not None and chapter_meta.get("priority") not in {"essential", "important", "optional"}:
+        raise ChapterValidationError(f"Chapter file {filepath}: 'chapter.priority' must be essential, important, or optional")
+    if chapter_meta.get("difficulty") is not None and chapter_meta.get("difficulty") not in {"beginner", "intermediate", "advanced"}:
+        raise ChapterValidationError(f"Chapter file {filepath}: 'chapter.difficulty' must be beginner, intermediate, or advanced")
 
     summary = data.get("chapter_summary")
     if summary is not None and (

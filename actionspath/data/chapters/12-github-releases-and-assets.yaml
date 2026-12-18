@@ -8,6 +8,8 @@ chapter:
     - "Explain From Git Tags to Official Releases."
     - "Explain Automating Releases with `action-gh-release`."
     - "Explain Release Options: Drafts and Pre-Releases."
+  priority: important
+  difficulty: intermediate
   prerequisites:
     - "Chapter 11: Workflow Artifacts & Cross-Job Data"
 chapter_summary:
@@ -51,6 +53,7 @@ recall:
       correct: 0
 concepts:
 - title: "From Git Tags to Official Releases"
+  priority: essential
   content: |
     Commits represent changes; a GitHub Release is a named version with notes and optional downloadable assets. A tag identifies a Git ref, but neither a tag nor a release alone proves the build is reproducible or verified.
 
@@ -97,6 +100,7 @@ concepts:
   - "Release assets can be downloaded while the release exists and the viewer has repository access"
 
 - title: "Automating Releases with `action-gh-release`"
+  priority: important
   content: |
     The community-standard action for creating releases and attaching assets is `softprops/action-gh-release`.
 
@@ -138,6 +142,7 @@ concepts:
   - "generate_release_notes: true requests generated notes; review their comparison range and contents"
 
 - title: "Release Options: Drafts and Pre-Releases"
+  priority: important
   content: |
     Not every release is ready for immediate public consumption.
 

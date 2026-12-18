@@ -8,8 +8,10 @@ chapter:
     - "Explain What are Composite Actions?."
     - "Explain The `action.yml` Specification & The Shell Rule."
     - "Explain Local vs Remote Composite Actions."
+  priority: important
+  difficulty: intermediate
   prerequisites:
-    - "Chapter 21: Reusable Workflows & Standardized Templates"
+    - "Chapter 1: Workflow Anatomy"
 chapter_summary:
   - "Composite actions bundle multiple steps into a single step"
   - "Every run step in a composite action MUST explicitly declare 'shell:'"
@@ -51,6 +53,7 @@ recall:
       correct: 0
 concepts:
 - title: "What are Composite Actions?"
+  priority: essential
   content: |
     While Reusable Workflows share entire jobs, **Composite Actions** package multiple individual steps into a single reusable step within an existing job.
 
@@ -89,6 +92,7 @@ concepts:
   - "Can execute shell commands AND invoke other actions"
 
 - title: "The `action.yml` Specification & The Shell Rule"
+  priority: important
   content: |
     A composite action is defined in an `action.yml` or `action.yaml` file:
 
@@ -126,6 +130,7 @@ concepts:
   - "Outputs are mapped from step outputs using the outputs: block"
 
 - title: "Local vs Remote Composite Actions"
+  priority: important
   content: |
     You can consume composite actions locally from the same repository or publish them to a standalone repository.
 

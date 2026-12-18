@@ -54,6 +54,7 @@ from actionspath.content import (
     render_quiz_takeaways,
     render_quiz_navigation_help,
     render_course_progress,
+    priority_label,
     render_chapter_progress,
     # Gamification
     render_player_status,
@@ -2607,6 +2608,13 @@ def browse_chapters():
                     continue
 
                 title = chapter_titles.get(ch_num, f"Chapter {ch_num}")
+                chapter_meta_item = load_chapter(ch_num)["chapter"]
+                tags = []
+                if chapter_meta_item.get("priority"):
+                    tags.append(priority_label(chapter_meta_item.get("priority")))
+                if chapter_meta_item.get("difficulty"):
+                    tags.append(str(chapter_meta_item.get("difficulty")).capitalize())
+                tag_text = f" [hint]({', '.join(tags)})[/hint]" if tags else ""
                 section = get_chapter_section(ch_num)
 
                 # Progress indicator
@@ -2623,7 +2631,7 @@ def browse_chapters():
                 skipped_count = sum(bool(item.get("skipped") and not item.get("passed"))
                                     for item in metrics.values() if isinstance(item, dict))
                 retry_label = f" [warning]({skipped_count} skipped · r {ch_num})[/warning]" if skipped_count else ""
-                console.print(f"    {status} [info]\\[{ch_num}][/info] {title}{retry_label}")
+                console.print(f"    {status} [info]\\[{ch_num}][/info] {title}{tag_text}{retry_label}")
 
             # Boss Lab and optional recall indicators for this module
             mod_idx = module.get("id") or (modules.index(module) + 1)

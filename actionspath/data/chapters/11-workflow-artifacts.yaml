@@ -8,8 +8,11 @@ chapter:
     - "Explain Ephemeral Runners vs Persistent Artifacts."
     - "Explain Uploading Artifacts with `actions/upload-artifact@v4`."
     - "Explain Downloading Artifacts in Downstream Jobs."
+  priority: important
+  difficulty: intermediate
   prerequisites:
-    - "Chapter 10: Runner Cache & Optimization"
+    - "Chapter 2: Job Dependencies & Execution Flow"
+    - "Chapter 5: Environment Variables & Outputs"
 chapter_summary:
   - "Jobs have separate workspaces; files do not automatically transfer between jobs"
   - "Use 'name:' to give the artifact bundle a distinctive identifier"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "Ephemeral Runners vs Persistent Artifacts"
+  priority: essential
   content: |
     Jobs normally run in separate runner workspaces. GitHub-hosted runners are fresh for each job, while self-hosted runners may be reused. Files written in one job are not automatically available to another job.
 
@@ -106,6 +110,7 @@ concepts:
       desc: "Downstream job (needs: build) downloads and extracts dist/ archive"
 
 - title: "Uploading Artifacts with `actions/upload-artifact@v4`"
+  priority: important
   content: |
     Use `actions/upload-artifact@v4` to bundle and upload files from the current runner workspace into GitHub storage.
 
@@ -140,6 +145,7 @@ concepts:
   - "Gotcha: upload-artifact@v4 artifacts are immutable; re-uploading to the same name fails the build"
 
 - title: "Downloading Artifacts in Downstream Jobs"
+  priority: important
   content: |
     For a downstream job in the same workflow, declare `needs:` on the producer to ensure the upload finishes before calling `actions/download-artifact@v4`.
 

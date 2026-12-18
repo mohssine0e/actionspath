@@ -8,7 +8,10 @@ chapter:
     - "Explain Why Mutable Tags Lie: The Supply Chain Threat."
     - "Explain Runtime Egress Filtering with Harden-Runner."
     - "Explain Dependency Review and SBOM Generation."
+  priority: important
+  difficulty: advanced
   prerequisites:
+    - "Chapter 16: Secrets Management & Log Masking"
     - "Chapter 19: Static Security Analysis & CodeQL"
 chapter_summary:
   - "Git tags are mutable and can be force-pushed with malicious updates"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "Why Mutable Tags Lie: The Supply Chain Threat"
+  priority: essential
   content: |
     Most GitHub Actions tutorials tell you to write `uses: actions/checkout@v4`. But in high-security environments, referencing mutable Git tags is a major vulnerability.
 
@@ -79,6 +83,7 @@ concepts:
   - "Configured Dependabot can propose updates to pinned GitHub Actions and same-line version comments"
 
 - title: "Runtime Egress Filtering with Harden-Runner"
+  priority: important
   content: |
     Even with pinned actions, third-party libraries (like an npm or pip package) can execute pre-install scripts that exfiltrate environment secrets or install crypto-miners.
 
@@ -113,6 +118,7 @@ concepts:
   - "Enforce egress-policy: block with an explicit allowed-endpoints whitelist"
 
 - title: "Dependency Review and SBOM Generation"
+  priority: important
   content: |
     Securing what enters your repository is as critical as securing runtime execution.
 

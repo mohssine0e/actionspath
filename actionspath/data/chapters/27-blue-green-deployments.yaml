@@ -8,8 +8,11 @@ chapter:
     - "Explain The Blue-Green Architecture: Reduced Interruption."
     - "Explain Automating Traffic Switching in CI/CD."
     - "Explain Rollback with a Standby Environment."
+  priority: optional
+  difficulty: advanced
   prerequisites:
-    - "Chapter 26: ChatOps & Issue Bot Automation"
+    - "Chapter 12: GitHub Releases & Asset Distribution"
+    - "Chapter 25: Local Workflow Testing with act"
 chapter_summary:
   - "Maintains two identical production environments: Blue (active) and Green (idle)"
   - "Deploy to the idle slot without affecting active customer traffic"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "The Blue-Green Architecture: Reduced Interruption"
+  priority: essential
   content: |
     Deploying directly onto active production servers risks outages and broken sessions. **Blue-Green Deployments** prepare a second environment so traffic can move after checks. Real cutovers still need connection draining, data compatibility and a recovery plan.
 
@@ -101,6 +105,7 @@ concepts:
         status: Serving all production users live (v1.1)
         color: bold green
 - title: "Automating Traffic Switching in CI/CD"
+  priority: important
   content: |
     An illustrative Blue-Green workflow follows four stages. The scripts and private endpoints below represent infrastructure you must provide for a real deployment:
 
@@ -137,6 +142,7 @@ concepts:
   - "Switch traffic only after relevant health checks and smoke tests pass"
 
 - title: "Rollback with a Standby Environment"
+  priority: important
   content: |
     If error rates spike or an unexpected bug surfaces minutes after switching traffic, you don't need to rebuild or recompile previous code.
 

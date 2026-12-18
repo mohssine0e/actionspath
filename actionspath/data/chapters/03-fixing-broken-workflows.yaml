@@ -4,11 +4,15 @@ chapter:
   title: "Fixing Broken Workflows"
   description: "Hands-on debugging: resolve invalid YAML syntax, missing action versions,
     indentation errors, and bad environment variables."
-  prerequisites: ["Chapter 1: workflow structure", "Chapter 2: job dependencies"]
   objectives:
     - "Use a failed step's log to identify the root cause and direct repair."
     - "Repair invalid workflow structure and verify the result locally."
 
+  priority: essential
+  difficulty: beginner
+  prerequisites:
+    - "Chapter 1: Workflow Anatomy"
+    - "Chapter 2: Job Dependencies & Execution Flow"
 chapter_summary:
   - "Use spaces for YAML indentation; this course uses 2 spaces"
   - "In actions/checkout@v4, actions is GitHub's organization, checkout is its action repository, and v4 is a tag in that repository"
@@ -54,6 +58,7 @@ recall:
 
 concepts:
 - title: "Common Workflow Syntax Pitfalls"
+  priority: essential
   content: |
     YAML is human-readable, but notoriously sensitive to whitespace and structure:
 
@@ -71,6 +76,7 @@ concepts:
   - "List items start with a hyphen followed by a space (- run: ...)"
 
 - title: "Action Version Pinning and Security"
+  priority: important
   content: |
     A step with `uses:` runs a reusable **action**. A common remote action reference has three parts: `owner/repo@ref`.
 
@@ -107,6 +113,7 @@ concepts:
   - "Unpinned actions can cause unexpected build breaks and supply-chain vulnerabilities"
 
 - title: "Static Analysis with actionlint"
+  priority: important
   content: |
     **Linting** means checking a file for likely errors without running the workflow. Rather than pushing dozens of commits to GitHub just to find out a workflow has a typo, you can lint workflows locally using `actionlint`.
 

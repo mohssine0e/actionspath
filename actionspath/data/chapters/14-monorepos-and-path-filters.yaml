@@ -8,8 +8,11 @@ chapter:
     - "Explain The Monorepo Challenge."
     - "Explain Job-Level Filtering with `dorny/paths-filter`."
     - "Explain The Required Status Checks Trap."
+  priority: important
+  difficulty: intermediate
   prerequisites:
-    - "Chapter 13: Publishing Packages & Container Registries"
+    - "Chapter 1: Workflow Anatomy"
+    - "Chapter 2: Job Dependencies & Execution Flow"
 chapter_summary:
   - "Path filters prevent workflows from running when unrelated files change"
   - "dorny/paths-filter detects directory changes and exports boolean step outputs"
@@ -51,6 +54,7 @@ recall:
       correct: 0
 concepts:
 - title: "The Monorepo Challenge"
+  priority: essential
   content: |
     In a monorepo containing multiple microservices, libraries, and documentation, running the entire test suite on every single commit creates massive queues and wasted runner minutes.
 
@@ -95,6 +99,7 @@ concepts:
   - "Use negative patterns after positive paths to exclude docs in the same event; paths-ignore is for exclusion-only filters"
 
 - title: "Job-Level Filtering with `dorny/paths-filter`"
+  priority: important
   content: |
     Trigger-level `paths:` works when each service has its own workflow file. But if you have a single unified workflow, you need **job-level conditional execution**.
 
@@ -141,6 +146,7 @@ concepts:
   - "Can avoid unnecessary jobs in a unified monorepo workflow when change detection is configured correctly"
 
 - title: "The Required Status Checks Trap"
+  priority: important
   content: |
     In GitHub branch protection rules, you can mark specific status checks as "Required" before a pull request can be merged.
 
